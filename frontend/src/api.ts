@@ -7,49 +7,55 @@ export async function analyzeReports(
   dayPreferences: Record<string, string>
 ) {
   const formData = new FormData();
-  Array.from(files).forEach((file) => formData.append("files", file));
 
-  formData.append(
-    "day_preferences",
-    JSON.stringify(dayPreferences)
+  Array.from(files).forEach((file) =>
+    formData.append("files", file)
   );
 
-  const res = await fetch(
-    `${API_BASE}/analyze?goal=${encodeURIComponent(
-      goal
-    )}&food_pref=${encodeURIComponent(foodPref)}`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
+  formData.append("goal", goal);
+  formData.append("food_pref", foodPref);
+  formData.append("day_preferences", JSON.stringify(dayPreferences));
 
-  if (!res.ok) throw new Error("Analyze failed");
+  const res = await fetch(`${API_BASE}/analyze`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Analyze failed");
+  }
+
   return res.json();
 }
-
 
 export async function downloadMealPlan(
   goal: string,
   foodPref: string,
   dayPreferences: Record<string, string>
 ) {
-  const res = await fetch(
-    `${API_BASE}/download-meal-plan?goal=${goal}&food_pref=${foodPref}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(dayPreferences),
-    }
-  );
+  const formData = new FormData();
+  formData.append("goal", goal);
+  formData.append("food_pref", foodPref);
+  formData.append("day_preferences", JSON.stringify(dayPreferences));
+
+  const res = await fetch(`${API_BASE}/download-meal-plan`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Download failed");
+  }
 
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
+  const url = window.URL.createObjectURL(blob);
+
   const a = document.createElement("a");
   a.href = url;
-  a.download = "meal_plan.pdf";
+  a.download = "weekly_meal_plan.pdf";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+
+  window.URL.revokeObjectURL(url);
 }

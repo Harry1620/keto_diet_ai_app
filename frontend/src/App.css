@@ -399,3 +399,13 @@ input:focus {
 .modal-card .form-group {
   margin-bottom: 14px;
 }
+
+
+/* 📱 MOBILE SUPPORT */
+@media (max-width: 768px) {
+  .hero-title { font-size: 32px; }
+  .hero-subtitle { font-size: 15px; }
+  .mobile-stack { flex-direction: column; gap: 12px; }
+  .plan-grid { grid-template-columns: 1fr; }
+  .card { padding: 22px; }
+}
