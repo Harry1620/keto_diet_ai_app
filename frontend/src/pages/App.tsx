@@ -1,6 +1,6 @@
 import { useState } from "react";
-import "./App.css";
-import { analyzeReports, downloadMealPlan } from "./api";
+import "../App.css";
+import { analyzeReports, downloadMealPlan } from "../api";
 
 const DAYS = [
   "Monday",
@@ -22,7 +22,6 @@ function App() {
   const [foodPref, setFoodPref] = useState("Mostly vegetarian");
   const [darkMode, setDarkMode] = useState(false);
 
-  // ✅ Popup + per-day food control
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [dayPreferences, setDayPreferences] = useState<Record<string, string>>(
     DAYS.reduce((acc, day) => {
@@ -33,21 +32,26 @@ function App() {
 
   // ================= ANALYZE =================
   const handleAnalyze = async () => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+      alert("Please upload a PDF report first");
+      return;
+    }
 
     setLoading(true);
+
     try {
       const res = await analyzeReports(
         files,
         goal,
         foodPref,
-        dayPreferences // ✅ CRITICAL FIX
+        dayPreferences
       );
 
-      setSummary(res.summary || []);
-      setPlan(res.plan || []);
+      setSummary(res.summary ?? []);
+      setPlan(res.plan ?? []);
     } catch (err) {
-      alert("Failed to analyze report");
+      alert("Something went wrong while analyzing");
+      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -55,9 +59,9 @@ function App() {
 
   return (
     <div className={`app-bg ${darkMode ? "theme-dark" : ""}`}>
-      <div className="app-shell">
+      <div className="app-shell responsive">
 
-        {/* ================= HERO ================= */}
+        {/* HERO */}
         <div className="hero fade-in">
           <div className="hero-top">
             <span className="hero-badge">AI-powered nutrition insight</span>
@@ -75,7 +79,7 @@ function App() {
           </p>
         </div>
 
-        {/* ================= FORM CARD ================= */}
+        {/* FORM */}
         <div className="card slide-down">
           <div className="form-group">
             <label>Your goal</label>
@@ -94,7 +98,6 @@ function App() {
                 const value = e.target.value;
                 setFoodPref(value);
 
-                // ✅ Open popup ONLY for non-veg
                 if (value === "Includes eggs / meat") {
                   setShowDayPopup(true);
                 }
@@ -113,7 +116,7 @@ function App() {
               onChange={(e) => setFiles(e.target.files)}
             />
             <div className="form-hint">
-              Routine blood tests only (Vitamin D, B12, lipids, sugar)
+              Routine blood tests only (Vitamin D, B12, sugar)
             </div>
           </div>
 
@@ -126,7 +129,7 @@ function App() {
           </button>
         </div>
 
-        {/* ================= SUMMARY ================= */}
+        {/* SUMMARY */}
         {summary.length > 0 && (
           <div className="card fade-in">
             <h2 className="section-title">Health Summary</h2>
@@ -138,7 +141,7 @@ function App() {
           </div>
         )}
 
-        {/* ================= MEAL PLAN ================= */}
+        {/* MEAL PLAN */}
         {plan.length > 0 && (
           <div className="card fade-in">
             <h2 className="section-title">7-Day Meal Plan</h2>
@@ -158,9 +161,13 @@ function App() {
             <button
               className="primary-btn"
               style={{ marginTop: "24px" }}
-              onClick={() =>
-                downloadMealPlan(goal, foodPref, dayPreferences) // ✅ FIX
-              }
+              onClick={async () => {
+                try {
+                  await downloadMealPlan(goal, foodPref, dayPreferences);
+                } catch {
+                  alert("Failed to download PDF");
+                }
+              }}
             >
               Download Weekly Planner (PDF)
             </button>
@@ -172,13 +179,13 @@ function App() {
         </div>
       </div>
 
-      {/* ================= DAY CONTROL POPUP ================= */}
+      {/* DAY PICKER MODAL */}
       {showDayPopup && (
         <div className="modal-overlay">
           <div className="modal-card">
             <h3>Select non-veg days</h3>
             <p className="form-hint">
-              You’re in control — choose what feels right for you.
+              You’re in control — choose what feels right.
             </p>
 
             {DAYS.map((day) => (
