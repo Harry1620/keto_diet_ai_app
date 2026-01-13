@@ -1,0 +1,130 @@
+/**
+ * ==============================================================================
+ * MEAL PLANNER TYPES
+ * ==============================================================================
+ * 
+ * Type definitions for the Meal Planner module.
+ * These types are SHARED between frontend logic and API calls.
+ * 
+ * IMPORTANT FOR REACT NATIVE MIGRATION:
+ * These types should work in both React Web and React Native.
+ * Do NOT add web-specific types here (like HTMLElement, File, etc.)
+ * 
+ * ==============================================================================
+ */
+
+/**
+ * User's health/fitness goal
+ * Used to customize meal plan generation
+ */
+export type HealthGoal = 'lose' | 'gain' | 'maintain';
+
+/**
+ * Display labels for health goals
+ * Separated from values for i18n support later
+ */
+export const HEALTH_GOAL_LABELS: Record<HealthGoal, string> = {
+  lose: 'Lose weight',
+  gain: 'Gain weight',
+  maintain: 'Maintain weight',
+};
+
+/**
+ * Food preference for a specific day or overall
+ */
+export type FoodPreference = 'veg' | 'nonveg' | 'mixed';
+
+/**
+ * Display labels for food preferences
+ */
+export const FOOD_PREFERENCE_LABELS: Record<FoodPreference, string> = {
+  veg: 'Vegetarian',
+  nonveg: 'Non-vegetarian',
+  mixed: 'Mixed',
+};
+
+/**
+ * Days of the week (lowercase for API compatibility)
+ */
+export const DAYS_OF_WEEK = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const;
+
+export type DayOfWeek = typeof DAYS_OF_WEEK[number];
+
+/**
+ * Per-day food preference selection
+ * Allows users to specify different preferences for different days
+ */
+export type DayPreferences = Record<DayOfWeek, FoodPreference>;
+
+/**
+ * Default day preferences (all vegetarian)
+ * Use this when initializing state
+ */
+export function getDefaultDayPreferences(): DayPreferences {
+  return DAYS_OF_WEEK.reduce((acc, day) => {
+    acc[day] = 'veg';
+    return acc;
+  }, {} as DayPreferences);
+}
+
+/**
+ * A single day's meal plan
+ */
+export interface DayMealPlan {
+  /** Display label (e.g., "Day 1", "Monday") */
+  day: string;
+  
+  /** Breakfast meal suggestion */
+  breakfast: string;
+  
+  /** Lunch meal suggestion */
+  lunch: string;
+  
+  /** Dinner meal suggestion */
+  dinner: string;
+}
+
+/**
+ * Complete 7-day meal plan
+ */
+export type WeeklyMealPlan = DayMealPlan[];
+
+/**
+ * Health summary from blood report analysis
+ * Each item is a human-readable insight
+ */
+export type HealthSummary = string[];
+
+/**
+ * Response from the analyze endpoint
+ */
+export interface AnalyzeResponse {
+  /** Health insights from blood report */
+  summary: HealthSummary;
+  
+  /** Generated 7-day meal plan */
+  plan: WeeklyMealPlan;
+}
+
+/**
+ * Request parameters for meal plan generation
+ * This is the data sent to the backend
+ */
+export interface MealPlanRequest {
+  /** User's health goal */
+  goal: string;
+  
+  /** Overall food preference */
+  foodPref: string;
+  
+  /** Per-day food preferences */
+  dayPreferences: DayPreferences;
+}
