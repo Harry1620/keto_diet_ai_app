@@ -24,8 +24,8 @@
   --hero-bg: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 50%, #fdf4ff 100%);
 }
 
-/* DARK MODE */
-.theme-dark {
+/* DARK MODE - using data attribute for reliability */
+[data-theme="dark"] {
   --bg-main: #0a0a0f;
   --card-bg: #12121a;
   --text-main: #f1f5f9;
@@ -347,35 +347,72 @@ input:focus {
   align-items: center;
   justify-content: center;
   z-index: 9999;
+  padding: 20px;
+  padding-bottom: 80px; /* Extra space for mobile navbar */
 }
 
 .modal-card {
   width: 100%;
-  max-width: 520px;
-  max-height: 85vh;
+  max-width: 420px;
+  max-height: calc(100vh - 120px); /* Leave room for navbar */
   overflow-y: auto;
-
   background: var(--card-bg);
   color: var(--text-main);
-  border-radius: 28px;
-  padding: 32px;
-
-  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
-  animation: modalFade 0.35s ease;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+  animation: modalFade 0.25s ease;
 }
 
 .modal-card h3 {
   margin-top: 0;
   margin-bottom: 6px;
-  font-size: 22px;
+  font-size: 20px;
 }
 
 .modal-card .form-hint {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .modal-card .form-group {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+
+/* Modal buttons */
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ring-bg);
+}
+
+.modal-btn {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modal-btn-primary {
+  background: var(--accent);
+  color: white;
+  border: none;
+}
+
+.modal-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.modal-btn-secondary {
+  background: var(--soft-bg);
+  color: var(--text-main);
+  border: 1px solid var(--ring-bg);
 }
 
 /* Smooth entrance */
@@ -390,35 +427,18 @@ input:focus {
   }
 }
 
-/* =========================
-   MODAL (NON-VEG DAY PICKER)
-========================= */
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  display: grid;
-  place-items: center;
-  z-index: 1000;
-}
-
-.modal-card {
-  background: var(--card-bg);
-  padding: 28px;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 420px;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
-}
-
-.modal-card h3 {
-  margin-top: 0;
-  margin-bottom: 8px;
-}
-
-.modal-card .form-group {
-  margin-bottom: 14px;
+/* Desktop modal - more space */
+@media (min-width: 768px) {
+  .modal-overlay {
+    padding-bottom: 20px;
+    padding-top: 80px; /* Space for top navbar */
+  }
+  
+  .modal-card {
+    max-height: calc(100vh - 140px);
+    max-width: 480px;
+    padding: 28px;
+  }
 }
 
 
@@ -676,6 +696,8 @@ input:focus {
 
 /* =========================
    BOTTOM NAVIGATION
+   - Mobile: Bottom bar (slim)
+   - Desktop: Top bar
 ========================= */
 
 .bottom-nav {
@@ -683,18 +705,24 @@ input:focus {
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--card-bg);
+  background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: clamp(10px, 2.5vw, 16px) 0;
-  padding-bottom: calc(clamp(10px, 2.5vw, 16px) + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.08);
-  border-top: 1px solid var(--ring-bg);
+  padding: 4px 0;
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -1px 10px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
   z-index: 1000;
   transition: all 0.3s ease;
+}
+
+/* Dark mode translucent navbar - mobile */
+[data-theme="dark"] .bottom-nav {
+  background: rgba(10, 10, 15, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .nav-item {
@@ -704,8 +732,9 @@ input:focus {
   text-decoration: none;
   color: var(--text-muted);
   transition: all 0.2s ease;
-  padding: clamp(6px, 1.5vw, 10px) clamp(12px, 4vw, 24px);
-  border-radius: 12px;
+  padding: 2px clamp(10px, 3vw, 20px);
+  border-radius: 8px;
+  gap: 1px;
 }
 
 .nav-item:hover {
@@ -718,17 +747,24 @@ input:focus {
 }
 
 .nav-icon {
-  font-size: clamp(22px, 5vw, 28px);
-  margin-bottom: 2px;
+  font-size: clamp(18px, 4vw, 22px);
   transition: transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .nav-item.nav-active .nav-icon {
-  transform: scale(1.1);
+  transform: scale(1.05);
 }
 
 .nav-label {
-  font-size: clamp(10px, 2.5vw, 12px);
+  font-size: clamp(8px, 1.8vw, 10px);
   font-weight: 500;
 }
 
@@ -741,21 +777,22 @@ input:focus {
   .main-content {
     max-width: min(90%, 720px);
     padding: 20px;
-    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   }
 
   .bottom-nav {
-    padding: 14px 0;
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 0;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 }
 
-/* Desktop */
+/* Desktop - Full width top navbar - SLIM */
 @media (min-width: 768px) {
   .main-content {
     max-width: min(85%, 900px);
     padding: 24px;
-    padding-bottom: 120px;
+    padding-top: 64px; /* Space for slim top nav (40px) + breathing room */
+    padding-bottom: 40px;
   }
 
   .dashboard-grid {
@@ -772,17 +809,60 @@ input:focus {
     font-size: 32px;
   }
 
+  /* Full width top navbar - slim & translucent */
   .bottom-nav {
-    max-width: 600px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: 24px 24px 0 0;
-    padding: 16px 24px;
-    box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.1);
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    max-width: none;
+    transform: none;
+    border-radius: 0;
+    padding: 0;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+    border-top: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  /* Dark mode translucent navbar */
+  [data-theme="dark"] .bottom-nav {
+    background: rgba(10, 10, 15, 0.9);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .nav-item {
-    padding: 10px 28px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 14px;
+    height: 40px;
+    border-radius: 0;
+  }
+
+  .nav-item:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  [data-theme="dark"] .nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-icon {
+    display: flex;
+    align-items: center;
+  }
+  
+  .nav-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .nav-label {
+    font-size: 12px;
+    font-weight: 500;
   }
 }
 
@@ -792,8 +872,8 @@ input:focus {
     max-width: 1000px;
   }
 
-  .bottom-nav {
-    max-width: 700px;
+  .nav-item {
+    padding: 8px 24px;
   }
 }
 
@@ -810,6 +890,13 @@ input:focus {
 
 .planner-page {
   padding-top: 8px;
+}
+
+/* Desktop: extra top padding for fixed navbar */
+@media (min-width: 768px) {
+  .planner-page {
+    padding-top: 24px;
+  }
 }
 
 .planner-header {
@@ -936,8 +1023,16 @@ input:focus {
   padding: clamp(16px, 4vw, 28px) clamp(16px, 4vw, 24px) clamp(28px, 6vw, 48px);
   margin: calc(-1 * clamp(12px, 4vw, 24px)) calc(-1 * clamp(12px, 4vw, 24px)) clamp(20px, 4vw, 32px);
   background: var(--hero-bg);
-  overflow: hidden;
   border-radius: 0 0 clamp(24px, 5vw, 40px) clamp(24px, 5vw, 40px);
+  /* REMOVED overflow: hidden - was clipping the dropdown */
+}
+
+/* Desktop: adjust hero negative margin to account for top navbar */
+@media (min-width: 768px) {
+  .hero-section {
+    margin-top: -24px; /* Less negative to not go under navbar */
+    padding-top: 24px;
+  }
 }
 
 /* Decorative gradient orbs */
@@ -975,7 +1070,7 @@ input:focus {
   align-items: center;
   margin-bottom: clamp(24px, 5vw, 40px);
   position: relative;
-  z-index: 2;
+  z-index: 10;
 }
 
 /* Brand mark */
@@ -1046,6 +1141,7 @@ input:focus {
 
 .theme-switcher {
   position: relative;
+  z-index: 1000;
 }
 
 .theme-toggle-btn {
@@ -1059,6 +1155,8 @@ input:focus {
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  position: relative;
+  z-index: 1001;
 }
 
 .theme-toggle-btn:hover {
@@ -1083,7 +1181,8 @@ input:focus {
 .theme-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 1002;
+  background: transparent;
 }
 
 .theme-dropdown {
@@ -1096,7 +1195,7 @@ input:focus {
   padding: 6px;
   min-width: 140px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
-  z-index: 101;
+  z-index: 1003;
   animation: dropdownFade 0.15s ease;
 }
 
@@ -1122,6 +1221,8 @@ input:focus {
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
+  position: relative;
+  z-index: 1004;
 }
 
 .theme-option:hover {

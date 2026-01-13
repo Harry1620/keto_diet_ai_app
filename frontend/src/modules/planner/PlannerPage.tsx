@@ -231,11 +231,11 @@ function PlannerPage() {
 
       {/* Day Picker Modal */}
       {showDayPopup && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <h3>Select non-veg days</h3>
+        <div className="modal-overlay" onClick={() => setShowDayPopup(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>🍖 Select non-veg days</h3>
             <p className="form-hint">
-              You're in control — choose what feels right.
+              Choose which days to include meat/eggs
             </p>
 
             {DAYS_OF_WEEK.map((day) => (
@@ -250,19 +250,21 @@ function PlannerPage() {
                     })
                   }
                 >
-                  <option value="veg">Vegetarian</option>
-                  <option value="mixed">Mixed</option>
-                  <option value="nonveg">Non-vegetarian</option>
+                  <option value="veg">🥬 Vegetarian</option>
+                  <option value="mixed">🥗 Mixed</option>
+                  <option value="nonveg">🍗 Non-vegetarian</option>
                 </select>
               </div>
             ))}
 
-            <button
-              className="primary-btn"
-              onClick={() => setShowDayPopup(false)}
-            >
-              Done
-            </button>
+            <div className="modal-actions">
+              <button
+                className="modal-btn modal-btn-primary"
+                onClick={() => setShowDayPopup(false)}
+              >
+                ✓ Done
+              </button>
+            </div>
           </div>
         </div>
       )}

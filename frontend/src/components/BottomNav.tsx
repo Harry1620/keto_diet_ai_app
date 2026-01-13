@@ -3,19 +3,8 @@
  * BOTTOM NAVIGATION
  * ==============================================================================
  * 
- * Fixed bottom navigation bar for mobile-first design.
- * Styled like modern mobile apps (iOS/Android tab bars).
- * 
- * BEHAVIOR:
- * - Always visible at bottom of screen
- * - Highlights active route with accent color
- * - Only shows ENABLED features (coming-soon features hidden from nav)
- * - Smooth transitions and subtle animations
- * 
- * DESIGN:
- * - Glassmorphism effect (blur + transparency)
- * - Icons with labels
- * - Active state with scale + color change
+ * Fixed navigation bar - bottom on mobile, top on desktop.
+ * Uses SVG icons for crisp rendering at any size.
  * 
  * ==============================================================================
  */
@@ -24,40 +13,65 @@ import { NavLink } from 'react-router-dom';
 import { getEnabledFeatures } from '../config/features';
 import '../App.css';
 
+// SVG Icons (Lucide-style)
+const Icons = {
+  home: (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+  ),
+  meal: (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+      <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+      <line x1="6" y1="1" x2="6" y2="4"/>
+      <line x1="10" y1="1" x2="10" y2="4"/>
+      <line x1="14" y1="1" x2="14" y2="4"/>
+    </svg>
+  ),
+  mental: (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+    </svg>
+  ),
+};
+
+// Map feature IDs to icons
+const featureIcons: Record<string, React.ReactNode> = {
+  mealPlanner: Icons.meal,
+  mentalHealth: Icons.mental,
+  recipeBook: Icons.meal,
+  athleteModule: Icons.mental,
+};
+
 function BottomNav() {
-  // Get only enabled features for navigation
-  // Coming-soon features are NOT shown in nav bar
   const enabledFeatures = getEnabledFeatures();
 
   return (
-    <nav className="bottom-nav" role="navigation" aria-label="Main navigation">
-      {/* Home tab - always shown */}
+    <nav className="bottom-nav" role="navigation">
+      {/* Home */}
       <NavLink
         to="/"
-        className={({ isActive }) =>
-          `nav-tab ${isActive ? 'nav-tab-active' : ''}`
-        }
+        className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`}
         end
       >
-        <span className="nav-tab-icon">🏠</span>
-        <span className="nav-tab-label">Home</span>
+        <span className="nav-icon">{Icons.home}</span>
+        <span className="nav-label">Home</span>
       </NavLink>
 
-      {/* Dynamic tabs for enabled features */}
+      {/* Feature tabs */}
       {enabledFeatures.map((feature) => (
         <NavLink
           key={feature.id}
           to={feature.path}
-          className={({ isActive }) =>
-            `nav-tab ${isActive ? 'nav-tab-active' : ''}`
-          }
+          className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`}
         >
-          <span className="nav-tab-icon">{feature.icon}</span>
-          <span className="nav-tab-label">
-            {/* Shorten long names for mobile */}
-            {feature.name.length > 10 
-              ? feature.name.split(' ')[0] 
-              : feature.name}
+          <span className="nav-icon">
+            {featureIcons[feature.id] || Icons.home}
+          </span>
+          <span className="nav-label">
+            {feature.name.split(' ')[0]}
           </span>
         </NavLink>
       ))}

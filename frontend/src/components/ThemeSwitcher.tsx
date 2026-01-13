@@ -1,106 +1,71 @@
 /**
- * ==============================================================================
- * THEME SWITCHER COMPONENT
- * ==============================================================================
- * 
- * Allows users to switch between Light, Dark, and System themes.
- * Persists preference in localStorage.
- * 
- * MODES:
- * - light: Always light theme
- * - dark: Always dark theme  
- * - system: Follows OS preference
- * 
- * ==============================================================================
+ * THEME SWITCHER - Simple dropdown for Light/Dark/System
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useTheme, type ThemeMode } from '../context';
 import '../App.css';
 
-type ThemeMode = 'light' | 'dark' | 'system';
-
-const THEME_KEY = 'wellness-app-theme';
-
-const THEME_OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
+const OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'light', label: 'Light', icon: '☀️' },
   { value: 'dark', label: 'Dark', icon: '🌙' },
   { value: 'system', label: 'Auto', icon: '💻' },
 ];
 
 function ThemeSwitcher() {
-  const [theme, setTheme] = useState<ThemeMode>('system');
-  const [isOpen, setIsOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
-  // Load saved theme on mount
-  useEffect(() => {
-    const saved = localStorage.getItem(THEME_KEY) as ThemeMode | null;
-    if (saved && ['light', 'dark', 'system'].includes(saved)) {
-      setTheme(saved);
-    }
-  }, []);
+  const current = OPTIONS.find(o => o.value === theme) || OPTIONS[2];
 
-  // Apply theme when it changes
+  // Close dropdown when clicking outside
   useEffect(() => {
-    const root = document.documentElement;
+    if (!open) return;
     
-    const applyTheme = (isDark: boolean) => {
-      if (isDark) {
-        root.classList.add('theme-dark');
-      } else {
-        root.classList.remove('theme-dark');
+    const handleClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
       }
     };
+    
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
 
-    if (theme === 'system') {
-      // Follow system preference
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      applyTheme(mediaQuery.matches);
-      
-      const handler = (e: MediaQueryListEvent) => applyTheme(e.matches);
-      mediaQuery.addEventListener('change', handler);
-      return () => mediaQuery.removeEventListener('change', handler);
-    } else {
-      applyTheme(theme === 'dark');
-    }
-  }, [theme]);
-
-  const handleSelect = (newTheme: ThemeMode) => {
+  const handleThemeChange = (newTheme: ThemeMode) => {
+    console.log('Changing theme to:', newTheme);
     setTheme(newTheme);
-    localStorage.setItem(THEME_KEY, newTheme);
-    setIsOpen(false);
+    setOpen(false);
   };
 
-  const currentOption = THEME_OPTIONS.find(opt => opt.value === theme)!;
-
   return (
-    <div className="theme-switcher">
+    <div className="theme-switcher" ref={ref}>
       <button 
         className="theme-toggle-btn"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Change theme"
+        onClick={() => setOpen(!open)}
+        type="button"
       >
-        <span className="theme-icon">{currentOption.icon}</span>
-        <span className="theme-label">{currentOption.label}</span>
-        <span className="theme-chevron">{isOpen ? '▲' : '▼'}</span>
+        <span className="theme-icon">{current.icon}</span>
+        <span className="theme-label">{current.label}</span>
+        <span className="theme-chevron">{open ? '▲' : '▼'}</span>
       </button>
 
-      {isOpen && (
-        <>
-          <div className="theme-backdrop" onClick={() => setIsOpen(false)} />
-          <div className="theme-dropdown">
-            {THEME_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                className={`theme-option ${theme === option.value ? 'theme-option-active' : ''}`}
-                onClick={() => handleSelect(option.value)}
-              >
-                <span className="theme-option-icon">{option.icon}</span>
-                <span className="theme-option-label">{option.label}</span>
-                {theme === option.value && <span className="theme-check">✓</span>}
-              </button>
-            ))}
-          </div>
-        </>
+      {open && (
+        <div className="theme-dropdown">
+          {OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={`theme-option ${theme === opt.value ? 'theme-option-active' : ''}`}
+              onClick={() => handleThemeChange(opt.value)}
+            >
+              <span className="theme-option-icon">{opt.icon}</span>
+              <span className="theme-option-label">{opt.label}</span>
+              {theme === opt.value && <span className="theme-check">✓</span>}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
