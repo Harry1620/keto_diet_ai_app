@@ -1,221 +1,101 @@
-import { useState } from "react";
-import "../App.css";
-import { analyzeReports, downloadMealPlan } from "../api";
+/**
+ * ==============================================================================
+ * APP ROOT COMPONENT
+ * ==============================================================================
+ * 
+ * This file handles ONLY:
+ * - Route definitions
+ * - Layout structure
+ * - Feature-flag-aware routing
+ * 
+ * NO BUSINESS LOGIC should be in this file.
+ * All feature logic lives in /modules.
+ * 
+ * ==============================================================================
+ */
 
-const DAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { FEATURES, isFeatureEnabled } from '../config/features';
+import { Dashboard, BottomNav } from '../components';
+import { PlannerPage } from '../modules/planner';
+import { RecipesPage } from '../modules/recipes';
+import { AthletePage } from '../modules/athlete';
+import { MentalPage } from '../modules/mental';
+import '../App.css';
+
+/**
+ * Route guard component
+ * Redirects to home if feature is disabled
+ * 
+ * WHY: Users should never see disabled features
+ */
+function ProtectedRoute({ 
+  featureId, 
+  children 
+}: { 
+  featureId: string; 
+  children: React.ReactNode;
+}) {
+  if (!isFeatureEnabled(featureId)) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
 
 function App() {
-  const [files, setFiles] = useState<FileList | null>(null);
-  const [summary, setSummary] = useState<string[]>([]);
-  const [plan, setPlan] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const [goal, setGoal] = useState("Lose weight");
-  const [foodPref, setFoodPref] = useState("Mostly vegetarian");
-  const [darkMode, setDarkMode] = useState(false);
-
-  const [showDayPopup, setShowDayPopup] = useState(false);
-  const [dayPreferences, setDayPreferences] = useState<Record<string, string>>(
-    DAYS.reduce((acc, day) => {
-      acc[day.toLowerCase()] = "veg";
-      return acc;
-    }, {} as Record<string, string>)
-  );
-
-  // ================= ANALYZE =================
-  const handleAnalyze = async () => {
-    if (!files || files.length === 0) {
-      alert("Please upload a PDF report first");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const res = await analyzeReports(
-        files,
-        goal,
-        foodPref,
-        dayPreferences
-      );
-
-      setSummary(res.summary ?? []);
-      setPlan(res.plan ?? []);
-    } catch (err) {
-      alert("Something went wrong while analyzing");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className={`app-bg ${darkMode ? "theme-dark" : ""}`}>
-      <div className="app-shell responsive">
+    <div className="app-container">
+      <main className="main-content">
+        <Routes>
+          {/* Home / Dashboard - always accessible */}
+          <Route path="/" element={<Dashboard />} />
 
-        {/* HERO */}
-        <div className="hero fade-in">
-          <div className="hero-top">
-            <span className="hero-badge">AI-powered nutrition insight</span>
-            <button
-              className="theme-toggle"
-              onClick={() => setDarkMode(!darkMode)}
-            >
-              {darkMode ? "🌙 Dark" : "☀️ Light"}
-            </button>
-          </div>
+          {/* Meal Planner - Core Feature */}
+          <Route
+            path={FEATURES.mealPlanner.path}
+            element={
+              <ProtectedRoute featureId="mealPlanner">
+                <PlannerPage />
+              </ProtectedRoute>
+            }
+          />
 
-          <h1 className="hero-title">Gentle Health & Weight Journey</h1>
-          <p className="hero-subtitle">
-            Calm, science-backed guidance from your blood report
-          </p>
-        </div>
+          {/* Recipe Book - Placeholder (disabled by default) */}
+          <Route
+            path={FEATURES.recipeBook.path}
+            element={
+              <ProtectedRoute featureId="recipeBook">
+                <RecipesPage />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* FORM */}
-        <div className="card slide-down">
-          <div className="form-group">
-            <label>Your goal</label>
-            <select value={goal} onChange={(e) => setGoal(e.target.value)}>
-              <option>Lose weight</option>
-              <option>Gain weight</option>
-              <option>Maintain weight</option>
-            </select>
-          </div>
+          {/* Athlete Module - Placeholder (disabled by default) */}
+          <Route
+            path={FEATURES.athleteModule.path}
+            element={
+              <ProtectedRoute featureId="athleteModule">
+                <AthletePage />
+              </ProtectedRoute>
+            }
+          />
 
-          <div className="form-group">
-            <label>Food preference</label>
-            <select
-              value={foodPref}
-              onChange={(e) => {
-                const value = e.target.value;
-                setFoodPref(value);
+          {/* Mental Health - Placeholder (disabled by default) */}
+          <Route
+            path={FEATURES.mentalHealth.path}
+            element={
+              <ProtectedRoute featureId="mentalHealth">
+                <MentalPage />
+              </ProtectedRoute>
+            }
+          />
 
-                if (value === "Includes eggs / meat") {
-                  setShowDayPopup(true);
-                }
-              }}
-            >
-              <option>Mostly vegetarian</option>
-              <option>Includes eggs / meat</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label>Upload lab report (PDF)</label>
-            <input
-              type="file"
-              accept=".pdf"
-              onChange={(e) => setFiles(e.target.files)}
-            />
-            <div className="form-hint">
-              Routine blood tests only (Vitamin D, B12, sugar)
-            </div>
-          </div>
-
-          <button
-            className="primary-btn pulse"
-            onClick={handleAnalyze}
-            disabled={loading}
-          >
-            {loading ? "Analyzing..." : "Analyze my reports"}
-          </button>
-        </div>
-
-        {/* SUMMARY */}
-        {summary.length > 0 && (
-          <div className="card fade-in">
-            <h2 className="section-title">Health Summary</h2>
-            <ul>
-              {summary.map((s, i) => (
-                <li key={i}>🌈 {s}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* MEAL PLAN */}
-        {plan.length > 0 && (
-          <div className="card fade-in">
-            <h2 className="section-title">7-Day Meal Plan</h2>
-
-            <div className="plan-grid">
-              {plan.map((day, i) => (
-                <div key={i} className="plan-card hover-lift">
-                  <div className="plan-accent"></div>
-                  <h4>{day.day}</h4>
-                  <p>🍳 Breakfast: {day.breakfast}</p>
-                  <p>🥗 Lunch: {day.lunch}</p>
-                  <p>🍲 Dinner: {day.dinner}</p>
-                </div>
-              ))}
-            </div>
-
-            <button
-              className="primary-btn"
-              style={{ marginTop: "24px" }}
-              onClick={async () => {
-                try {
-                  await downloadMealPlan(goal, foodPref, dayPreferences);
-                } catch {
-                  alert("Failed to download PDF");
-                }
-              }}
-            >
-              Download Weekly Planner (PDF)
-            </button>
-          </div>
-        )}
-
-        <div className="footer">
-          This tool supports wellness decisions — not medical advice.
-        </div>
-      </div>
-
-      {/* DAY PICKER MODAL */}
-      {showDayPopup && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <h3>Select non-veg days</h3>
-            <p className="form-hint">
-              You’re in control — choose what feels right.
-            </p>
-
-            {DAYS.map((day) => (
-              <div key={day} className="form-group">
-                <label>{day}</label>
-                <select
-                  value={dayPreferences[day.toLowerCase()]}
-                  onChange={(e) =>
-                    setDayPreferences({
-                      ...dayPreferences,
-                      [day.toLowerCase()]: e.target.value,
-                    })
-                  }
-                >
-                  <option value="veg">Vegetarian</option>
-                  <option value="mixed">Mixed</option>
-                  <option value="nonveg">Non-vegetarian</option>
-                </select>
-              </div>
-            ))}
-
-            <button
-              className="primary-btn"
-              onClick={() => setShowDayPopup(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+          {/* Catch all - redirect to home */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      
+      <BottomNav />
     </div>
   );
 }
