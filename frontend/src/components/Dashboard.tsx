@@ -10,6 +10,7 @@
  * - Calm colors and gentle animations
  * - Clear visual hierarchy
  * - "Coming soon" features shown but not clickable
+ * - Gradient accents for modern feel
  * 
  * FEATURES DISPLAYED:
  * - Active features are clickable and navigate to their pages
@@ -21,7 +22,19 @@
 
 import { useNavigate } from 'react-router-dom';
 import { getDashboardFeatures, type FeatureConfig } from '../config/features';
+import ThemeSwitcher from './ThemeSwitcher';
 import '../App.css';
+
+/**
+ * Get time-based greeting
+ */
+function getGreeting(): { text: string; emoji: string } {
+  const hour = new Date().getHours();
+  if (hour < 12) return { text: 'Good morning', emoji: '🌅' };
+  if (hour < 17) return { text: 'Good afternoon', emoji: '☀️' };
+  if (hour < 21) return { text: 'Good evening', emoji: '🌆' };
+  return { text: 'Good night', emoji: '🌙' };
+}
 
 /**
  * Individual feature card component
@@ -46,10 +59,10 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
         <span className="feature-icon">{feature.icon}</span>
         <div className="card-badges">
           {feature.isPremium && (
-            <span className="badge badge-premium">✨ Premium</span>
+            <span className="badge badge-premium">Premium</span>
           )}
           {isComingSoon && (
-            <span className="badge badge-soon">Coming Soon</span>
+            <span className="badge badge-soon">Soon</span>
           )}
         </div>
       </div>
@@ -63,7 +76,7 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
       {/* Action hint for active features */}
       {isActive && (
         <div className="card-action-hint">
-          <span>Tap to open →</span>
+          <span>Open →</span>
         </div>
       )}
     </div>
@@ -72,6 +85,7 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
 
 function Dashboard() {
   const navigate = useNavigate();
+  const greeting = getGreeting();
   
   // Get features to show on dashboard (includes coming soon)
   const dashboardFeatures = getDashboardFeatures();
@@ -79,23 +93,46 @@ function Dashboard() {
   return (
     <div className="dashboard-page">
       {/* ============================================ */}
-      {/* HERO SECTION */}
-      {/* Warm welcome message with time-based greeting */}
+      {/* HERO SECTION - Minimalist with Gradient */}
       {/* ============================================ */}
-      <div className="dashboard-hero">
-        <div className="hero-greeting">
-          <span className="hero-emoji">🌿</span>
-          <h1 className="hero-title">Welcome Back</h1>
-          <p className="hero-subtitle">Your wellness journey continues here</p>
+      <div className="hero-section">
+        {/* Top bar with theme switcher */}
+        <div className="hero-topbar">
+          <div className="brand-mark">
+            <span className="brand-dot"></span>
+            <span className="brand-text">nourish</span>
+          </div>
+          <ThemeSwitcher />
         </div>
+
+        {/* Main hero content */}
+        <div className="hero-content">
+          <p className="hero-greeting-text">
+            <span className="greeting-emoji">{greeting.emoji}</span>
+            {greeting.text}
+          </p>
+          <h1 className="hero-headline">
+            Your body.<br />
+            <span className="gradient-text">Your rules.</span>
+          </h1>
+          <p className="hero-tagline">
+            Simple tools for a healthier you
+          </p>
+        </div>
+
+        {/* Decorative gradient orbs */}
+        <div className="hero-orb hero-orb-1"></div>
+        <div className="hero-orb hero-orb-2"></div>
       </div>
 
       {/* ============================================ */}
       {/* FEATURE CARDS GRID */}
-      {/* Shows all dashboard features as tappable cards */}
       {/* ============================================ */}
       <div className="features-section">
-        <h2 className="section-heading">Your Tools</h2>
+        <div className="section-header">
+          <h2 className="section-heading">Explore</h2>
+          <span className="section-count">{dashboardFeatures.length} tools</span>
+        </div>
         
         <div className="features-grid">
           {dashboardFeatures.map((feature) => (
@@ -109,24 +146,22 @@ function Dashboard() {
       </div>
 
       {/* ============================================ */}
-      {/* QUICK TIP SECTION */}
-      {/* Motivational content to keep users engaged */}
+      {/* DAILY INSIGHT - Minimal */}
       {/* ============================================ */}
-      <div className="tip-section">
-        <div className="tip-card">
-          <span className="tip-icon">💡</span>
-          <div className="tip-content">
-            <h4>Daily Tip</h4>
-            <p>Small consistent steps lead to lasting change. Start with one healthy meal today!</p>
-          </div>
+      <div className="insight-section">
+        <div className="insight-card">
+          <div className="insight-icon">✦</div>
+          <p className="insight-text">
+            Consistency beats perfection. One small step today.
+          </p>
         </div>
       </div>
 
       {/* ============================================ */}
-      {/* FOOTER DISCLAIMER */}
+      {/* FOOTER */}
       {/* ============================================ */}
       <div className="dashboard-footer">
-        <p>This app supports general wellness — not medical advice.</p>
+        <p>For wellness support — not medical advice</p>
       </div>
     </div>
   );
