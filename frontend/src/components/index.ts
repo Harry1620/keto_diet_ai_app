@@ -10,3 +10,4 @@
 
 export { default as Dashboard } from './Dashboard';
 export { default as BottomNav } from './BottomNav';
+export { default as ThemeSwitcher } from './ThemeSwitcher';
