@@ -10,6 +10,7 @@
  * ==============================================================================
  */
 
+// @ts-ignore - pdf-parse doesn't have proper type definitions
 import pdf from 'pdf-parse';
 import PDFDocument from 'pdfkit';
 import { LabResults, DayMeal } from '../types';
