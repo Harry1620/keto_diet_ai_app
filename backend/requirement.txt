@@ -1,7 +1,0 @@
-fastapi
-uvicorn
-python-multipart
-pandas
-PyPDF2
-reportlab
-
