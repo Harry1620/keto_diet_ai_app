@@ -24,9 +24,9 @@ import type { AnalyzeResponse, DayPreferences } from './types';
 
 /**
  * Base URL for API calls
- * Uses environment variable for production, falls back to localhost for development
+ * Production URL hardcoded for reliability
  */
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const API_BASE = 'https://keto-diet-api.onrender.com';
 
 /**
  * Custom error class for API errors
