@@ -2,233 +2,75 @@
 
 
 
-A modern, mobile-first wellness planning application built with React + TypeScript (frontend) and FastAPI + Python (backend).A mobile-first wellness planning application built with React + TypeScript (frontend) and FastAPI + Python (backend).
+A modern, mobile-first wellness planning application built with React + TypeScript (frontend) and Node.js + Express + TypeScript (backend).
 
 
 
-![Version](https://img.shields.io/badge/version-2.0.0-green)## 🎯 Project Vision
-
-![React](https://img.shields.io/badge/React-18+-blue)
-
-![TypeScript](https://img.shields.io/badge/TypeScript-5+-blue)This is a **planner platform** with the Meal Planner as its core engine. Other wellness features are designed as modular extensions that can be developed and enabled independently.
-
-![Python](https://img.shields.io/badge/Python-3.10+-yellow)
-
-**Target users:** Health-conscious individuals looking for personalized meal planning and wellness guidance.
-
----
-
----
+![Version](https://img.shields.io/badge/version-2.0.0-green)
 
 ## 🎯 Project Vision
 
-## 📦 Current Status
-
-A **wellness platform** with the Meal Planner as its core engine. Other wellness features are designed as modular extensions that can be developed and enabled independently.
-
-### ✅ Implemented Features
+This is a **planner platform** with the Meal Planner as its core engine. Other wellness features are designed as modular extensions that can be developed and enabled independently.
 
 **Target users:** Health-conscious individuals looking for personalized meal planning and wellness guidance.
 
+---
+
+## 📦 Current Status
+
+### ✅ Implemented Features
+
 | Feature | Status | Description |
-
----|---------|--------|-------------|
-
+|---------|--------|-------------|
 | **Meal Planner** | ✅ Active | Upload blood reports, generate 7-day meal plans, download as PDF |
-
-## ✨ Key Features| Dashboard | ✅ Active | Navigation hub with feature cards |
-
-| Feature Flags | ✅ Active | Internal system to enable/disable features |
+| **Dashboard** | ✅ Active | Navigation hub with feature cards |
+| **Feature Flags** | ✅ Active | Internal system to enable/disable features |
 
 ### 🥗 Meal Planner (Core Feature)
 
-- Upload blood reports for personalized recommendations### 🚧 Placeholder Features (Structure Only)
-
+- Upload blood reports for personalized recommendations
 - Generate 7-day meal plans based on health goals
+- Download meal plans as PDF (FREE)
+- Supports vegetarian/non-vegetarian preferences
 
-- Download meal plans as PDF (FREE)| Feature | Status | Description |
+### 🧘 Mental Wellness (Active)
 
-- Supports vegetarian/non-vegetarian preferences|---------|--------|-------------|
-
-| Recipe Book | 📋 Placeholder | Dietician-approved recipes (PAID feature) |
-
-### 🧘 Mental Wellness (Active)| Athlete Mode | 📋 Placeholder | Progress tracking and improvement guidance |
-
-- **Situation → Action guidance** (NOT surveys)| Mental Wellness | 📋 Placeholder | Situation → Action guided wellness |
-
+- **Situation → Action guidance** (NOT surveys)
 - Interactive breathing exercises with animated timer
-
-- Grounding techniques (5-4-3-2-1 method)---
-
+- Grounding techniques (5-4-3-2-1 method)
 - Journaling prompts for mental clarity
+- Quick movement/stretch guides
 
-- Quick movement/stretch guides## 🏗️ Architecture Overview
-
-
-
-### 🎨 Modern UI/UX### Design Principles
+### 🎨 Modern UI/UX
 
 - **Theme Switcher:** Light / Dark / System (auto)
+- **Fluid responsive design:** Looks great on any device
+- **Gradient accents** for modern feel
+- **Time-based greetings** (Good morning/afternoon/evening)
 
-- **Fluid responsive design:** Looks great on any device1. **Separation of Concerns**: UI components are separate from business logic
+---
 
-- **Gradient accents** for modern feel2. **Feature Modules**: Each feature is self-contained with its own types, logic, and UI
+## 🏗️ Architecture Overview
 
-- **Time-based greetings** (Good morning/afternoon/evening)3. **Feature Flags**: Internal system to enable/disable features without code changes
+### Tech Stack
 
-4. **Mobile-First**: Designed for mobile, scales gracefully to desktop
+**Frontend:**
+- React 19+
+- TypeScript
+- Vite
+- React Router 7
+- Context API
+- Plain CSS
 
----5. **React Native Ready**: Logic layer can be reused in React Native
+**Backend:**
+- Node.js + Express
+- TypeScript
+- Multer (Uploads)
+- PDFKit / pdf-parse
 
+---
 
-
-## 📦 Feature Status### Tech Stack
-
-
-
-| Feature | Status | Navigation | Description |**Frontend:**
-
-|---------|--------|------------|-------------|- React 18+
-
-| **Meal Planner** | ✅ Active | Yes | Core meal planning feature |- TypeScript
-
-| **Mental Wellness** | ✅ Active | Yes | Action-guidance for wellbeing |- Vite (build tool)
-
-| **Athlete Mode** | 🔜 Coming Soon | No | Progress tracking (placeholder) |- React Router (navigation)
-
-| **Recipe Book** | 🔜 Coming Soon | No | Premium recipes (placeholder) |- Plain CSS (no UI framework dependency)
-
-
-
----**Backend:**
-
-- Python 3.10+
-
-## 🏗️ Architecture- FastAPI
-
-- PyPDF2 (PDF parsing)
-
-### Design Principles- ReportLab (PDF generation)
-
-
-
-1. **Feature Flag System** - Enable/disable features with one config change---
-
-2. **Modular Architecture** - Each feature is self-contained
-
-3. **Auto-Navigation** - Navbar updates automatically when features are enabled## 📁 Project Structure
-
-4. **Mobile-First** - Designed for phones, scales to desktop
-
-5. **Fluid Typography** - Text and cards scale smoothly across all screen sizes```
-
-├── frontend/
-
-### Tech Stack│   ├── src/
-
-│   │   ├── config/           # App configuration
-
-| Layer | Technology |│   │   │   ├── features.ts   # Feature flag definitions
-
-|-------|------------|│   │   │   └── index.ts
-
-| Frontend | React 18, TypeScript, Vite |│   │   │
-
-| Routing | React Router DOM |│   │   ├── components/       # Shared UI components
-
-| Styling | CSS with CSS Variables, clamp() for fluid sizing |│   │   │   ├── Dashboard.tsx # Main navigation hub
-
-| Backend | Python 3.10+, FastAPI |│   │   │   ├── BottomNav.tsx # Mobile navigation bar
-
-| PDF | PyPDF2 (parsing), ReportLab (generation) |│   │   │   └── index.ts
-
-│   │   │
-
----│   │   ├── modules/          # Feature modules
-
-│   │   │   ├── planner/      # Meal Planner (ACTIVE)
-
-## 📁 Project Structure│   │   │   │   ├── types.ts
-
-│   │   │   │   ├── api.ts
-
-```│   │   │   │   ├── PlannerPage.tsx
-
-├── frontend/│   │   │   │   └── index.ts
-
-│   ├── src/│   │   │   │
-
-│   │   ├── config/│   │   │   ├── recipes/      # Recipe Book (PLACEHOLDER)
-
-│   │   │   └── features.ts      # 🎛️ Feature flags (EDIT HERE TO ENABLE FEATURES)│   │   │   ├── athlete/      # Athlete Mode (PLACEHOLDER)
-
-│   │   ││   │   │   ├── mental/       # Mental Wellness (PLACEHOLDER)
-
-│   │   ├── components/│   │   │   └── index.ts
-
-│   │   │   ├── Dashboard.tsx    # Main hub with feature cards│   │   │
-
-│   │   │   ├── BottomNav.tsx    # Auto-updating navigation bar│   │   ├── pages/            # Legacy pages (to be removed)
-
-│   │   │   └── ThemeSwitcher.tsx # Light/Dark/System toggle│   │   │   └── App.tsx       # Root component with routing
-
-│   │   ││   │   │
-
-│   │   ├── modules/│   │   ├── App.css           # Global styles
-
-│   │   │   ├── planner/         # ✅ Meal Planner (active)│   │   ├── index.css         # Base styles
-
-│   │   │   ├── mental/          # ✅ Mental Wellness (active)│   │   └── main.tsx          # App entry point
-
-│   │   │   ├── athlete/         # 🔜 Athlete Mode (placeholder)│   │
-
-│   │   │   └── recipes/         # 🔜 Recipe Book (placeholder)│   └── package.json
-
-│   │   ││
-
-│   │   ├── pages/├── backend/
-
-│   │   │   └── App.tsx          # Root component with routing│   ├── config/               # Backend configuration
-
-│   │   ││   │   ├── features.py       # Feature flags (mirrors frontend)
-
-│   │   └── App.css              # Global styles with fluid sizing│   │   └── __init__.py
-
-│   ││   │
-
-│   └── vercel.json              # Vercel deployment config│   ├── modules/              # Feature modules
-
-││   │   ├── planner/          # Meal Planner module
-
-├── backend/│   │   │   ├── types.py      # Data structures
-
-│   ├── config/│   │   │   ├── logic.py      # Business logic
-
-│   │   └── features.py          # Backend feature flags│   │   │   ├── routes.py     # API endpoints
-
-│   ││   │   │   ├── pdf_parser.py # Blood report parsing
-
-│   ├── modules/│   │   │   ├── pdf_generator.py # PDF creation
-
-│   │   └── planner/             # Meal planner backend logic│   │   │   ├── recipes.py    # Recipe database
-
-│   ││   │   │   └── __init__.py
-
-│   └── main.py                  # FastAPI entry point│   │   │
-
-││   │   └── __init__.py
-
-└── README.md│   │
-
-```│   ├── main.py               # FastAPI entry point
-
-│   └── requirement.txt       # Python dependencies
-
----│
-
-└── README.md
-
-## 🚀 Getting Started```
+## 🚀 Getting Started
 
 
 
@@ -354,9 +196,7 @@ athleteModule: {uvicorn main:app --reload
 
 - Disabled features don't render any UI
 
-The app supports three theme modes:- Routes to disabled features redirect to home
-
-- ☀️ **Light** - Clean, bright interface
+The app supports three theme modes:- ☀️ **Light** - Clean, bright interface
 
 - 🌙 **Dark** - Easy on the eyes at night---
 

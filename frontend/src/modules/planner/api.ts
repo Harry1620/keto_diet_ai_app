@@ -24,11 +24,9 @@ import type { AnalyzeResponse, DayPreferences } from './types';
 
 /**
  * Base URL for API calls
- * 
- * TODO: Move to environment config
- * TODO: Add production URL switching
+ * Uses environment variable for production, falls back to localhost for development
  */
-const API_BASE = 'http://127.0.0.1:8000';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 /**
  * Custom error class for API errors

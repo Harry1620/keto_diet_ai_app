@@ -70,6 +70,7 @@ function PlannerPage() {
   
   // UI state
   const [showDayPopup, setShowDayPopup] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // ============================================
   // HANDLERS
@@ -82,24 +83,25 @@ function PlannerPage() {
   const handleAnalyze = async () => {
     // Validate: must have at least one file
     if (!files || files.length === 0) {
-      alert('Please upload a PDF report first');
+      setError('Please upload a PDF report first');
       return;
     }
 
     setLoading(true);
+    setError(null);
 
     try {
       const response = await analyzeReports(files, goal, foodPref, dayPreferences);
       setSummary(response.summary ?? []);
       setPlan(response.plan ?? []);
-    } catch (error) {
+    } catch (err) {
       // Show user-friendly error message
-      if (error instanceof PlannerApiError) {
-        alert(`Error: ${error.message}`);
+      if (err instanceof PlannerApiError) {
+        setError(err.message);
       } else {
-        alert('Something went wrong while analyzing. Please try again.');
+        setError('Something went wrong while analyzing. Please try again.');
       }
-      console.error('Analysis error:', error);
+      console.error('Analysis error:', err);
     } finally {
       setLoading(false);
     }
@@ -109,11 +111,12 @@ function PlannerPage() {
    * Handle PDF download
    */
   const handleDownload = async () => {
+    setError(null);
     try {
       await downloadMealPlan(goal, foodPref, dayPreferences);
-    } catch (error) {
-      alert('Failed to download PDF. Please try again.');
-      console.error('Download error:', error);
+    } catch (err) {
+      setError('Failed to download PDF. Please try again.');
+      console.error('Download error:', err);
     }
   };
 
@@ -188,6 +191,14 @@ function PlannerPage() {
         >
           {loading ? 'Analyzing...' : 'Analyze my reports'}
         </button>
+
+        {/* Error message */}
+        {error && (
+          <div className="error-message fade-in">
+            <span>❌</span>
+            {error}
+          </div>
+        )}
       </div>
 
       {/* Health Summary Results */}
