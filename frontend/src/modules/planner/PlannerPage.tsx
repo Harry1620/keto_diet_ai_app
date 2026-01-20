@@ -21,7 +21,7 @@
  * ==============================================================================
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   DAYS_OF_WEEK, 
   getDefaultDayPreferences,
@@ -51,7 +51,8 @@ function PlannerPage() {
   // STATE
   // ============================================
   
-  // File upload state
+  const [goal, setGoal] = useState(HEALTH_GOAL_LABELS.lose);
+  const [foodPref, setFoodPref] = useState('Mostly vegetarian');
   const [files, setFiles] = useState<FileList | null>(null);
   
   // Results from analysis
@@ -64,8 +65,6 @@ function PlannerPage() {
   const [loadingMessage, setLoadingMessage] = useState('');
   
   // User preferences
-  const [goal, setGoal] = useState('Lose weight');
-  const [foodPref, setFoodPref] = useState('Mostly vegetarian');
   const [dayPreferences, setDayPreferences] = useState<DayPreferences>(
     getDefaultDayPreferences()
   );
@@ -73,6 +72,22 @@ function PlannerPage() {
   // UI state
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  // Check backend health on mount
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
+        const res = await fetch(`${API_BASE}/health`);
+        if (res.ok) setApiStatus('online');
+        else setApiStatus('offline');
+      } catch (e) {
+        setApiStatus('offline');
+      }
+    };
+    checkHealth();
+  }, []);
 
   // ============================================
   // HANDLERS
@@ -114,16 +129,18 @@ function PlannerPage() {
       const response = await analyzeReports(files, goal, foodPref, dayPreferences);
       
       clearInterval(interval);
+      
+      if (!response || !response.plan) {
+        throw new Error('The server returned an empty plan. Please try again with a clearer PDF.');
+      }
+
       setSummary(response.summary ?? []);
       setPlan(response.plan ?? []);
       setLabResults(response.labResults ?? null);
-    } catch (err) {
+    } catch (err: any) {
       // Show user-friendly error message
-      if (err instanceof PlannerApiError) {
-        setError(err.message);
-      } else {
-        setError('Something went wrong while analyzing. Please try again.');
-      }
+      const errorMsg = err.message || 'Something went wrong while analyzing. Please try again.';
+      setError(errorMsg);
       console.error('Analysis error:', err);
     } finally {
       setLoading(false);
@@ -172,6 +189,20 @@ function PlannerPage() {
 
       {/* Main Form Card */}
       <div className="planner-card">
+        {apiStatus === 'offline' && (
+          <div className="warning-banner" style={{ 
+            background: '#fff3cd', 
+            color: '#856404', 
+            padding: '12px', 
+            borderRadius: '8px', 
+            marginBottom: '20px',
+            fontSize: '14px',
+            border: '1px solid #ffeeba'
+          }}>
+            ⚠️ Backend seems offline. If this is a new session, it might take 30-60 seconds to "wake up" the free server.
+          </div>
+        )}
+
         {/* Goal Selection */}
         <div className="form-group">
           <label>Your goal</label>

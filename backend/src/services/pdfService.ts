@@ -21,11 +21,15 @@ import { LabResults, DayMeal } from '../types';
 
 /**
  * Extract a numeric value from text using regex.
+ * Improved to handle newlines between label and value.
  */
 function extractValue(text: string, pattern: RegExp): number | null {
+  // Use [\s\S]*? to match across newlines inside the group search
   const match = text.match(pattern);
   if (match && match[1]) {
-    const num = parseFloat(match[1]);
+    // Remove any commas or extra whitespace before parsing
+    const cleanNum = match[1].replace(/,/g, '').trim();
+    const num = parseFloat(cleanNum);
     return isNaN(num) ? null : num;
   }
   return null;
@@ -33,32 +37,28 @@ function extractValue(text: string, pattern: RegExp): number | null {
 
 /**
  * Parse a blood report PDF and extract lab values.
- * 
- * @param buffer - PDF file as Buffer
- * @returns Extracted lab results
- * 
- * FUTURE: Add more markers (iron, hemoglobin, cholesterol, etc.)
- * FUTURE: Use OCR for scanned PDFs
- * FUTURE: Use AI to understand different report formats
  */
 export async function parseBloodReport(buffer: Buffer): Promise<LabResults> {
   try {
     const data = await pdf(buffer);
     const text = data.text;
     
-    // Log for debugging on Render (only first 500 chars for privacy/space)
     console.log('[DEBUG] PDF Extracted Text Length:', text.length);
-    console.log('[DEBUG] PDF Text Preview:', text.substring(0, 500).replace(/\n/g, ' '));
+    // Log more text context for troubleshooting if parsing fails
+    if (text.length < 50) {
+      console.warn('[WARN] PDF text extraction yielded very little content. PDF might be an image/scan.');
+    }
 
     return {
-      // Improved regex to handle variations like "25-OH Vitamin D", "Vitamin D3", "Vit D", etc.
-      // Now handles spaces, colons, and different prefixes more flexibly
-      vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD).*?[:\s]*(\d{1,3}(?:\.\d+)?)/i),
+      // REGEX EXPLAINED:
+      // (?:...) non-capturing group for the label
+      // [\s\S]*? matches any character (including newlines) lazily
+      // (?:result|value|:) optional middle text
+      // (\d+\.?\d*) the capture group for the actual number
       
-      // Improved regex to handle "Vitamin B12", "Cobalamin", "Methylcobalamin", etc.
-      vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12).*?[:\s]*(\d{2,4}(?:\.\d+)?)/i),
+      vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,3}(?:\.\d+)?)/i),
       
-      // FUTURE: Add more extractions
+      vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,4}(?:\.\d+)?)/i),
     };
   } catch (error) {
     console.error('PDF parsing error:', error);

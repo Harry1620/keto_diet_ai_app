@@ -94,8 +94,8 @@ export async function analyzeBloodReport(results: LabResults): Promise<string[]>
 
   // If no report was uploaded or no data found
   if (results.vitaminD === null && results.vitaminB12 === null) {
-    summary.push('No blood markers were detected in the report. We have generated a balanced meal plan for you.');
-    summary.push('For a more personalized analysis, ensure the PDF contains clear Vitamin D or B12 values.');
+    summary.push('Note: Automatic extraction could not locate specific Vitamin D/B12 numeric values in this specific PDF format.');
+    summary.push('Recommendation: Please check your PDF for "Vitamin D" or "B12" and ensure they are legible. Your meal plan has been optimized for general keto-health in the meantime.');
   } else if (summary.length === 0) {
     summary.push('Your blood report indicators are within stable baseline ranges.');
   }
