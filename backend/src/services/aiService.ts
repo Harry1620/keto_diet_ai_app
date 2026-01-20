@@ -113,16 +113,16 @@ export async function analyzeBloodReport(results: LabResults): Promise<string[]>
   // Analysis for Protein
   if (results.protein !== null) {
     if (results.protein < 6) {
-      summary.push('PROTEIN MARKER: Your serum protein level (' + results.protein + ' g/dL) is slightly low. Consider adding more high-quality protein sources to your diet.');
+      summary.push('LOW PROTEIN: Your markers suggest low serum protein. We have optimized your Indian Keto plan with extra **Paneer, Eggs, and Keema** to help you recover.');
     } else {
-      summary.push('PROTEIN MARKER: Serum protein is healthy at ' + results.protein + ' g/dL.');
+      summary.push('PROTEIN MARKER: Serum protein is healthy at ' + results.protein + ' g/dL. We will maintain this with high-quality Indian keto proteins.');
     }
   }
 
   // If no report was uploaded or no data found
   if (results.vitaminD === null && results.vitaminB12 === null && results.glucose === null && results.cholesterol === null && results.protein === null) {
-    summary.push('Note: Automatic extraction could not locate specific Vitamin D/B12 numeric values in this specific PDF format.');
-    summary.push('Recommendation: Please check your PDF for "Vitamin D" or "B12" and ensure they are legible. Your meal plan has been optimized for general keto-health in the meantime.');
+    summary.push('We have generated a **Premium Indian Keto Plan** for you. Since no blood markers were detected in this specific file, we used standard balanced health ratios.');
+    summary.push('Tip: Try uploading a clear, digital PDF of your report to see personalized Vitamin/Sugar/Protein graphics.');
   } else if (summary.length === 0) {
     summary.push('Your blood report indicators are within stable baseline ranges.');
   }

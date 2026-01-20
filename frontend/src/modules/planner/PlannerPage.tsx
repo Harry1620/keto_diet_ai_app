@@ -196,8 +196,13 @@ function PlannerPage() {
           </div>
 
           {/* Graphical Lab Results */}
-          {labResults && (labResults.vitaminD || labResults.vitaminB12) && (
-            <div className="lab-graphics">
+          {labResults && (labResults.vitaminD || labResults.vitaminB12 || labResults.protein || labResults.glucose || labResults.cholesterol) && (
+            <div className="lab-graphic-grid" style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+              gap: '15px',
+              marginBottom: '25px'
+            }}>
               {labResults.vitaminD && (
                 <div className="marker-gauge">
                   <div className="marker-info">
@@ -401,9 +406,16 @@ function PlannerPage() {
       {/* Meal Plan Results */}
       {plan.length > 0 && (
         <div className="planner-card fade-in">
-          <h2 className="section-title">Personalized 7-Day Indian Keto Plan</h2>
-          <p className="form-hint" style={{ marginBottom: '20px' }}>
-            Portions adjusted based on your <strong>{goal}</strong> goal.
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '20px' }}>
+            <h2 className="section-title" style={{ margin: 0 }}>Personalized Indian Keto Plan</h2>
+            <div className="macro-summary-pills" style={{ display: 'flex', gap: '10px' }}>
+               <span className="macro-badge protein" style={{ padding: '8px 15px' }}>High Protein Focus</span>
+               <span className="macro-badge carbs" style={{ padding: '8px 15px' }}>Ultra Low Carb</span>
+            </div>
+          </div>
+          
+          <p className="form-hint" style={{ marginBottom: '25px', fontSize: '15px' }}>
+            This 7-day plan features **authentic Indian dishes** specifically modified for your blood report and <strong>{goal}</strong> goal.
           </p>
 
           <div className="plan-grid">
