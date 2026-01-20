@@ -34,11 +34,18 @@ export interface LabResults {
 // MEAL PLAN
 // ============================================
 
+export interface MealInfo {
+  name: string;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
 export interface DayMeal {
   day: string;
-  breakfast: string;
-  lunch: string;
-  dinner: string;
+  breakfast: MealInfo;
+  lunch: MealInfo;
+  dinner: MealInfo;
 }
 
 export interface MealPlan {

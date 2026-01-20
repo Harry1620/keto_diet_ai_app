@@ -76,6 +76,16 @@ export function getDefaultDayPreferences(): DayPreferences {
 }
 
 /**
+ * Detailed information for a single meal including macros
+ */
+export interface MealInfo {
+  name: string;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+/**
  * A single day's meal plan
  */
 export interface DayMealPlan {
@@ -83,13 +93,13 @@ export interface DayMealPlan {
   day: string;
   
   /** Breakfast meal suggestion */
-  breakfast: string;
+  breakfast: MealInfo;
   
   /** Lunch meal suggestion */
-  lunch: string;
+  lunch: MealInfo;
   
   /** Dinner meal suggestion */
-  dinner: string;
+  dinner: MealInfo;
 }
 
 /**

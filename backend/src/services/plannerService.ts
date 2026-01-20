@@ -12,8 +12,8 @@
  * ==============================================================================
  */
 
-import { DayMeal, DayPreferences, FoodPreference, LabResults, Goal } from '../types';
-import { getRandomMeal, DietType } from './recipeService';
+import { DayMeal, DayPreferences, FoodPreference, LabResults, Goal, MealInfo } from '../types';
+import { getRandomMeal, DietType, Recipe } from './recipeService';
 import { analyzeBloodReport } from './aiService';
 
 // ============================================
@@ -51,45 +51,54 @@ export function generateMealPlan(
       dietType = 'VEG';
     }
 
-    let breakfast = getRandomMeal(dietType, 'BREAKFAST');
-    let lunch = getRandomMeal(dietType, 'LUNCH');
-    let dinner = getRandomMeal(dietType, 'DINNER');
+    let brRecipe = getRandomMeal(dietType, 'BREAKFAST');
+    let luRecipe = getRandomMeal(dietType, 'LUNCH');
+    let diRecipe = getRandomMeal(dietType, 'DINNER');
 
-    // ─────────────────────────────────────────────────────────
-    // PERSONALIZATION BASED ON GOAL
-    // ─────────────────────────────────────────────────────────
-    if (goal === 'Lose weight') {
-      breakfast += ' (Portion control)';
-      lunch += ' (Keto light)';
-      dinner += ' (Lower carb focus)';
-    } else if (goal === 'Gain weight') {
-      breakfast += ' (High protein)';
-      lunch += ' (Extra fats/avocado)';
-      dinner += ' (Muscle-building)';
-    }
+    // Helper to create MealInfo from Recipe with Goal adjustments
+    const applyGoal = (recipe: Recipe, mealType: string): MealInfo => {
+      let name = recipe.name;
+      let p = recipe.protein;
+      let c = recipe.carbs;
+      let f = recipe.fat;
+
+      if (goal === 'Lose weight') {
+        name += ' (Portion control)';
+        p = Math.round(p * 0.9);
+        f = Math.round(f * 0.9);
+      } else if (goal === 'Gain weight') {
+        name += ' (High protein)';
+        p = Math.round(p * 1.2);
+        f = Math.round(f * 1.1);
+      }
+
+      return { name, protein: p, carbs: c, fat: f };
+    };
+
+    let breakfast = applyGoal(brRecipe, 'breakfast');
+    let lunch = applyGoal(luRecipe, 'lunch');
+    let dinner = applyGoal(diRecipe, 'dinner');
 
     // ─────────────────────────────────────────────────────────
     // PERSONALIZATION BASED ON LAB RESULTS
     // ─────────────────────────────────────────────────────────
     
-    // If Vitamin D is low, prioritize eggs (if non-veg) or fortified options
     if (labResults && labResults.vitaminD !== null && labResults.vitaminD < 30) {
       if (index % 2 === 0) { // Every other day
         if (dietType === 'NON_VEG') {
-          breakfast = 'Boiled eggs with avocado (High Vit D focus)';
+          breakfast = { name: 'Masala Omelette with Mushrooms (High Vit D focus)', protein: 15, carbs: 3, fat: 20 };
         } else {
-          breakfast = 'Mushroom & sprout salad (D-rich plant source)';
+          breakfast = { name: 'Stir-fry Mushrooms & Paneer (D-rich plant source)', protein: 18, carbs: 5, fat: 22 };
         }
       }
     }
 
-    // If Vitamin B12 is low, ensure dairy or meat inclusion
     if (labResults && labResults.vitaminB12 !== null && labResults.vitaminB12 < 400) {
       if (index % 3 === 0) { // Every 3rd day
         if (dietType === 'NON_VEG') {
-          lunch = 'Grilled chicken with leafy greens (B12 focus)';
+          lunch = { name: 'Chicken Curry with Curd (B12 focus)', protein: 25, carbs: 6, fat: 30 };
         } else {
-          lunch = 'Paneer & curd rice (B12 focused meal)';
+          lunch = { name: 'Paneer Makhani with Curd (B12 focus)', protein: 20, carbs: 7, fat: 32 };
         }
       }
     }

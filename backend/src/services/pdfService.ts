@@ -139,9 +139,9 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         // Meals
         doc.fontSize(10)
           .font('Helvetica')
-          .text(`Breakfast: ${day.breakfast}`, 55, y + 28)
-          .text(`Lunch: ${day.lunch}`, 55, y + 44)
-          .text(`Dinner: ${day.dinner}`, 55, y + 60);
+          .text(`Breakfast: ${day.breakfast.name} (P:${day.breakfast.protein}g C:${day.breakfast.carbs}g F:${day.breakfast.fat}g)`, 55, y + 28)
+          .text(`Lunch: ${day.lunch.name} (P:${day.lunch.protein}g C:${day.lunch.carbs}g F:${day.lunch.fat}g)`, 55, y + 44)
+          .text(`Dinner: ${day.dinner.name} (P:${day.dinner.protein}g C:${day.dinner.carbs}g F:${day.dinner.fat}g)`, 55, y + 60);
 
         y += boxHeight + gap;
       });

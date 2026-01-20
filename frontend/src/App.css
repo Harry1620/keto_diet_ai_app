@@ -2103,3 +2103,96 @@ input:focus {
   color: #fecaca;
 }
 
+/* =========================
+   PLANNER PAGE CUSTOM STYLES
+========================= */
+
+.health-summary-card {
+  border-left: 4px solid var(--accent);
+}
+
+.summary-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-badge {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--accent);
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.summary-item {
+  display: flex;
+  gap: 12px;
+  background: var(--soft-bg);
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.summary-icon {
+  font-size: 18px;
+}
+
+.summary-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.meal-suggestion {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.meal-suggestion:last-child {
+  border-bottom: none;
+}
+
+.meal-name {
+  font-size: 14px;
+  margin-bottom: 8px !important;
+  font-weight: 500;
+}
+
+.macro-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.macro-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.macro-badge.protein {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+}
+
+.macro-badge.carbs {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.macro-badge.fat {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+

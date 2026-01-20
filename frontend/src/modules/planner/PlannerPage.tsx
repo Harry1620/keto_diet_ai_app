@@ -203,39 +203,60 @@ function PlannerPage() {
 
       {/* Health Summary Results */}
       {summary.length > 0 && (
-        <div className="planner-card fade-in">
-          <h2 className="section-title">Health Summary</h2>
-          <ul className="summary-list">
+        <div className="planner-card fade-in health-summary-card">
+          <div className="summary-header">
+            <span className="summary-badge">Analyzed</span>
+            <h2 className="section-title">AI Health Insights</h2>
+          </div>
+          <div className="summary-grid">
             {summary.map((item, index) => (
-              <li key={index}>🌈 {item}</li>
+              <div key={index} className="summary-item">
+                <div className="summary-icon">✨</div>
+                <p className="summary-text">{item}</p>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
       {/* Meal Plan Results */}
       {plan.length > 0 && (
         <div className="planner-card fade-in">
-          <h2 className="section-title">7-Day Meal Plan</h2>
+          <h2 className="section-title">Personalized 7-Day Indian Keto Plan</h2>
+          <p className="form-hint" style={{ marginBottom: '20px' }}>
+            Adjusted for your blood report needs (Protein, Fat, Carbs)
+          </p>
 
           <div className="plan-grid">
             {plan.map((day, index) => (
               <div key={index} className="plan-day-card">
                 <div className="plan-accent"></div>
                 <h4>{day.day}</h4>
-                <p>🍳 Breakfast: {day.breakfast}</p>
-                <p>🥗 Lunch: {day.lunch}</p>
-                <p>🍲 Dinner: {day.dinner}</p>
+                
+                {[
+                  { label: '🍳 Breakfast', info: day.breakfast },
+                  { label: '🥗 Lunch', info: day.lunch },
+                  { label: '🍲 Dinner', info: day.dinner }
+                ].map((meal, mIdx) => (
+                  <div key={mIdx} className="meal-suggestion">
+                    <p className="meal-name">{meal.label}: {meal.info.name}</p>
+                    <div className="macro-badges">
+                      <span className="macro-badge protein">P: {meal.info.protein}g</span>
+                      <span className="macro-badge carbs">C: {meal.info.carbs}g</span>
+                      <span className="macro-badge fat">F: {meal.info.fat}g</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
 
           <button
             className="primary-btn"
-            style={{ marginTop: '24px' }}
+            style={{ marginTop: '32px' }}
             onClick={handleDownload}
           >
-            Download Weekly Planner (PDF)
+            Download Full Guide (PDF)
           </button>
         </div>
       )}
