@@ -73,7 +73,7 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
 
     // Generate summary and plan
     const summary = await analyzeAndSummarize(labResults);
-    const plan = generateMealPlan(foodPref, dayPreferences, labResults);
+    const plan = generateMealPlan(foodPref, dayPreferences, labResults, goal);
 
     res.json({ summary, plan });
   } catch (error) {
@@ -93,24 +93,36 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
  * - goal: string
  * - food_pref: string
  * - day_preferences: JSON string
+ * - plan: JSON string (optional, from frontend)
  * 
  * Response: PDF file stream
  */
-router.post('/download-meal-plan', async (req: Request, res: Response) => {
+router.post('/download-meal-plan', upload.none(), async (req: Request, res: Response) => {
   try {
     const goal = req.body.goal || 'Lose weight';
     const foodPref = (req.body.food_pref || 'Mostly vegetarian') as FoodPreference;
     const dayPreferencesStr = req.body.day_preferences || '{}';
+    const existingPlanStr = req.body.plan;
 
     let dayPreferences: DayPreferences = {};
     try {
       dayPreferences = JSON.parse(dayPreferencesStr);
     } catch {
-      // Invalid JSON, use empty object
+      // Invalid JSON
     }
 
-    // Generate plan
-    const plan = generateMealPlan(foodPref, dayPreferences);
+    // Use existing plan if provided (preserving analysis results), 
+    // otherwise generate a fresh one
+    let plan: any[];
+    if (existingPlanStr) {
+      try {
+        plan = JSON.parse(existingPlanStr);
+      } catch {
+        plan = generateMealPlan(foodPref, dayPreferences);
+      }
+    } else {
+      plan = generateMealPlan(foodPref, dayPreferences);
+    }
 
     // Generate PDF
     const pdfBuffer = await generateMealPlanPDF({ plan, goal, foodPref });

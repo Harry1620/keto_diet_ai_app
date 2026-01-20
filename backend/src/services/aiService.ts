@@ -67,45 +67,37 @@ export const AI_CONFIG = {
  * // TODO: AI PLACEHOLDER - Replace with AI analysis
  */
 export async function analyzeBloodReport(results: LabResults): Promise<string[]> {
-  // ─────────────────────────────────────────────────────────────
-  // FUTURE AI IMPLEMENTATION:
-  // ─────────────────────────────────────────────────────────────
-  // 
-  // When AI is enabled, this function will:
-  // 1. Send lab results to AI provider
-  // 2. Get personalized health insights
-  // 3. Return AI-generated recommendations
-  //
-  // Example future code:
-  // 
-  // if (AI_CONFIG.features.useAIForAnalysis) {
-  //   const response = await openai.chat.completions.create({
-  //     model: 'gpt-4',
-  //     messages: [{
-  //       role: 'system',
-  //       content: 'You are a nutrition expert...'
-  //     }, {
-  //       role: 'user', 
-  //       content: `Analyze these lab results: ${JSON.stringify(results)}`
-  //     }]
-  //   });
-  //   return parseAIResponse(response);
-  // }
-  // ─────────────────────────────────────────────────────────────
-
   // CURRENT: Simple rule-based analysis
   const summary: string[] = [];
 
-  if (results.vitaminD !== null && results.vitaminD < 30) {
-    summary.push('Vitamin D could use gentle support');
+  // Analysis for Vitamin D
+  if (results.vitaminD !== null) {
+    if (results.vitaminD < 20) {
+      summary.push('CRITICAL: Your Vitamin D level is significantly low (' + results.vitaminD + ' ng/mL). Low Vitamin D can affect bone health and immunity. We recommend consulting a healthcare provider for supplementation.');
+    } else if (results.vitaminD < 30) {
+      summary.push('MILD DEFICIENCY: Your Vitamin D is ' + results.vitaminD + ' ng/mL, which is below the optimal range (30-100). Consider exposure to morning sunlight and D-rich foods like mushrooms or egg yolks.');
+    } else {
+      summary.push('HEALTHY: Your Vitamin D levels are at an optimal ' + results.vitaminD + ' ng/mL. This is excellent for your immune system and metabolic health!');
+    }
   }
 
-  if (results.vitaminB12 !== null && results.vitaminB12 < 300) {
-    summary.push('Vitamin B12 looks slightly low');
+  // Analysis for Vitamin B12
+  if (results.vitaminB12 !== null) {
+    if (results.vitaminB12 < 200) {
+      summary.push('CRITICAL: Vitamin B12 is very low (' + results.vitaminB12 + ' pg/mL). This can cause fatigue, memory issues, and nerve sensitivity. Please review this with your doctor.');
+    } else if (results.vitaminB12 < 400) {
+      summary.push('BORDERLINE: Your B12 is at ' + results.vitaminB12 + ' pg/mL, which is on the lower side. To boost this, prioritize poultry, seafood, dairy, or fortified nutritional yeast.');
+    } else {
+      summary.push('HEALTHY: Your Vitamin B12 level (' + results.vitaminB12 + ' pg/mL) is stable. This ensures healthy nerve function and energy levels.');
+    }
   }
 
-  if (summary.length === 0) {
-    summary.push('Your markers look balanced');
+  // If no report was uploaded or no data found
+  if (results.vitaminD === null && results.vitaminB12 === null) {
+    summary.push('No blood markers were detected in the report. We have generated a balanced meal plan for you.');
+    summary.push('For a more personalized analysis, ensure the PDF contains clear Vitamin D or B12 values.');
+  } else if (summary.length === 0) {
+    summary.push('Your blood report indicators are within stable baseline ranges.');
   }
 
   return summary;

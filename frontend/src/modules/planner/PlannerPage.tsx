@@ -113,7 +113,7 @@ function PlannerPage() {
   const handleDownload = async () => {
     setError(null);
     try {
-      await downloadMealPlan(goal, foodPref, dayPreferences);
+      await downloadMealPlan(goal, foodPref, dayPreferences, plan);
     } catch (err) {
       setError('Failed to download PDF. Please try again.');
       console.error('Download error:', err);

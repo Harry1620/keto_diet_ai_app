@@ -21,55 +21,55 @@
 export const RECIPES = {
   VEG: {
     BREAKFAST: [
-      'Vegetable poha',
-      'Oats upma',
-      'Idli with sambar',
-      'Paneer bhurji with roti',
-      'Masala dosa',
-      'Besan chilla',
-      'Fruit smoothie bowl',
-      'Vegetable sandwich'
+      'Paneer bhurji (scrambled paneer)',
+      'Avocado and spinach smoothie',
+      'Chia seed pudding with almonds',
+      'Keto almond flour pancakes',
+      'Mushroom and cheese omelette (Veg)',
+      'Besan chilla (low carb version)',
+      'Walnut and greek yogurt bowl',
+      'Cauliflower upma'
     ],
     LUNCH: [
-      'Rajma chawal',
-      'Paneer sabzi with roti',
-      'Curd rice with vegetables',
-      'Dal tadka with rice',
-      'Mixed vegetable pulao',
-      'Chole with bhature',
-      'Palak paneer with naan'
+      'Palak paneer (no rice/naan)',
+      'Cauliflower rice with mixed veggies',
+      'Zucchini noodles with pesto',
+      'Grilled paneer salad',
+      'Broccoli and almond soup',
+      'Paneer butter masala (low carb)',
+      'Keto stir-fry vegetables'
     ],
     DINNER: [
-      'Vegetable khichdi',
-      'Mixed veg sabzi with roti',
-      'Lentil soup with toast',
-      'Vegetable curry with rice',
-      'Moong dal cheela',
-      'Light vegetable stew',
-      'Stuffed paratha with curd'
+      'Vegetable khichdi (Cauilflower rice base)',
+      'Stuffed bell peppers with paneer',
+      'Mushroom and spinach bake',
+      'Cottage cheese steaks with greens',
+      'Avocado and walnut salad',
+      'Keto vegetable clear soup',
+      'Cabbage and paneer stir-fry'
     ]
   },
   NON_VEG: {
     BREAKFAST: [
-      'Egg bhurji with toast',
-      'Boiled eggs & fruit',
-      'Omelette with vegetables',
-      'Egg sandwich',
-      'Scrambled eggs with avocado'
+      'Egg bhurji with avocado',
+      'Spinach and feta omelette',
+      'Bacon and eggs (low carb)',
+      'Egg muffins with mushrooms',
+      'Scrambled eggs with smoked salmon'
     ],
     LUNCH: [
-      'Chicken curry with rice',
-      'Egg curry with roti',
-      'Grilled chicken salad',
-      'Fish curry with rice',
-      'Chicken biryani (light portion)'
+      'Grilled chicken salad with olive oil',
+      'Butter chicken (no rice/roti)',
+      'Fish curry (coconut based, no rice)',
+      'Chicken and broccoli stir-fry',
+      'Egg salad with ketogenic mayo'
     ],
     DINNER: [
-      'Grilled chicken with veggies',
-      'Light fish curry',
-      'Tandoori chicken with salad',
-      'Egg fried rice',
-      'Chicken soup with bread'
+      'Grilled salmon with asparagus',
+      'Baked chicken thighs with greens',
+      'Tandoori chicken (no naan)',
+      'Egg and cheese bake',
+      'Prawn malai curry (no rice)'
     ]
   }
 } as const;

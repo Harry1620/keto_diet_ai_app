@@ -24,9 +24,9 @@ import type { AnalyzeResponse, DayPreferences } from './types';
 
 /**
  * Base URL for API calls
- * Production URL hardcoded for reliability
+ * Uses environment variable if available, otherwise defaults to hosted Production URL
  */
-const API_BASE = 'https://keto-diet-api.onrender.com';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
 
 /**
  * Custom error class for API errors
@@ -151,12 +151,17 @@ export async function analyzeReports(
 export async function downloadMealPlan(
   goal: string,
   foodPref: string,
-  dayPreferences: DayPreferences
+  dayPreferences: DayPreferences,
+  plan?: any[] // Optional plan if already generated
 ): Promise<void> {
   const formData = new FormData();
   formData.append('goal', goal);
   formData.append('food_pref', foodPref);
   formData.append('day_preferences', JSON.stringify(dayPreferences));
+  
+  if (plan) {
+    formData.append('plan', JSON.stringify(plan));
+  }
 
   try {
     const response = await fetch(`${API_BASE}/download-meal-plan`, {

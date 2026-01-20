@@ -1,5 +1,5 @@
-// Use environment variable for API URL, fallback to localhost for development
-const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Use environment variable for API URL, fallback to hosted production for reliability
+const API_BASE = import.meta.env.VITE_API_URL || "https://keto-diet-api.onrender.com";
 
 export async function analyzeReports(
   files: FileList,

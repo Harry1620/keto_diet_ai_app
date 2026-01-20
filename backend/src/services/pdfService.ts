@@ -44,15 +44,21 @@ function extractValue(text: string, pattern: RegExp): number | null {
 export async function parseBloodReport(buffer: Buffer): Promise<LabResults> {
   try {
     const data = await pdf(buffer);
-    const text = data.text.substring(0, 3000); // First 3000 chars
+    const text = data.text;
+    
+    // Log for debugging on Render (only first 500 chars for privacy/space)
+    console.log('[DEBUG] PDF Extracted Text Length:', text.length);
+    console.log('[DEBUG] PDF Text Preview:', text.substring(0, 500).replace(/\n/g, ' '));
 
     return {
-      vitaminD: extractValue(text, /Vitamin\s*D.*?(\d{1,3}(?:\.\d+)?)/i),
-      vitaminB12: extractValue(text, /Vitamin\s*B12.*?(\d{2,4}(?:\.\d+)?)/i),
+      // Improved regex to handle variations like "25-OH Vitamin D", "Vitamin D3", "Vit D", etc.
+      // Now handles spaces, colons, and different prefixes more flexibly
+      vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD).*?[:\s]*(\d{1,3}(?:\.\d+)?)/i),
+      
+      // Improved regex to handle "Vitamin B12", "Cobalamin", "Methylcobalamin", etc.
+      vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12).*?[:\s]*(\d{2,4}(?:\.\d+)?)/i),
       
       // FUTURE: Add more extractions
-      // hemoglobin: extractValue(text, /Hemoglobin.*?(\d{1,2}(?:\.\d+)?)/i),
-      // bloodSugar: extractValue(text, /Glucose.*?(\d{2,3}(?:\.\d+)?)/i),
     };
   } catch (error) {
     console.error('PDF parsing error:', error);

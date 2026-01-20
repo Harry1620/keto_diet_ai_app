@@ -12,7 +12,7 @@
  * ==============================================================================
  */
 
-import { DayMeal, DayPreferences, FoodPreference, LabResults } from '../types';
+import { DayMeal, DayPreferences, FoodPreference, LabResults, Goal } from '../types';
 import { getRandomMeal, DietType } from './recipeService';
 import { analyzeBloodReport } from './aiService';
 
@@ -33,7 +33,8 @@ const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'
 export function generateMealPlan(
   foodPref: FoodPreference,
   dayPreferences: DayPreferences,
-  _labResults?: LabResults // Underscore = unused for now, will be used by AI
+  labResults?: LabResults,
+  goal?: Goal
 ): DayMeal[] {
   const plan: DayMeal[] = [];
 
@@ -50,27 +51,54 @@ export function generateMealPlan(
       dietType = 'VEG';
     }
 
+    let breakfast = getRandomMeal(dietType, 'BREAKFAST');
+    let lunch = getRandomMeal(dietType, 'LUNCH');
+    let dinner = getRandomMeal(dietType, 'DINNER');
+
     // ─────────────────────────────────────────────────────────
-    // FUTURE AI INTEGRATION POINT:
+    // PERSONALIZATION BASED ON GOAL
     // ─────────────────────────────────────────────────────────
-    // 
-    // When AI is enabled, replace getRandomMeal() calls with:
-    //
-    // const breakfast = await generateAIMeal('breakfast', dietType, labResults);
-    // const lunch = await generateAIMeal('lunch', dietType, labResults);
-    // const dinner = await generateAIMeal('dinner', dietType, labResults);
-    //
-    // The AI will consider:
-    // - Vitamin deficiencies (add foods rich in missing vitamins)
-    // - User's goal (weight loss = lower calories)
-    // - Variety (no repetition from previous days)
+    if (goal === 'Lose weight') {
+      breakfast += ' (Portion control)';
+      lunch += ' (Keto light)';
+      dinner += ' (Lower carb focus)';
+    } else if (goal === 'Gain weight') {
+      breakfast += ' (High protein)';
+      lunch += ' (Extra fats/avocado)';
+      dinner += ' (Muscle-building)';
+    }
+
     // ─────────────────────────────────────────────────────────
+    // PERSONALIZATION BASED ON LAB RESULTS
+    // ─────────────────────────────────────────────────────────
+    
+    // If Vitamin D is low, prioritize eggs (if non-veg) or fortified options
+    if (labResults && labResults.vitaminD !== null && labResults.vitaminD < 30) {
+      if (index % 2 === 0) { // Every other day
+        if (dietType === 'NON_VEG') {
+          breakfast = 'Boiled eggs with avocado (High Vit D focus)';
+        } else {
+          breakfast = 'Mushroom & sprout salad (D-rich plant source)';
+        }
+      }
+    }
+
+    // If Vitamin B12 is low, ensure dairy or meat inclusion
+    if (labResults && labResults.vitaminB12 !== null && labResults.vitaminB12 < 400) {
+      if (index % 3 === 0) { // Every 3rd day
+        if (dietType === 'NON_VEG') {
+          lunch = 'Grilled chicken with leafy greens (B12 focus)';
+        } else {
+          lunch = 'Paneer & curd rice (B12 focused meal)';
+        }
+      }
+    }
 
     plan.push({
       day: `Day ${index + 1}`,
-      breakfast: getRandomMeal(dietType, 'BREAKFAST'),
-      lunch: getRandomMeal(dietType, 'LUNCH'),
-      dinner: getRandomMeal(dietType, 'DINNER'),
+      breakfast,
+      lunch,
+      dinner,
     });
   });
 
