@@ -187,6 +187,74 @@ function PlannerPage() {
         </p>
       </div>
 
+      {/* Health Summary Results (Now above the form) */}
+      {(summary.length > 0 || labResults) && (
+        <div className="planner-card fade-in health-summary-card">
+          <div className="summary-header">
+            <span className="summary-badge">Analyzed Report</span>
+            <h2 className="section-title">Health Graphics & Insights</h2>
+          </div>
+
+          {/* Graphical Lab Results */}
+          {labResults && (labResults.vitaminD || labResults.vitaminB12) && (
+            <div className="lab-graphics">
+              {labResults.vitaminD && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Vitamin D (ng/mL)</span>
+                    <span className={`marker-value ${labResults.vitaminD < 30 ? 'low' : 'optimal'}`}>
+                      {labResults.vitaminD}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.vitaminD < 20 ? 'critical' : labResults.vitaminD < 30 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.vitaminD / 100) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Deficient</span>
+                    <span>Optimal (30-100)</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+
+              {labResults.vitaminB12 && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Vitamin B12 (pg/mL)</span>
+                    <span className={`marker-value ${labResults.vitaminB12 < 400 ? 'low' : 'optimal'}`}>
+                      {labResults.vitaminB12}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.vitaminB12 < 200 ? 'critical' : labResults.vitaminB12 < 400 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.vitaminB12 / 1000) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Low</span>
+                    <span>Healthy (400-900)</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="summary-grid">
+            {summary.map((item, index) => (
+              <div key={index} className="summary-item">
+                <div className="summary-icon">✨</div>
+                <p className="summary-text">{item}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main Form Card */}
       <div className="planner-card">
         {apiStatus === 'offline' && (
@@ -260,74 +328,6 @@ function PlannerPage() {
           </div>
         )}
       </div>
-
-      {/* Health Summary Results */}
-      {(summary.length > 0 || labResults) && (
-        <div className="planner-card fade-in health-summary-card">
-          <div className="summary-header">
-            <span className="summary-badge">Analyzed Report</span>
-            <h2 className="section-title">Health Graphics & Insights</h2>
-          </div>
-
-          {/* Graphical Lab Results */}
-          {labResults && (labResults.vitaminD || labResults.vitaminB12) && (
-            <div className="lab-graphics">
-              {labResults.vitaminD && (
-                <div className="marker-gauge">
-                  <div className="marker-info">
-                    <span>Vitamin D (ng/mL)</span>
-                    <span className={`marker-value ${labResults.vitaminD < 30 ? 'low' : 'optimal'}`}>
-                      {labResults.vitaminD}
-                    </span>
-                  </div>
-                  <div className="gauge-bar-bg">
-                    <div 
-                      className={`gauge-fill ${labResults.vitaminD < 20 ? 'critical' : labResults.vitaminD < 30 ? 'warning' : 'safe'}`}
-                      style={{ width: `${Math.min((labResults.vitaminD / 100) * 100, 100)}%` }}
-                    ></div>
-                  </div>
-                  <div className="gauge-labels">
-                    <span>Deficient</span>
-                    <span>Optimal (30-100)</span>
-                    <span>High</span>
-                  </div>
-                </div>
-              )}
-
-              {labResults.vitaminB12 && (
-                <div className="marker-gauge">
-                  <div className="marker-info">
-                    <span>Vitamin B12 (pg/mL)</span>
-                    <span className={`marker-value ${labResults.vitaminB12 < 400 ? 'low' : 'optimal'}`}>
-                      {labResults.vitaminB12}
-                    </span>
-                  </div>
-                  <div className="gauge-bar-bg">
-                    <div 
-                      className={`gauge-fill ${labResults.vitaminB12 < 200 ? 'critical' : labResults.vitaminB12 < 400 ? 'warning' : 'safe'}`}
-                      style={{ width: `${Math.min((labResults.vitaminB12 / 1000) * 100, 100)}%` }}
-                    ></div>
-                  </div>
-                  <div className="gauge-labels">
-                    <span>Low</span>
-                    <span>Healthy (400-900)</span>
-                    <span>High</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="summary-grid">
-            {summary.map((item, index) => (
-              <div key={index} className="summary-item">
-                <div className="summary-icon">✨</div>
-                <p className="summary-text">{item}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Meal Plan Results */}
       {plan.length > 0 && (

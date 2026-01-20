@@ -32,23 +32,26 @@ export const RECIPES: {
   VEG: {
     BREAKFAST: [
       { name: 'Paneer Bhurji (Scrambled Paneer)', protein: 18, carbs: 5, fat: 22 },
-      { name: 'Almond Flour Chilla with Chutney', protein: 12, carbs: 6, fat: 18 },
+      { name: 'Almond Flour Methi Thepla', protein: 12, carbs: 6, fat: 18 },
       { name: 'Cauliflower Upma (Keto)', protein: 8, carbs: 7, fat: 14 },
-      { name: 'Spiced Avocado & Nut bowl', protein: 6, carbs: 5, fat: 28 },
-      { name: 'Keto Vegetable Poha (using Seeds)', protein: 9, carbs: 8, fat: 20 }
+      { name: 'Keto Besan Chilla (using Low Carb Flour)', protein: 14, carbs: 8, fat: 12 },
+      { name: 'Keto Vegetable Poha (using Seeds)', protein: 9, carbs: 8, fat: 20 },
+      { name: 'Paneer Paratha (Coconut Flour)', protein: 15, carbs: 7, fat: 25 }
     ],
     LUNCH: [
       { name: 'Palak Paneer (High Fat)', protein: 20, carbs: 6, fat: 32 },
-      { name: 'Baingan Bharta with Curd', protein: 5, carbs: 9, fat: 15 },
-      { name: 'Lauki (Gourd) Sabzi with Ghee', protein: 3, carbs: 6, fat: 12 },
+      { name: 'Bhindi Masala with Ghee', protein: 4, carbs: 9, fat: 15 },
+      { name: 'Gobi Manchurian (No Cornflour/Keto)', protein: 6, carbs: 8, fat: 12 },
       { name: 'Sarson Ka Saag (Butter Loaded)', protein: 7, carbs: 8, fat: 25 },
-      { name: 'Cabbage & Coconut Poriyal', protein: 4, carbs: 7, fat: 18 }
+      { name: 'Paneer Jalfrezi', protein: 22, carbs: 9, fat: 20 },
+      { name: 'Baingan Bharta with Curd', protein: 5, carbs: 9, fat: 18 }
     ],
     DINNER: [
       { name: 'Paneer Tikka with Green Salad', protein: 22, carbs: 7, fat: 24 },
       { name: 'Mushroom Mastani (Keto Curry)', protein: 10, carbs: 6, fat: 20 },
-      { name: 'Zucchini Noodles in Coconut Curry', protein: 5, carbs: 8, fat: 22 },
-      { name: 'Veg Clear Soup with Paneer Cubes', protein: 15, carbs: 4, fat: 18 }
+      { name: 'Shahi Paneer (Keto Style)', protein: 18, carbs: 8, fat: 30 },
+      { name: 'Veg Clear Soup with Paneer Cubes', protein: 15, carbs: 4, fat: 18 },
+      { name: 'Kadai Paneer (Masala)', protein: 19, carbs: 7, fat: 22 }
     ]
   },
   NON_VEG: {
@@ -56,19 +59,22 @@ export const RECIPES: {
       { name: 'Masala Omelette with Avocado', protein: 14, carbs: 4, fat: 26 },
       { name: 'Egg Bhurji with Butter', protein: 18, carbs: 3, fat: 22 },
       { name: 'Chicken Keema Omelette', protein: 25, carbs: 2, fat: 18 },
-      { name: 'Boiled Eggs with Spiced Butter', protein: 13, carbs: 1, fat: 15 }
+      { name: 'Egg Paratha (Keto/Low Carb)', protein: 20, carbs: 5, fat: 22 },
+      { name: 'Keema Pav (using Keto Bun)', protein: 28, carbs: 7, fat: 25 }
     ],
     LUNCH: [
       { name: 'Butter Chicken (Low Carb)', protein: 28, carbs: 7, fat: 35 },
       { name: 'Fish Moilee (Coconut Fish Curry)', protein: 24, carbs: 5, fat: 28 },
-      { name: 'Mutton Sukka (Dry Fry)', protein: 32, carbs: 4, fat: 22 },
-      { name: 'Goan Fish Curry (No Rice)', protein: 22, carbs: 6, fat: 18 }
+      { name: 'Mutton Rogan Josh (Keto)', protein: 30, carbs: 6, fat: 32 },
+      { name: 'Prawn Thokku (Spicy)', protein: 26, carbs: 4, fat: 15 },
+      { name: 'Chicken Vindaloo (No Potato)', protein: 25, carbs: 5, fat: 22 }
     ],
     DINNER: [
       { name: 'Tandoori Chicken with Mint Chutney', protein: 35, carbs: 4, fat: 15 },
       { name: 'Egg Curry with Coconut Milk', protein: 18, carbs: 6, fat: 24 },
-      { name: 'Grilled Fish with Asparagus', protein: 26, carbs: 3, fat: 12 },
-      { name: 'Chicken Saagwala', protein: 30, carbs: 5, fat: 20 }
+      { name: 'Chicken Tikka Masala (Keto)', protein: 32, carbs: 8, fat: 28 },
+      { name: 'Lamb Korma (Rich Gravy)', protein: 28, carbs: 7, fat: 35 },
+      { name: 'Fish Fry (Masala Spiced)', protein: 25, carbs: 3, fat: 20 }
     ]
   }
 } as const;
