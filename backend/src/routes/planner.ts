@@ -75,7 +75,7 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
     const summary = await analyzeAndSummarize(labResults);
     const plan = generateMealPlan(foodPref, dayPreferences, labResults, goal);
 
-    res.json({ summary, plan });
+    res.json({ summary, plan, labResults });
   } catch (error) {
     console.error('Analyze error:', error);
     res.status(500).json({ error: 'Failed to analyze report' });

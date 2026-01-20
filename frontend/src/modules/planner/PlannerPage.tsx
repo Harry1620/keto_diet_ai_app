@@ -57,9 +57,11 @@ function PlannerPage() {
   // Results from analysis
   const [summary, setSummary] = useState<HealthSummary>([]);
   const [plan, setPlan] = useState<WeeklyMealPlan>([]);
+  const [labResults, setLabResults] = useState<any>(null);
   
   // Loading state for async operations
   const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
   
   // User preferences
   const [goal, setGoal] = useState('Lose weight');
@@ -88,12 +90,33 @@ function PlannerPage() {
     }
 
     setLoading(true);
+    setLoadingMessage('Uploading & Parsing PDF...');
     setError(null);
 
     try {
+      // Periodic updates make the wait feel shorter
+      const messages = [
+        'Uploading & Parsing PDF...',
+        'Extracting Blood Markers...',
+        'Analyzing Insights...',
+        'Generating Indian Keto Plan...',
+        'Personalizing Recipes...',
+        'Almost there...'
+      ];
+      let msgIndex = 0;
+      const interval = setInterval(() => {
+        if (msgIndex < messages.length - 1) {
+          msgIndex++;
+          setLoadingMessage(messages[msgIndex]);
+        }
+      }, 2500);
+
       const response = await analyzeReports(files, goal, foodPref, dayPreferences);
+      
+      clearInterval(interval);
       setSummary(response.summary ?? []);
       setPlan(response.plan ?? []);
+      setLabResults(response.labResults ?? null);
     } catch (err) {
       // Show user-friendly error message
       if (err instanceof PlannerApiError) {
@@ -104,6 +127,7 @@ function PlannerPage() {
       console.error('Analysis error:', err);
     } finally {
       setLoading(false);
+      setLoadingMessage('');
     }
   };
 
@@ -189,7 +213,12 @@ function PlannerPage() {
           onClick={handleAnalyze}
           disabled={loading}
         >
-          {loading ? 'Analyzing...' : 'Analyze my reports'}
+          {loading ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+              <span className="spinner"></span>
+              {loadingMessage}
+            </div>
+          ) : 'Analyze my reports'}
         </button>
 
         {/* Error message */}
@@ -202,12 +231,62 @@ function PlannerPage() {
       </div>
 
       {/* Health Summary Results */}
-      {summary.length > 0 && (
+      {(summary.length > 0 || labResults) && (
         <div className="planner-card fade-in health-summary-card">
           <div className="summary-header">
-            <span className="summary-badge">Analyzed</span>
-            <h2 className="section-title">AI Health Insights</h2>
+            <span className="summary-badge">Analyzed Report</span>
+            <h2 className="section-title">Health Graphics & Insights</h2>
           </div>
+
+          {/* Graphical Lab Results */}
+          {labResults && (labResults.vitaminD || labResults.vitaminB12) && (
+            <div className="lab-graphics">
+              {labResults.vitaminD && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Vitamin D (ng/mL)</span>
+                    <span className={`marker-value ${labResults.vitaminD < 30 ? 'low' : 'optimal'}`}>
+                      {labResults.vitaminD}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.vitaminD < 20 ? 'critical' : labResults.vitaminD < 30 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.vitaminD / 100) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Deficient</span>
+                    <span>Optimal (30-100)</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+
+              {labResults.vitaminB12 && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Vitamin B12 (pg/mL)</span>
+                    <span className={`marker-value ${labResults.vitaminB12 < 400 ? 'low' : 'optimal'}`}>
+                      {labResults.vitaminB12}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.vitaminB12 < 200 ? 'critical' : labResults.vitaminB12 < 400 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.vitaminB12 / 1000) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Low</span>
+                    <span>Healthy (400-900)</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="summary-grid">
             {summary.map((item, index) => (
               <div key={index} className="summary-item">
@@ -224,7 +303,7 @@ function PlannerPage() {
         <div className="planner-card fade-in">
           <h2 className="section-title">Personalized 7-Day Indian Keto Plan</h2>
           <p className="form-hint" style={{ marginBottom: '20px' }}>
-            Adjusted for your blood report needs (Protein, Fat, Carbs)
+            Portions adjusted based on your <strong>{goal}</strong> goal.
           </p>
 
           <div className="plan-grid">
@@ -237,16 +316,27 @@ function PlannerPage() {
                   { label: '🍳 Breakfast', info: day.breakfast },
                   { label: '🥗 Lunch', info: day.lunch },
                   { label: '🍲 Dinner', info: day.dinner }
-                ].map((meal, mIdx) => (
-                  <div key={mIdx} className="meal-suggestion">
-                    <p className="meal-name">{meal.label}: {meal.info.name}</p>
-                    <div className="macro-badges">
-                      <span className="macro-badge protein">P: {meal.info.protein}g</span>
-                      <span className="macro-badge carbs">C: {meal.info.carbs}g</span>
-                      <span className="macro-badge fat">F: {meal.info.fat}g</span>
+                ].map((meal, mIdx) => {
+                  // Safely handle both string and object data
+                  const isReady = typeof meal.info === 'object' && meal.info !== null;
+                  const name = isReady ? (meal.info as any).name : (typeof meal.info === 'string' ? meal.info : 'Loading...');
+                  const p = isReady ? (meal.info as any).protein : null;
+                  const c = isReady ? (meal.info as any).carbs : null;
+                  const f = isReady ? (meal.info as any).fat : null;
+
+                  return (
+                    <div key={mIdx} className="meal-suggestion">
+                      <p className="meal-name">{meal.label}: {name}</p>
+                      {p !== null && (
+                        <div className="macro-badges">
+                          <span className="macro-badge protein">P: {p}g</span>
+                          <span className="macro-badge carbs">C: {c}g</span>
+                          <span className="macro-badge fat">F: {f}g</span>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>

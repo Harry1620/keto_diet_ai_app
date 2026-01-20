@@ -107,6 +107,11 @@ export interface DayMealPlan {
  */
 export type WeeklyMealPlan = DayMealPlan[];
 
+export interface LabResults {
+  vitaminD: number | null;
+  vitaminB12: number | null;
+}
+
 /**
  * Health summary from blood report analysis
  * Each item is a human-readable insight
@@ -122,6 +127,9 @@ export interface AnalyzeResponse {
   
   /** Generated 7-day meal plan */
   plan: WeeklyMealPlan;
+
+  /** Extracted raw lab results for graphics */
+  labResults?: LabResults;
 }
 
 /**
