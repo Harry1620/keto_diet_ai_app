@@ -50,21 +50,20 @@ export async function parseBloodReport(buffer: Buffer): Promise<LabResults> {
     }
 
     return {
-      // REGEX EXPLAINED:
-      // (?:...) non-capturing group for the label
-      // [\s\S]*? matches any character (including newlines) lazily
-      // (?:result|value|:) optional middle text
-      // (\d+\.?\d*) the capture group for the actual number
-      
       vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,3}(?:\.\d+)?)/i),
-      
       vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,4}(?:\.\d+)?)/i),
+      glucose: extractValue(text, /(?:Glucose|Blood\s*Sugar|FBS|PPBS)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
+      cholesterol: extractValue(text, /(?:Total\s*Cholesterol|Cholesterol)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
+      protein: extractValue(text, /(?:Total\s*Protein|Albumin|Serum\s*Protein)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,2}(?:\.\d+)?)/i),
     };
   } catch (error) {
     console.error('PDF parsing error:', error);
     return {
       vitaminD: null,
       vitaminB12: null,
+      glucose: null,
+      cholesterol: null,
+      protein: null,
     };
   }
 }

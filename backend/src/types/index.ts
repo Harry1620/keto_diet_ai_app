@@ -20,12 +20,19 @@ export interface LabResults {
   
   /** Vitamin B12 level (pg/mL). Normal: 300-900 */
   vitaminB12: number | null;
+
+  /** Blood Glucose (mg/dL). Normal: 70-100 */
+  glucose: number | null;
+
+  /** Total Cholesterol (mg/dL). Normal: <200 */
+  cholesterol: number | null;
+
+  /** Albumin/Protein (g/dL). Normal: 3.5-5.5 */
+  protein: number | null;
   
   /** 
    * FUTURE: Add more markers here
    * - hemoglobin: number | null;
-   * - bloodSugar: number | null;
-   * - cholesterol: number | null;
    * - iron: number | null;
    */
 }

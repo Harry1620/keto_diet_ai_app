@@ -92,8 +92,35 @@ export async function analyzeBloodReport(results: LabResults): Promise<string[]>
     }
   }
 
+  // Analysis for Blood Sugar (Carbs indicator)
+  if (results.glucose !== null) {
+    if (results.glucose > 100) {
+      summary.push('HIGH SUGAR: Your blood glucose is ' + results.glucose + ' mg/dL. Reducing refined carbs and increasing fiber is recommended.');
+    } else {
+      summary.push('HEALTHY SUGAR: Glucose levels are stable at ' + results.glucose + ' mg/dL.');
+    }
+  }
+
+  // Analysis for Cholesterol (Fats indicator)
+  if (results.cholesterol !== null) {
+    if (results.cholesterol > 200) {
+      summary.push('FAT MARKERS: Total cholesterol is ' + results.cholesterol + ' mg/dL (Borderline High). Prioritize healthy keto fats like olive oil and nuts.');
+    } else {
+      summary.push('FAT MARKERS: Cholesterol levels are optimal at ' + results.cholesterol + ' mg/dL.');
+    }
+  }
+
+  // Analysis for Protein
+  if (results.protein !== null) {
+    if (results.protein < 6) {
+      summary.push('PROTEIN MARKER: Your serum protein level (' + results.protein + ' g/dL) is slightly low. Consider adding more high-quality protein sources to your diet.');
+    } else {
+      summary.push('PROTEIN MARKER: Serum protein is healthy at ' + results.protein + ' g/dL.');
+    }
+  }
+
   // If no report was uploaded or no data found
-  if (results.vitaminD === null && results.vitaminB12 === null) {
+  if (results.vitaminD === null && results.vitaminB12 === null && results.glucose === null && results.cholesterol === null && results.protein === null) {
     summary.push('Note: Automatic extraction could not locate specific Vitamin D/B12 numeric values in this specific PDF format.');
     summary.push('Recommendation: Please check your PDF for "Vitamin D" or "B12" and ensure they are legible. Your meal plan has been optimized for general keto-health in the meantime.');
   } else if (summary.length === 0) {
@@ -153,7 +180,8 @@ export async function generateAIMeal(
 
   // CURRENT: Random selection from static database
   const meals = RECIPES[dietType][mealType.toUpperCase() as 'BREAKFAST' | 'LUNCH' | 'DINNER'];
-  return meals[Math.floor(Math.random() * meals.length)];
+  const recipe = meals[Math.floor(Math.random() * meals.length)];
+  return recipe.name;
 }
 
 // ============================================

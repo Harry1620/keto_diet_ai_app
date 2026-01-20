@@ -241,6 +241,75 @@ function PlannerPage() {
                   </div>
                 </div>
               )}
+
+              {/* Protein indicator */}
+              {labResults.protein !== null && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Proteins (g/dL)</span>
+                    <span className={`marker-value ${labResults.protein < 6 ? 'low' : 'optimal'}`}>
+                      {labResults.protein}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.protein < 6 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.protein / 10) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Low</span>
+                    <span>Optimal (6-8.3)</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Fats indicator (Cholesterol) */}
+              {labResults.cholesterol !== null && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Fats/Cholesterol (mg/dL)</span>
+                    <span className={`marker-value ${labResults.cholesterol > 200 ? 'low' : 'optimal'}`}>
+                      {labResults.cholesterol}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.cholesterol > 200 ? 'warning' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.cholesterol / 300) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Healthy (&lt;200)</span>
+                    <span>Borderline</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Carbs indicator (Glucose) */}
+              {labResults.glucose !== null && (
+                <div className="marker-gauge">
+                  <div className="marker-info">
+                    <span>Carbs/Glucose (mg/dL)</span>
+                    <span className={`marker-value ${labResults.glucose > 100 ? 'low' : 'optimal'}`}>
+                      {labResults.glucose}
+                    </span>
+                  </div>
+                  <div className="gauge-bar-bg">
+                    <div 
+                      className={`gauge-fill ${labResults.glucose > 100 ? 'critical' : 'safe'}`}
+                      style={{ width: `${Math.min((labResults.glucose / 200) * 100, 100)}%` }}
+                    ></div>
+                  </div>
+                  <div className="gauge-labels">
+                    <span>Fasting (70-100)</span>
+                    <span>Pre-diabetic</span>
+                    <span>High</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
