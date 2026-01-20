@@ -251,9 +251,9 @@ function PlannerPage() {
               {labResults.protein !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
-                    <span>Proteins (g/dL)</span>
+                    <span>Proteins</span>
                     <span className={`marker-value ${labResults.protein < 6 ? 'low' : 'optimal'}`}>
-                      {labResults.protein}
+                      {labResults.protein} g/dL
                     </span>
                   </div>
                   <div className="gauge-bar-bg">
@@ -274,9 +274,9 @@ function PlannerPage() {
               {labResults.cholesterol !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
-                    <span>Fats/Cholesterol (mg/dL)</span>
+                    <span>Cholesterol (Fats)</span>
                     <span className={`marker-value ${labResults.cholesterol > 200 ? 'low' : 'optimal'}`}>
-                      {labResults.cholesterol}
+                      {labResults.cholesterol} mg/dL
                     </span>
                   </div>
                   <div className="gauge-bar-bg">
@@ -297,9 +297,9 @@ function PlannerPage() {
               {labResults.glucose !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
-                    <span>Carbs/Glucose (mg/dL)</span>
+                    <span>Blood Sugar (Carbs)</span>
                     <span className={`marker-value ${labResults.glucose > 100 ? 'low' : 'optimal'}`}>
-                      {labResults.glucose}
+                      {labResults.glucose} mg/dL
                     </span>
                   </div>
                   <div className="gauge-bar-bg">
@@ -406,16 +406,48 @@ function PlannerPage() {
       {/* Meal Plan Results */}
       {plan.length > 0 && (
         <div className="planner-card fade-in">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '20px' }}>
-            <h2 className="section-title" style={{ margin: 0 }}>Personalized Indian Keto Plan</h2>
+          {/* Results Section */}
+          {plan && (
+            <div className="results-section" style={{ marginTop: '40px' }}>
+              <h2 className="section-title">📅 Your Personalized Keto Plan</h2>
+              
+              <div className="macro-summary-card">
+                <h3 style={{ margin: 0, color: '#333' }}>Daily Nutrition Targets</h3>
+                <p className="form-hint" style={{ marginBottom: '15px' }}>Balanced for your health markers and {goal} goal</p>
+                <div className="macro-ring-container">
+                  <div className="macro-ring-item">
+                    <span className="macro-ring-val macro-color-p">
+                      {goal === HEALTH_GOAL_LABELS.gain ? '120g' : '90g'}
+                    </span>
+                    <span className="macro-ring-label">Proteins</span>
+                  </div>
+                  <div className="macro-ring-item">
+                    <span className="macro-ring-val macro-color-c">
+                      &lt; 25g
+                    </span>
+                    <span className="macro-ring-label">Carbs</span>
+                  </div>
+                  <div className="macro-ring-item">
+                    <span className="macro-ring-val macro-color-f">
+                      {goal === HEALTH_GOAL_LABELS.gain ? '150g' : '110g'}
+                    </span>
+                    <span className="macro-ring-label">Fats</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <h2 className="section-title" style={{ margin: 0 }}>🇮🇳 7-Day Indian Keto Menu</h2>
             <div className="macro-summary-pills" style={{ display: 'flex', gap: '10px' }}>
-               <span className="macro-badge protein" style={{ padding: '8px 15px' }}>High Protein Focus</span>
-               <span className="macro-badge carbs" style={{ padding: '8px 15px' }}>Ultra Low Carb</span>
+               <span className="macro-badge protein" style={{ padding: '8px 15px' }}>Protein Rich</span>
+               <span className="macro-badge carbs" style={{ padding: '8px 15px' }}>Zero Grain</span>
             </div>
           </div>
           
           <p className="form-hint" style={{ marginBottom: '25px', fontSize: '15px' }}>
-            This 7-day plan features **authentic Indian dishes** specifically modified for your blood report and <strong>{goal}</strong> goal.
+            Specially curated Indian recipes for <strong>{goal}</strong> based on your blood report markers.
           </p>
 
           <div className="plan-grid">
@@ -441,9 +473,9 @@ function PlannerPage() {
                       <p className="meal-name">{meal.label}: {name}</p>
                       {p !== null && (
                         <div className="macro-badges">
-                          <span className="macro-badge protein">P: {p}g</span>
-                          <span className="macro-badge carbs">C: {c}g</span>
-                          <span className="macro-badge fat">F: {f}g</span>
+                          <span className="macro-badge protein">Protein: {p}g</span>
+                          <span className="macro-badge carbs">Carbs: {c}g</span>
+                          <span className="macro-badge fat">Fats: {f}g</span>
                         </div>
                       )}
                     </div>
