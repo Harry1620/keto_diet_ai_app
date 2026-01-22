@@ -12,3 +12,4 @@ export * from './aiService';
 export * from './recipeService';
 export * from './pdfService';
 export * from './plannerService';
+export * from './mentalWellnessService';

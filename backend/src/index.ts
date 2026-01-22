@@ -21,7 +21,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { plannerRoutes } from './routes';
+import { plannerRoutes, mentalRoutes } from './routes';
 
 // Load environment variables
 dotenv.config();
@@ -66,6 +66,9 @@ app.get('/health', (_req, res) => {
 // Planner routes (new API structure)
 app.use('/api/planner', plannerRoutes);
 
+// Mental wellness routes
+app.use('/api/mental', mentalRoutes);
+
 // Legacy routes (for backwards compatibility with Python backend)
 // The frontend calls /analyze directly, not /api/planner/analyze
 app.use('/', plannerRoutes);
@@ -101,6 +104,9 @@ app.listen(PORT, () => {
   ║   • POST /api/planner/analyze                             ║
   ║   • POST /api/planner/download-meal-plan                  ║
   ║   • GET  /api/planner/ai-status                           ║
+  ║   • POST /api/mental/checkin                              ║
+  ║   • POST /api/mental/insights                             ║
+  ║   • GET  /api/mental/status                               ║
   ║   • GET  /health                                          ║
   ║                                                           ║
   ╚═══════════════════════════════════════════════════════════╝

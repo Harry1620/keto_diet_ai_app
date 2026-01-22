@@ -1,35 +1,27 @@
 /**
  * ==============================================================================
- * MENTAL HEALTH PAGE - ACTION GUIDANCE SYSTEM
+ * MENTAL HEALTH PAGE - WELLNESS HUB
  * ==============================================================================
  * 
- * This is NOT a survey or feedback form.
- * It provides ACTIONABLE GUIDANCE based on user's current situation.
+ * This page provides two main features:
  * 
- * FLOW:
- * 1. User selects how they're feeling (situation)
- * 2. System shows relevant actions/exercises
- * 3. User can do the exercise right here (timers, instructions)
+ * 1. ACTION GUIDANCE SYSTEM
+ *    - User selects how they're feeling (situation)
+ *    - System shows relevant actions/exercises
+ *    - User can do the exercise right here (timers, instructions)
  * 
- * SITUATIONS SUPPORTED:
- * - Stressed / Overwhelmed
- * - Anxious / Worried  
- * - Low Energy / Unmotivated
- * - Can't Focus / Scattered
- * - Need a Break / Reset
- * 
- * ACTIONS PROVIDED:
- * - Breathing exercises (with timer)
- * - Grounding techniques (5-4-3-2-1)
- * - Quick movement/stretching
- * - Journaling prompts
- * - Mindfulness micro-practices
+ * 2. WEEKLY WELLNESS CHECK-IN
+ *    - Self-assessment questionnaire (Core Mental State, Body & Energy, Cognitive)
+ *    - Optional open-ended questions
+ *    - Optional health lab inputs
+ *    - Personalized insights and recommendations
  * 
  * DISCLAIMER: Not a replacement for professional mental health care.
  * ==============================================================================
  */
 
 import { useState, useEffect, useRef } from 'react';
+import WellnessCheckInComponent from './WellnessCheckIn';
 import '../../App.css';
 
 // ----- TYPES -----
@@ -643,6 +635,7 @@ function ActiveExercise({
 
 // ----- MAIN PAGE COMPONENT -----
 function MentalPage() {
+  const [view, setView] = useState<'menu' | 'checkin' | 'actions'>('menu');
   const [selectedSituation, setSelectedSituation] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<Action | null>(null);
   const [completedActions, setCompletedActions] = useState<string[]>([]);
@@ -653,6 +646,21 @@ function MentalPage() {
       setActiveAction(null);
     }
   };
+
+  const handleBackToMenu = () => {
+    setView('menu');
+    setSelectedSituation(null);
+    setActiveAction(null);
+  };
+
+  // Wellness Check-In view
+  if (view === 'checkin') {
+    return (
+      <div className="mental-page">
+        <WellnessCheckInComponent onBack={handleBackToMenu} />
+      </div>
+    );
+  }
 
   // Active exercise view
   if (activeAction) {
@@ -706,31 +714,84 @@ function MentalPage() {
     );
   }
 
-  // Initial view - situation selection
+  // Actions situation selection view
+  if (view === 'actions') {
+    return (
+      <div className="mental-page">
+        <button className="back-btn" onClick={handleBackToMenu}>
+          ← Back to Menu
+        </button>
+
+        <div className="mental-header">
+          <span className="page-icon-large">🧘</span>
+          <h1 className="mental-title">Quick Relief</h1>
+          <p className="mental-subtitle">How are you feeling right now?</p>
+        </div>
+
+        <div className="situations-grid">
+          {SITUATIONS.map(situation => (
+            <button
+              key={situation.id}
+              className="situation-card"
+              onClick={() => setSelectedSituation(situation.id)}
+            >
+              <span className="situation-emoji">{situation.emoji}</span>
+              <span className="situation-label">{situation.label}</span>
+              <span className="situation-desc">{situation.description}</span>
+            </button>
+          ))}
+        </div>
+
+        <p className="mental-hint">
+          Tap how you're feeling to see helpful actions
+        </p>
+      </div>
+    );
+  }
+
+  // Main Menu view
   return (
     <div className="mental-page">
       <div className="mental-header">
         <span className="page-icon-large">🧘</span>
         <h1 className="mental-title">Mental Wellness</h1>
-        <p className="mental-subtitle">How are you feeling right now?</p>
+        <p className="mental-subtitle">Take care of your mind</p>
       </div>
 
-      <div className="situations-grid">
-        {SITUATIONS.map(situation => (
-          <button
-            key={situation.id}
-            className="situation-card"
-            onClick={() => setSelectedSituation(situation.id)}
-          >
-            <span className="situation-emoji">{situation.emoji}</span>
-            <span className="situation-label">{situation.label}</span>
-            <span className="situation-desc">{situation.description}</span>
-          </button>
-        ))}
+      <div className="mental-menu">
+        {/* Weekly Check-In Card */}
+        <button
+          className="mental-menu-card mental-menu-checkin"
+          onClick={() => setView('checkin')}
+        >
+          <div className="mental-menu-icon">📊</div>
+          <div className="mental-menu-content">
+            <h3 className="mental-menu-title">Weekly Check-In</h3>
+            <p className="mental-menu-desc">
+              Quick wellness assessment with personalized insights
+            </p>
+            <span className="mental-menu-badge">~3 min</span>
+          </div>
+        </button>
+
+        {/* Quick Relief Card */}
+        <button
+          className="mental-menu-card mental-menu-actions"
+          onClick={() => setView('actions')}
+        >
+          <div className="mental-menu-icon">🌟</div>
+          <div className="mental-menu-content">
+            <h3 className="mental-menu-title">Quick Relief</h3>
+            <p className="mental-menu-desc">
+              Breathing, grounding, and mindfulness exercises
+            </p>
+            <span className="mental-menu-badge">Instant help</span>
+          </div>
+        </button>
       </div>
 
-      <p className="mental-hint">
-        Tap how you're feeling to see helpful actions
+      <p className="mental-disclaimer">
+        These tools support general wellness. They're not a replacement for professional mental health care.
       </p>
     </div>
   );

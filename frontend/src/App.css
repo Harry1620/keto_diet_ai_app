@@ -2275,3 +2275,472 @@ input:focus {
 .macro-color-c { color: #ff922b; }
 .macro-color-f { color: #fab005; }
 
+/* =========================
+   MENTAL WELLNESS CHECK-IN STYLES
+========================= */
+
+/* Main Menu */
+.mental-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mental-menu-card {
+  background: var(--card-bg);
+  border: 2px solid transparent;
+  border-radius: 20px;
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.mental-menu-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  border-color: var(--accent);
+}
+
+.mental-menu-card:active {
+  transform: scale(0.98);
+}
+
+.mental-menu-icon {
+  font-size: 40px;
+  flex-shrink: 0;
+}
+
+.mental-menu-content {
+  flex: 1;
+}
+
+.mental-menu-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 6px 0;
+}
+
+.mental-menu-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0 0 10px 0;
+  line-height: 1.4;
+}
+
+.mental-menu-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--soft-bg);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+/* Wellness Check-In Form */
+.wellness-checkin {
+  padding: 8px 0;
+}
+
+.wellness-progress {
+  margin-bottom: 24px;
+}
+
+.wellness-progress-bar {
+  height: 6px;
+  background: var(--ring-bg);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.wellness-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.wellness-progress-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  display: block;
+}
+
+.wellness-step {
+  margin-bottom: 24px;
+}
+
+/* Section Header */
+.wellness-section-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.wellness-section-emoji {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.wellness-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 4px 0;
+}
+
+.wellness-section-subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Question Styling */
+.wellness-question {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.wellness-question-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 4px 0;
+  line-height: 1.4;
+}
+
+.wellness-question-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 16px 0;
+}
+
+/* Rating Grid */
+.wellness-rating-grid {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wellness-rating-btn {
+  flex: 1;
+  background: var(--soft-bg);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 12px 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wellness-rating-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.wellness-rating-btn.wellness-rating-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.wellness-rating-number {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.wellness-rating-selected .wellness-rating-number {
+  color: white;
+}
+
+.wellness-rating-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.wellness-rating-selected .wellness-rating-label {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Open-Ended Questions */
+.wellness-open-question {
+  margin-bottom: 20px;
+}
+
+.wellness-open-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.wellness-textarea {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid var(--ring-bg);
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--card-bg);
+  color: var(--text-main);
+  resize: vertical;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.wellness-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.wellness-input {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid var(--ring-bg);
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--card-bg);
+  color: var(--text-main);
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.wellness-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Health Inputs */
+.wellness-health-toggle {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.wellness-toggle-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wellness-toggle-btn:hover {
+  text-decoration: underline;
+}
+
+.wellness-health-inputs {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.wellness-health-note {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0 0 16px 0;
+  line-height: 1.4;
+}
+
+.wellness-health-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.wellness-health-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wellness-health-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.wellness-input-small {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--ring-bg);
+  border-radius: 10px;
+  font-size: 14px;
+  background: var(--soft-bg);
+  color: var(--text-main);
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.wellness-input-small:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--card-bg);
+}
+
+/* Navigation */
+.wellness-nav {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.wellness-nav button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wellness-privacy {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Insights Display */
+.wellness-insights {
+  padding: 8px 0;
+}
+
+.wellness-insights-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.wellness-insights-emoji {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.wellness-insights-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.wellness-score-card {
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin-bottom: 24px;
+}
+
+.wellness-score-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 6px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  background: var(--soft-bg);
+}
+
+.wellness-score-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.wellness-score-label {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.wellness-score-summary {
+  font-size: 16px;
+  color: var(--text-main);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.wellness-insights-section {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.wellness-insights-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wellness-insights-list {
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+.wellness-insights-list li {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.wellness-insights-list li:last-child {
+  margin-bottom: 0;
+}
+
+.wellness-insights-actions {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+
+.wellness-disclaimer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--soft-bg);
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+.wellness-error {
+  text-align: center;
+  font-size: 14px;
+  color: #ef4444;
+  margin: 0 0 12px 0;
+  padding: 12px;
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 8px;
+}
+
