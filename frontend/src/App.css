@@ -1575,6 +1575,25 @@ input:focus {
   transform: scale(0.98);
 }
 
+.situation-card-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+}
+
+.situation-card-selected .situation-emoji {
+  transform: scale(1.1);
+}
+
+.situation-card-selected .situation-label {
+  color: white;
+}
+
+.situation-card-selected .situation-desc {
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .situation-emoji {
   font-size: 36px;
 }
@@ -1995,6 +2014,11 @@ input:focus {
 .journal-textarea:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.journal-textarea-large {
+  min-height: 120px;
+  resize: vertical;
 }
 
 .journal-textarea::placeholder {

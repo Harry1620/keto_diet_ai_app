@@ -62,6 +62,8 @@ export interface OpenEndedResponses {
   weekDescription: string;
   /** Q9: Books or genres you enjoy (optional) */
   booksGenres: string;
+  /** Q10: Pour your heart out - anything else you want to share? */
+  mentalUnloading: string;
 }
 
 /**

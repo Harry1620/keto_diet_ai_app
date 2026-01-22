@@ -106,6 +106,7 @@ const initialOpenEnded: OpenEndedResponses = {
   calmHelpers: '',
   weekDescription: '',
   booksGenres: '',
+  mentalUnloading: '',
 };
 
 const initialHealthInputs: HealthInputs = {
@@ -211,31 +212,53 @@ function calculateInsights(checkIn: WellnessCheckIn): WellnessInsights {
 }
 
 // ----- RATING SELECTOR COMPONENT -----
+// Using the same card-style as situation-card from MentalPage
 function RatingSelector({
   question,
   value,
   onChange,
+  questionNumber,
 }: {
   question: WellnessQuestion;
   value: WellnessRating | null;
   onChange: (rating: WellnessRating) => void;
+  questionNumber: number;
 }) {
+  // Emoji mapping for each rating level
+  const ratingEmojis: Record<number, string[]> = {
+    // Different emoji sets based on question type
+    1: ['😫', '😔', '😐', '🙂', '😊'], // overallVibe
+    2: ['🔥', '😰', '😤', '😌', '✨'], // stressLoad (reversed - 1 is high stress)
+    3: ['🐢', '🐌', '🚶', '🏃', '⚡'], // recoverySpeed
+    4: ['😴', '😪', '😐', '💪', '🚀'], // energyMotivation
+    5: ['😵', '😩', '😐', '😴', '💤'], // sleepQuality
+    6: ['🌫️', '😵‍💫', '🤔', '👁️', '🎯'], // focusClarity
+  };
+
+  const emojis = ratingEmojis[questionNumber] || ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣'];
+
   return (
-    <div className="wellness-question">
-      <p className="wellness-question-text">{question.question}</p>
+    <div className="action-card" style={{ cursor: 'default' }}>
+      <div className="action-card-header">
+        <span className="action-emoji">{emojis[2]}</span>
+        <span className="action-duration">Q{questionNumber}</span>
+      </div>
+      <h3 className="action-title">{question.question}</h3>
       {question.description && (
-        <p className="wellness-question-desc">{question.description}</p>
+        <p className="action-description">{question.description}</p>
       )}
-      <div className="wellness-rating-grid">
+      <div className="situations-grid" style={{ marginTop: '16px' }}>
         {([1, 2, 3, 4, 5] as WellnessRating[]).map((rating) => (
           <button
             key={rating}
-            className={`wellness-rating-btn ${value === rating ? 'wellness-rating-selected' : ''}`}
+            className={`situation-card ${value === rating ? 'situation-card-selected' : ''}`}
             onClick={() => onChange(rating)}
             type="button"
+            style={{ padding: '12px 8px' }}
           >
-            <span className="wellness-rating-number">{rating}</span>
-            <span className="wellness-rating-label">{question.labels[rating - 1]}</span>
+            <span className="situation-emoji" style={{ fontSize: '28px' }}>{emojis[rating - 1]}</span>
+            <span className="situation-label" style={{ fontSize: '13px' }}>{rating}</span>
+            <span className="situation-desc" style={{ fontSize: '10px' }}>{question.labels[rating - 1]}</span>
           </button>
         ))}
       </div>
@@ -244,6 +267,7 @@ function RatingSelector({
 }
 
 // ----- SECTION HEADER COMPONENT -----
+// Matching the mental-header style
 function SectionHeader({
   emoji,
   title,
@@ -254,15 +278,16 @@ function SectionHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="wellness-section-header">
-      <span className="wellness-section-emoji">{emoji}</span>
-      <h3 className="wellness-section-title">{title}</h3>
-      {subtitle && <p className="wellness-section-subtitle">{subtitle}</p>}
+    <div className="mental-header">
+      <span className="page-icon-large">{emoji}</span>
+      <h1 className="mental-title">{title}</h1>
+      {subtitle && <p className="mental-subtitle">{subtitle}</p>}
     </div>
   );
 }
 
 // ----- INSIGHTS DISPLAY COMPONENT -----
+// Using the same card style as the mental health page
 function InsightsDisplay({
   insights,
   onReset,
@@ -277,68 +302,100 @@ function InsightsDisplay({
     return '#ef4444';
   };
 
+  const getScoreEmoji = (score: number) => {
+    if (score >= 80) return '🌟';
+    if (score >= 60) return '👍';
+    if (score >= 40) return '💪';
+    return '🤗';
+  };
+
   return (
-    <div className="wellness-insights">
-      <div className="wellness-insights-header">
-        <span className="wellness-insights-emoji">📊</span>
-        <h2 className="wellness-insights-title">Your Weekly Insights</h2>
+    <div className="mental-page">
+      <div className="mental-header">
+        <span className="page-icon-large">📊</span>
+        <h1 className="mental-title">Your Weekly Insights</h1>
+        <p className="mental-subtitle">Here's how you've been doing</p>
       </div>
 
-      <div className="wellness-score-card">
-        <div 
-          className="wellness-score-circle"
-          style={{ borderColor: getScoreColor(insights.overallScore) }}
-        >
-          <span className="wellness-score-number">{insights.overallScore}</span>
-          <span className="wellness-score-label">/ 100</span>
+      {/* Score Card */}
+      <div className="action-card" style={{ textAlign: 'center', marginBottom: '16px' }}>
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center', 
+          gap: '16px',
+          marginBottom: '16px'
+        }}>
+          <span style={{ fontSize: '64px' }}>{getScoreEmoji(insights.overallScore)}</span>
+          <div>
+            <div style={{ 
+              fontSize: '48px', 
+              fontWeight: '800', 
+              color: getScoreColor(insights.overallScore),
+              lineHeight: 1 
+            }}>
+              {insights.overallScore}
+            </div>
+            <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ 100</div>
+          </div>
         </div>
-        <p className="wellness-score-summary">{insights.summary}</p>
+        <p className="action-description" style={{ fontSize: '15px', margin: 0 }}>
+          {insights.summary}
+        </p>
       </div>
 
-      {insights.strengths.length > 0 && (
-        <div className="wellness-insights-section">
-          <h4 className="wellness-insights-section-title">
-            <span>💪</span> Strengths
-          </h4>
-          <ul className="wellness-insights-list">
+      <div className="actions-grid">
+        {insights.strengths.length > 0 && (
+          <div className="action-card">
+            <div className="action-card-header">
+              <span className="action-emoji">💪</span>
+              <span className="action-duration">{insights.strengths.length} items</span>
+            </div>
+            <h3 className="action-title">Strengths</h3>
             {insights.strengths.map((item, index) => (
-              <li key={index}>{item}</li>
+              <p key={index} className="action-description" style={{ marginBottom: '8px' }}>
+                ✓ {item}
+              </p>
             ))}
-          </ul>
-        </div>
-      )}
+          </div>
+        )}
 
-      {insights.areasForAttention.length > 0 && (
-        <div className="wellness-insights-section">
-          <h4 className="wellness-insights-section-title">
-            <span>🔍</span> Areas for Attention
-          </h4>
-          <ul className="wellness-insights-list">
+        {insights.areasForAttention.length > 0 && (
+          <div className="action-card">
+            <div className="action-card-header">
+              <span className="action-emoji">🔍</span>
+              <span className="action-duration">{insights.areasForAttention.length} items</span>
+            </div>
+            <h3 className="action-title">Areas for Attention</h3>
             {insights.areasForAttention.map((item, index) => (
-              <li key={index}>{item}</li>
+              <p key={index} className="action-description" style={{ marginBottom: '8px' }}>
+                • {item}
+              </p>
             ))}
-          </ul>
-        </div>
-      )}
+          </div>
+        )}
 
-      <div className="wellness-insights-section">
-        <h4 className="wellness-insights-section-title">
-          <span>💡</span> Recommendations
-        </h4>
-        <ul className="wellness-insights-list">
+        <div className="action-card">
+          <div className="action-card-header">
+            <span className="action-emoji">💡</span>
+            <span className="action-duration">{insights.recommendations.length} tips</span>
+          </div>
+          <h3 className="action-title">Recommendations</h3>
           {insights.recommendations.map((item, index) => (
-            <li key={index}>{item}</li>
+            <p key={index} className="action-description" style={{ marginBottom: '8px' }}>
+              → {item}
+            </p>
           ))}
-        </ul>
+        </div>
       </div>
 
-      <div className="wellness-insights-actions">
+      <div className="breathing-buttons" style={{ marginTop: '24px' }}>
         <button className="mental-btn-primary" onClick={onReset}>
-          Take Another Check-In
+          🔄 Take Another Check-In
         </button>
       </div>
 
-      <p className="wellness-disclaimer">
+      <p className="mental-disclaimer">
         ⚠️ This assessment supports self-awareness and wellness insights. 
         It does not diagnose or treat mental health conditions. 
         If you're struggling, please reach out to a mental health professional.
@@ -466,32 +523,44 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
 
   // Show insights
   if (step === 5 && insights) {
-    return (
-      <div className="wellness-checkin">
-        <InsightsDisplay insights={insights} onReset={handleReset} />
-      </div>
-    );
+    return <InsightsDisplay insights={insights} onReset={handleReset} />;
   }
 
   return (
-    <div className="wellness-checkin">
+    <div className="mental-page">
       <button className="back-btn" onClick={handleBack}>
         ← {step === 1 ? 'Back to Menu' : 'Previous'}
       </button>
 
-      <div className="wellness-progress">
-        <div className="wellness-progress-bar">
-          <div 
-            className="wellness-progress-fill" 
-            style={{ width: `${(step / totalSteps) * 100}%` }}
-          />
+      {/* Progress indicator using situation badge style */}
+      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+        <span className="situation-badge">
+          Step {step} of {totalSteps}
+        </span>
+        <div style={{ 
+          display: 'flex', 
+          gap: '8px', 
+          justifyContent: 'center', 
+          marginTop: '12px' 
+        }}>
+          {[1, 2, 3, 4].map((s) => (
+            <div 
+              key={s}
+              style={{
+                width: '40px',
+                height: '4px',
+                borderRadius: '2px',
+                background: s <= step ? 'var(--accent)' : 'var(--ring-bg)',
+                transition: 'background 0.3s ease'
+              }}
+            />
+          ))}
         </div>
-        <span className="wellness-progress-text">Step {step} of {totalSteps}</span>
       </div>
 
       {/* Step 1: Core Mental State */}
       {step === 1 && (
-        <div className="wellness-step">
+        <div className="actions-grid">
           <SectionHeader 
             emoji="🧠" 
             title="Core Mental State" 
@@ -502,25 +571,28 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
             question={WELLNESS_QUESTIONS.find(q => q.id === 'overallVibe')!}
             value={coreMentalState.overallVibe}
             onChange={(v) => updateCoreMentalState('overallVibe', v)}
+            questionNumber={1}
           />
           
           <RatingSelector
             question={WELLNESS_QUESTIONS.find(q => q.id === 'stressLoad')!}
             value={coreMentalState.stressLoad}
             onChange={(v) => updateCoreMentalState('stressLoad', v)}
+            questionNumber={2}
           />
           
           <RatingSelector
             question={WELLNESS_QUESTIONS.find(q => q.id === 'recoverySpeed')!}
             value={coreMentalState.recoverySpeed}
             onChange={(v) => updateCoreMentalState('recoverySpeed', v)}
+            questionNumber={3}
           />
         </div>
       )}
 
       {/* Step 2: Body & Energy */}
       {step === 2 && (
-        <div className="wellness-step">
+        <div className="actions-grid">
           <SectionHeader 
             emoji="⚡" 
             title="Body & Energy" 
@@ -531,19 +603,21 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
             question={WELLNESS_QUESTIONS.find(q => q.id === 'energyMotivation')!}
             value={bodyAndEnergy.energyMotivation}
             onChange={(v) => updateBodyAndEnergy('energyMotivation', v)}
+            questionNumber={4}
           />
           
           <RatingSelector
             question={WELLNESS_QUESTIONS.find(q => q.id === 'sleepQuality')!}
             value={bodyAndEnergy.sleepQuality}
             onChange={(v) => updateBodyAndEnergy('sleepQuality', v)}
+            questionNumber={5}
           />
         </div>
       )}
 
       {/* Step 3: Cognitive Performance */}
       {step === 3 && (
-        <div className="wellness-step">
+        <div className="actions-grid">
           <SectionHeader 
             emoji="🎯" 
             title="Cognitive Performance" 
@@ -554,25 +628,28 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
             question={WELLNESS_QUESTIONS.find(q => q.id === 'focusClarity')!}
             value={cognitivePerformance.focusClarity}
             onChange={(v) => updateCognitivePerformance('focusClarity', v)}
+            questionNumber={6}
           />
         </div>
       )}
 
       {/* Step 4: Optional Questions */}
       {step === 4 && (
-        <div className="wellness-step">
+        <div className="actions-grid">
           <SectionHeader 
             emoji="📝" 
             title="Optional Questions" 
             subtitle="Share more if you'd like (all optional)"
           />
           
-          <div className="wellness-open-question">
-            <label className="wellness-open-label">
-              What helped you feel calm or okay this week?
-            </label>
+          <div className="action-card" style={{ cursor: 'default' }}>
+            <div className="action-card-header">
+              <span className="action-emoji">💭</span>
+              <span className="action-duration">Q7</span>
+            </div>
+            <h3 className="action-title">What helped you feel calm or okay this week?</h3>
             <textarea
-              className="wellness-textarea"
+              className="journal-textarea"
               placeholder="e.g., Morning walks, talking to friends, music..."
               value={openEnded.calmHelpers}
               onChange={(e) => updateOpenEnded('calmHelpers', e.target.value)}
@@ -580,26 +657,48 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
             />
           </div>
           
-          <div className="wellness-open-question">
-            <label className="wellness-open-label">
-              One line to describe your week:
-            </label>
+          <div className="action-card" style={{ cursor: 'default' }}>
+            <div className="action-card-header">
+              <span className="action-emoji">✏️</span>
+              <span className="action-duration">Q8</span>
+            </div>
+            <h3 className="action-title">One line to describe your week:</h3>
             <input
               type="text"
-              className="wellness-input"
+              className="journal-textarea"
+              style={{ resize: 'none', minHeight: 'auto', padding: '12px' }}
               placeholder="e.g., Productive but tiring..."
               value={openEnded.weekDescription}
               onChange={(e) => updateOpenEnded('weekDescription', e.target.value)}
             />
           </div>
+
+          <div className="action-card" style={{ cursor: 'default' }}>
+            <div className="action-card-header">
+              <span className="action-emoji">🌊</span>
+              <span className="action-duration">Q9</span>
+            </div>
+            <h3 className="action-title">Pour your heart out (Mental Unloading):</h3>
+            <p className="action-description">Anything else you want to share? Get it all out here.</p>
+            <textarea
+              className="journal-textarea journal-textarea-large"
+              placeholder="Write freely... nobody but you (and the Wellness AI) will read this."
+              value={openEnded.mentalUnloading}
+              onChange={(e) => updateOpenEnded('mentalUnloading', e.target.value)}
+              rows={4}
+            />
+          </div>
           
-          <div className="wellness-open-question">
-            <label className="wellness-open-label">
-              Books or genres you enjoy (optional):
-            </label>
+          <div className="action-card" style={{ cursor: 'default' }}>
+            <div className="action-card-header">
+              <span className="action-emoji">📚</span>
+              <span className="action-duration">Q10</span>
+            </div>
+            <h3 className="action-title">Books or genres you enjoy (optional):</h3>
             <input
               type="text"
-              className="wellness-input"
+              className="journal-textarea"
+              style={{ resize: 'none', minHeight: 'auto', padding: '12px' }}
               placeholder="e.g., Self-help, fiction, sci-fi..."
               value={openEnded.booksGenres}
               onChange={(e) => updateOpenEnded('booksGenres', e.target.value)}
@@ -607,98 +706,108 @@ function WellnessCheckInComponent({ onBack }: WellnessCheckInProps) {
           </div>
 
           {/* Optional Health Inputs Toggle */}
-          <div className="wellness-health-toggle">
+          <div className="action-card" style={{ cursor: 'default' }}>
+            <div className="action-card-header">
+              <span className="action-emoji">🩺</span>
+              <span className="action-duration">Optional</span>
+            </div>
             <button
               type="button"
-              className="wellness-toggle-btn"
+              className="mental-btn-secondary"
               onClick={() => setShowHealthInputs(!showHealthInputs)}
+              style={{ width: '100%', marginBottom: showHealthInputs ? '16px' : '0' }}
             >
-              {showHealthInputs ? '▼' : '▶'} Add Health Lab Values (Optional)
+              {showHealthInputs ? '▼ Hide' : '▶ Show'} Health Lab Values
             </button>
-          </div>
 
-          {showHealthInputs && (
-            <div className="wellness-health-inputs">
-              <p className="wellness-health-note">
-                📋 If you have recent lab results, you can optionally share them for more personalized insights.
-              </p>
+            {showHealthInputs && (
+              <>
+                <p className="action-description" style={{ marginTop: '12px' }}>
+                  📋 If you have recent lab results, you can optionally share them for more personalized insights.
+                </p>
               
-              <div className="wellness-health-grid">
-                <div className="wellness-health-field">
-                  <label>Vitamin B12 (pg/mL)</label>
-                  <input
-                    type="number"
-                    className="wellness-input-small"
-                    placeholder="e.g., 500"
-                    value={healthInputs.vitaminB12 ?? ''}
-                    onChange={(e) => updateHealthInputs('vitaminB12', e.target.value)}
-                  />
-                </div>
+                <div className="situations-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                  <div className="situation-card" style={{ padding: '12px', cursor: 'default' }}>
+                    <span className="situation-label" style={{ fontSize: '11px' }}>Vitamin B12 (pg/mL)</span>
+                    <input
+                      type="number"
+                      className="journal-textarea"
+                      style={{ resize: 'none', minHeight: 'auto', padding: '8px', marginTop: '8px', textAlign: 'center' }}
+                      placeholder="e.g., 500"
+                      value={healthInputs.vitaminB12 ?? ''}
+                      onChange={(e) => updateHealthInputs('vitaminB12', e.target.value)}
+                    />
+                  </div>
                 
-                <div className="wellness-health-field">
-                  <label>Vitamin D (ng/mL)</label>
-                  <input
-                    type="number"
-                    className="wellness-input-small"
-                    placeholder="e.g., 40"
-                    value={healthInputs.vitaminD ?? ''}
-                    onChange={(e) => updateHealthInputs('vitaminD', e.target.value)}
-                  />
-                </div>
+                  <div className="situation-card" style={{ padding: '12px', cursor: 'default' }}>
+                    <span className="situation-label" style={{ fontSize: '11px' }}>Vitamin D (ng/mL)</span>
+                    <input
+                      type="number"
+                      className="journal-textarea"
+                      style={{ resize: 'none', minHeight: 'auto', padding: '8px', marginTop: '8px', textAlign: 'center' }}
+                      placeholder="e.g., 40"
+                      value={healthInputs.vitaminD ?? ''}
+                      onChange={(e) => updateHealthInputs('vitaminD', e.target.value)}
+                    />
+                  </div>
                 
-                <div className="wellness-health-field">
-                  <label>Ferritin (ng/mL)</label>
-                  <input
-                    type="number"
-                    className="wellness-input-small"
-                    placeholder="e.g., 100"
-                    value={healthInputs.ferritin ?? ''}
-                    onChange={(e) => updateHealthInputs('ferritin', e.target.value)}
-                  />
-                </div>
+                  <div className="situation-card" style={{ padding: '12px', cursor: 'default' }}>
+                    <span className="situation-label" style={{ fontSize: '11px' }}>Ferritin (ng/mL)</span>
+                    <input
+                      type="number"
+                      className="journal-textarea"
+                      style={{ resize: 'none', minHeight: 'auto', padding: '8px', marginTop: '8px', textAlign: 'center' }}
+                      placeholder="e.g., 100"
+                      value={healthInputs.ferritin ?? ''}
+                      onChange={(e) => updateHealthInputs('ferritin', e.target.value)}
+                    />
+                  </div>
                 
-                <div className="wellness-health-field">
-                  <label>TSH (mIU/L)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="wellness-input-small"
-                    placeholder="e.g., 2.5"
-                    value={healthInputs.tsh ?? ''}
-                    onChange={(e) => updateHealthInputs('tsh', e.target.value)}
-                  />
-                </div>
+                  <div className="situation-card" style={{ padding: '12px', cursor: 'default' }}>
+                    <span className="situation-label" style={{ fontSize: '11px' }}>TSH (mIU/L)</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="journal-textarea"
+                      style={{ resize: 'none', minHeight: 'auto', padding: '8px', marginTop: '8px', textAlign: 'center' }}
+                      placeholder="e.g., 2.5"
+                      value={healthInputs.tsh ?? ''}
+                      onChange={(e) => updateHealthInputs('tsh', e.target.value)}
+                    />
+                  </div>
                 
-                <div className="wellness-health-field">
-                  <label>CRP (mg/L)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="wellness-input-small"
-                    placeholder="e.g., 1.0"
-                    value={healthInputs.crp ?? ''}
-                    onChange={(e) => updateHealthInputs('crp', e.target.value)}
-                  />
+                  <div className="situation-card" style={{ padding: '12px', cursor: 'default', gridColumn: 'span 2' }}>
+                    <span className="situation-label" style={{ fontSize: '11px' }}>CRP (mg/L)</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      className="journal-textarea"
+                      style={{ resize: 'none', minHeight: 'auto', padding: '8px', marginTop: '8px', textAlign: 'center' }}
+                      placeholder="e.g., 1.0"
+                      value={healthInputs.crp ?? ''}
+                      onChange={(e) => updateHealthInputs('crp', e.target.value)}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {/* Navigation Buttons */}
-      <div className="wellness-nav">
+      <div className="breathing-buttons" style={{ marginTop: '24px', marginBottom: '16px' }}>
         {error && <p className="wellness-error">{error}</p>}
         <button 
           className="mental-btn-primary"
           onClick={handleNext}
           disabled={!canProceed() || isSubmitting}
         >
-          {isSubmitting ? 'Processing...' : (step === totalSteps ? 'See My Insights' : 'Continue')}
+          {isSubmitting ? 'Processing...' : (step === totalSteps ? '✨ See My Insights' : 'Continue →')}
         </button>
       </div>
 
-      <p className="wellness-privacy">
+      <p className="mental-hint">
         🔒 Your responses stay private on your device
       </p>
     </div>

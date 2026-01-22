@@ -151,6 +151,11 @@ export function generateInsights(checkIn: WellnessCheckIn): WellnessInsights {
   if (openEnded.calmHelpers && openEnded.calmHelpers.trim().length > 0) {
     recommendations.push(`Continue doing what helps: ${openEnded.calmHelpers.trim()}`);
   }
+
+  if (openEnded.mentalUnloading && openEnded.mentalUnloading.trim().length > 20) {
+    strengths.push('You used journaling to process your thoughts - this is a powerful wellness habit');
+    recommendations.push('Regularly "unloading" your thoughts can help reduce mental clutter and stress');
+  }
   
   // Add health input insights
   const healthInsights = analyzeHealthInputs(healthInputs);
