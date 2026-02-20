@@ -128,14 +128,14 @@ export const FEATURES: Record<string, FeatureConfig> = {
    */
   athleteModule: {
     id: 'athleteModule',
-    name: 'Athlete Mode',
-    description: 'Track progress and get improvement guidance for fitness',
-    isEnabled: false, // Disabled - not implemented yet
+    name: 'Sports',
+    description: 'Plan workouts, track weekly volume, and view sports stats',
+    isEnabled: true, // Enable the Sports module
     path: '/athlete',
     isPremium: false,
-    status: 'coming-soon',
-    icon: '🏃',
-    showOnDashboard: true, // Show as "coming soon" on dashboard
+    status: 'active',
+    icon: '🏋️',
+    showOnDashboard: true,
   },
 
   /**
