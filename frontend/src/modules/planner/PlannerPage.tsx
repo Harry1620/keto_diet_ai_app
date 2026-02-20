@@ -21,9 +21,9 @@
  * ==============================================================================
  */
 
-import { useState, useEffect } from 'react';
-import { 
-  DAYS_OF_WEEK, 
+import { useState, useEffect, useMemo } from 'react';
+import {
+  DAYS_OF_WEEK,
   getDefaultDayPreferences,
   HEALTH_GOAL_LABELS,
   type DayPreferences,
@@ -73,6 +73,59 @@ function PlannerPage() {
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  const macroTotals = useMemo(() => {
+    if (!plan || plan.length === 0) {
+      return { protein: 0, carbs: 0, fat: 0, total: 0 };
+    }
+    let protein = 0;
+    let carbs = 0;
+    let fat = 0;
+
+    plan.forEach((day) => {
+      ['breakfast', 'lunch', 'dinner'].forEach((mealKey) => {
+        const meal: any = (day as any)[mealKey];
+        if (meal && typeof meal === 'object') {
+          protein += Number(meal.protein || 0);
+          carbs += Number(meal.carbs || 0);
+          fat += Number(meal.fat || 0);
+        }
+      });
+    });
+
+    const total = protein + carbs + fat;
+    return { protein, carbs, fat, total };
+  }, [plan]);
+
+  const macroPercents = useMemo(() => {
+    const { protein, carbs, fat, total } = macroTotals;
+    if (!total) return { protein: 0, carbs: 0, fat: 0 };
+    return {
+      protein: Math.round((protein / total) * 100),
+      carbs: Math.round((carbs / total) * 100),
+      fat: Math.round((fat / total) * 100),
+    };
+  }, [macroTotals]);
+
+  const glucoseStatus = useMemo(() => {
+    const g = labResults?.glucose;
+    if (g === null || g === undefined) return { label: 'No glucose data', tone: 'muted' };
+    if (g >= 126) return { label: 'High blood sugar (diabetic range)', tone: 'critical' };
+    if (g >= 100) return { label: 'Pre-diabetic range', tone: 'warning' };
+    if (g < 70) return { label: 'Low blood sugar risk', tone: 'warning' };
+    return { label: 'Normal fasting range', tone: 'safe' };
+  }, [labResults]);
+
+  const cholesterolStatus = useMemo(() => {
+    const c = labResults?.cholesterol;
+    if (c === null || c === undefined) return { label: 'No cholesterol data', tone: 'muted' };
+    if (c > 200) return { label: 'Borderline/high cholesterol', tone: 'warning' };
+    return { label: 'Cholesterol in healthy range', tone: 'safe' };
+  }, [labResults]);
+
+  const bpStatus = useMemo(() => {
+    return { label: 'No blood pressure data in this report', tone: 'muted' };
+  }, [labResults]);
 
   // Check backend health on mount
   useEffect(() => {
@@ -410,7 +463,74 @@ function PlannerPage() {
           {plan && (
             <div className="results-section" style={{ marginTop: '40px' }}>
               <h2 className="section-title">📅 Your Personalized Keto Plan</h2>
-              
+
+              <div className="health-risk-card">
+                <div className="risk-card-header">
+                  <div>
+                    <p className="summary-badge" style={{ marginBottom: 8 }}>Health Risk Snapshot</p>
+                    <h3 className="risk-title">Metabolic Signals</h3>
+                    <p className="form-hint" style={{ margin: 0 }}>From your recent lab markers</p>
+                  </div>
+                  <div className="macro-ring">
+                    <svg viewBox="0 0 120 120" className="macro-ring-svg">
+                      <circle className="macro-ring-bg" cx="60" cy="60" r="46" />
+                      <circle
+                        className="macro-ring-protein"
+                        cx="60"
+                        cy="60"
+                        r="46"
+                        strokeDasharray={`${macroPercents.protein} 314`}
+                        strokeDashoffset="0"
+                      />
+                      <circle
+                        className="macro-ring-fat"
+                        cx="60"
+                        cy="60"
+                        r="46"
+                        strokeDasharray={`${macroPercents.fat} 314`}
+                        strokeDashoffset={-(macroPercents.protein)}
+                      />
+                      <circle
+                        className="macro-ring-carbs"
+                        cx="60"
+                        cy="60"
+                        r="46"
+                        strokeDasharray={`${macroPercents.carbs} 314`}
+                        strokeDashoffset={-(macroPercents.protein + macroPercents.fat)}
+                      />
+                      <text x="50%" y="52%" textAnchor="middle" className="macro-ring-number">{macroTotals.total ? '100%' : '--'}</text>
+                      <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">Macros</text>
+                    </svg>
+                    <div className="macro-ring-legend">
+                      <span className="legend-dot protein"></span>Protein {macroPercents.protein}%
+                      <span className="legend-dot fat"></span>Fat {macroPercents.fat}%
+                      <span className="legend-dot carbs"></span>Carbs {macroPercents.carbs}%
+                    </div>
+                  </div>
+                </div>
+
+                <div className="risk-grid">
+                  <div className={`risk-chip ${glucoseStatus.tone}`}>
+                    <div className="risk-label">Blood Sugar</div>
+                    <div className="risk-value">{glucoseStatus.label}</div>
+                    {labResults?.glucose !== null && labResults?.glucose !== undefined && (
+                      <div className="risk-sub">Glucose: {labResults.glucose} mg/dL</div>
+                    )}
+                  </div>
+                  <div className={`risk-chip ${bpStatus.tone}`}>
+                    <div className="risk-label">Blood Pressure</div>
+                    <div className="risk-value">{bpStatus.label}</div>
+                  </div>
+                  <div className={`risk-chip ${cholesterolStatus.tone}`}>
+                    <div className="risk-label">Cholesterol</div>
+                    <div className="risk-value">{cholesterolStatus.label}</div>
+                    {labResults?.cholesterol !== null && labResults?.cholesterol !== undefined && (
+                      <div className="risk-sub">Total cholesterol: {labResults.cholesterol} mg/dL</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="macro-summary-card">
                 <h3 style={{ margin: 0, color: '#333' }}>Daily Nutrition Targets</h3>
                 <p className="form-hint" style={{ marginBottom: '15px' }}>Balanced for your health markers and {goal} goal</p>
