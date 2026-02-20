@@ -184,9 +184,12 @@ export async function downloadMealPlan(
     // Trigger browser download
     // This is a web-specific implementation
     // TODO: Abstract this for React Native (use different download mechanism)
+    const safeGoal = goal ? goal.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '') : 'keto';
+    const filename = `personalized-keto-plan-${safeGoal || 'plan'}.pdf`;
+
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'weekly_meal_plan.pdf';
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
