@@ -458,7 +458,7 @@ function PlannerPage() {
 
       {/* Meal Plan Results */}
       {plan.length > 0 && (
-        <div className="planner-card fade-in">
+        <div className="planner-card fade-in planner-plan-card">
           {/* Results Section */}
           {plan && (
             <div className="results-section" style={{ marginTop: '40px' }}>
