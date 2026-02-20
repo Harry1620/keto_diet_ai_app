@@ -83,7 +83,6 @@ export const RECIPES: {
     ]
   }
 } as const;
-} as const;
 
 // ============================================
 // RECIPE TYPES

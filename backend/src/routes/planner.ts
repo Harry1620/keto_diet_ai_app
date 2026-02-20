@@ -66,7 +66,7 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
     }
 
     // Parse blood report (if provided)
-    let labResults: LabResults = { vitaminD: null, vitaminB12: null };
+    let labResults: LabResults = { vitaminD: null, vitaminB12: null, glucose: null, cholesterol: null, protein: null };
     if (files && files.length > 0) {
       labResults = await parseBloodReport(files[0].buffer);
     }

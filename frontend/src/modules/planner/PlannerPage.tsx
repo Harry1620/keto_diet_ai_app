@@ -30,7 +30,7 @@ import {
   type WeeklyMealPlan,
   type HealthSummary,
 } from './types';
-import { analyzeReports, downloadMealPlan, PlannerApiError } from './api';
+import { analyzeReports, downloadMealPlan } from './api';
 import '../../App.css';
 
 /**
