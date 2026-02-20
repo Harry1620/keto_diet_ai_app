@@ -117,15 +117,24 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         .font('Helvetica')
         .text(`Goal: ${goal} • Preference: ${foodPref}`, 40, 125);
 
-      // Meal boxes - balanced to fit 7 days within A4 margins
+      // Meal boxes with dynamic height; grocery list moved below
       let y = 150;
-      const boxHeight = 90;
-      const boxWidth = 330;
-      const gap = 10;
-      const textWidth = boxWidth - 64;
-      const pageLimit = doc.page.height - 120;
+      const boxWidth = doc.page.width - 80; // respect 40pt margins
+      const textWidth = boxWidth - 30; // padding inside box
+      const gap = 12;
+      const pageLimit = doc.page.height - 140;
 
       plan.forEach((day) => {
+        doc.fontSize(9).font('Helvetica');
+        const breakfastLine = `Breakfast: ${day.breakfast.name}`;
+        const lunchLine = `Lunch: ${day.lunch.name}`;
+        const dinnerLine = `Dinner: ${day.dinner.name}`;
+
+        const bHeight = doc.heightOfString(breakfastLine, { width: textWidth, lineGap: 2 });
+        const lHeight = doc.heightOfString(lunchLine, { width: textWidth, lineGap: 2 });
+        const dHeight = doc.heightOfString(dinnerLine, { width: textWidth, lineGap: 2 });
+        const boxHeight = 16 + bHeight + lHeight + dHeight + 18; // title + meals + padding
+
         // Add page break if needed
         if (y + boxHeight > pageLimit) {
           doc.addPage();
@@ -137,7 +146,7 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
             .fontSize(10)
             .font('Helvetica')
             .text(`Goal: ${goal} • Preference: ${foodPref}`, 40, 65);
-          y = 100;
+          y = 110;
         }
 
         // Box border
@@ -149,19 +158,57 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         doc.fillColor(textColor)
           .fontSize(11)
           .font('Helvetica-Bold')
-          .text(day.day.toLowerCase(), 50, y + 10, { width: textWidth });
+          .text(day.day.toLowerCase(), 50, y + 12, { width: textWidth });
 
-        // Meals (names only; macros omitted for cleaner layout)
-        let lineY = y + 20;
+        // Meals (names only)
+        let lineY = y + 30;
         doc.fontSize(9).font('Helvetica');
-        doc.text(`Breakfast: ${day.breakfast.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
+        doc.text(breakfastLine, 55, lineY, { width: textWidth, lineGap: 2 });
         lineY = doc.y + 2;
-        doc.text(`Lunch: ${day.lunch.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
+        doc.text(lunchLine, 55, lineY, { width: textWidth, lineGap: 2 });
         lineY = doc.y + 2;
-        doc.text(`Dinner: ${day.dinner.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
+        doc.text(dinnerLine, 55, lineY, { width: textWidth, lineGap: 2 });
 
-        // Advance y based on tallest content plus padding
-        y = Math.max(y + boxHeight + gap, doc.y + 12);
+        // Advance y
+        y = lineY + gap;
+      });
+
+      // Grocery list on its own block
+      if (y + 140 > pageLimit) {
+        doc.addPage();
+        doc.fillColor(green)
+          .fontSize(22)
+          .font('Helvetica-Bold')
+          .text('meal plan (cont.)', 40, 40);
+        doc.fillColor(mutedColor)
+          .fontSize(10)
+          .font('Helvetica')
+          .text(`Goal: ${goal} • Preference: ${foodPref}`, 40, 65);
+        y = 110;
+      }
+
+      doc.fillColor(green)
+        .fontSize(14)
+        .font('Helvetica-Bold')
+        .text('grocery list', 40, y + 10);
+
+      const groceryItemsBlock = [
+        'Paneer / Tofu',
+        'Leafy vegetables',
+        'Seasonal vegetables',
+        'Cooking oil / Ghee',
+        'Eggs / Lentils',
+        'Curd / Yogurt',
+        'Basic spices',
+        'Fruits (2–3 types)'
+      ];
+
+      doc.fontSize(10).font('Helvetica').fillColor(textColor);
+      let gyBlock = y + 30;
+      groceryItemsBlock.forEach((item) => {
+        doc.rect(40, gyBlock, 10, 10).stroke();
+        doc.text(item, 56, gyBlock);
+        gyBlock += 18;
       });
 
       // Grocery list (right column)
