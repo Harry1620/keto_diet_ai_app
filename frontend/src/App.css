@@ -2339,7 +2339,9 @@ input:focus {
 }
 
 .macro-ring-protein {
-  stroke: var(--accent-gradient-90);
+  stroke: var(--accent-neon);
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.45));
+  stroke-opacity: 0.95;
 }
 
 .macro-ring-fat {
@@ -2349,6 +2351,7 @@ input:focus {
 
 .macro-ring-carbs {
   stroke: #00c2ff;
+  stroke-opacity: 0.9;
 }
 
 .macro-ring-number {
