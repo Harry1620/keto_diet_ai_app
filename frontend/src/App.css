@@ -12,6 +12,12 @@
   --accent-2: #6366f1;
   --accent-3: #f472b6;
 
+  /* Neon gradient accents */
+  --accent-neon: #39ff14;
+  --accent-sky: #4fc3f7;
+  --accent-gradient: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
+  --accent-gradient-90: linear-gradient(90deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
+
   --soft-bg: #f0fdf4;
   --ring-bg: #e2e8f0;
 
@@ -34,6 +40,12 @@
   --accent: #34d399;
   --accent-2: #818cf8;
   --accent-3: #f9a8d4;
+
+  /* Neon gradient accents */
+  --accent-neon: #39ff14;
+  --accent-sky: #4fc3f7;
+  --accent-gradient: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
+  --accent-gradient-90: linear-gradient(90deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
 
   --soft-bg: #0d1f17;
   --ring-bg: #1e293b;
@@ -264,7 +276,8 @@ input:focus {
   left: 0;
   height: 6px;
   width: 100%;
-  background: linear-gradient(135deg, var(--accent), #f59e0b);
+  background: var(--accent-gradient-90);
+  box-shadow: 0 6px 20px rgba(57, 255, 20, 0.25);
 }
 
 /* =========================
@@ -934,11 +947,13 @@ input:focus {
 }
 
 .plan-day-card {
-  background: var(--soft-bg);
+  background: linear-gradient(135deg, rgba(57, 255, 20, 0.12), rgba(79, 195, 247, 0.12)), var(--soft-bg);
   padding: 16px;
   border-radius: 16px;
   position: relative;
   margin-bottom: 12px;
+  border: 1px solid rgba(79, 195, 247, 0.18);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08);
 }
 
 .plan-day-card h4 {
@@ -1330,7 +1345,7 @@ input:focus {
 }
 
 .card-gradient-accent.mealPlanner {
-  background: linear-gradient(90deg, #10b981, #059669);
+  background: var(--accent-gradient-90);
 }
 
 .card-gradient-accent.mentalHealth {
@@ -2182,11 +2197,11 @@ input:focus {
 }
 
 .marker-gauge {
-  background: white;
+  background: linear-gradient(135deg, rgba(57, 255, 20, 0.14), rgba(79, 195, 247, 0.16)), var(--card-bg);
   padding: 24px;
   border-radius: 16px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-  border: 1px solid #eee;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(79, 195, 247, 0.2);
   display: flex;
   flex-direction: column;
 }
@@ -2212,13 +2227,13 @@ input:focus {
 }
 
 .marker-value.optimal {
-  background: #e6fcf5;
-  color: #0ca678;
+  background: linear-gradient(135deg, rgba(57, 255, 20, 0.16), rgba(79, 195, 247, 0.18));
+  color: #0f5132;
 }
 
 .marker-value.low, .marker-value.high {
-  background: #fff5f5;
-  color: #fa5252;
+  background: linear-gradient(135deg, rgba(255, 95, 109, 0.18), rgba(255, 204, 51, 0.16));
+  color: #7f1d1d;
 }
 
 .gauge-bar-bg {
@@ -2234,18 +2249,16 @@ input:focus {
   height: 100%;
   border-radius: 6px;
   transition: width 0.8s ease-out;
-}
-
-.gauge-fill.safe {
-  background: linear-gradient(90deg, #0ca678, #20c997);
+  background: var(--accent-gradient-90);
+  box-shadow: 0 6px 18px rgba(57, 255, 20, 0.18);
 }
 
 .gauge-fill.warning {
-  background: linear-gradient(90deg, #fcc419, #fab005);
+  background: linear-gradient(90deg, #f9d976, #f39f86);
 }
 
 .gauge-fill.critical {
-  background: linear-gradient(90deg, #ff8787, #fa5252);
+  background: linear-gradient(90deg, #ff5f6d, #ffc371);
 }
 
 .gauge-labels {
