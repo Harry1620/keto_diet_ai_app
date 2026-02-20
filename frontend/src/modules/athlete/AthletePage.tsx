@@ -9,20 +9,16 @@
  */
 
 import '../../App.css';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchSportsGoals, fetchSportsStats, saveSportsGoals } from './api';
+import type { SportsGoal, SportsStats } from './types';
 
-const mockStats = {
+const fallbackStats: SportsStats = {
   weeklyMinutes: 245,
   calories: 1850,
   sessions: 5,
   pr: '5K in 26:40',
 };
-
-const mockGoals = [
-  { label: 'Cardio', target: 180, current: 120, unit: 'min', color: 'carbs' },
-  { label: 'Strength', target: 4, current: 3, unit: 'sessions', color: 'protein' },
-  { label: 'Mobility', target: 3, current: 2, unit: 'sessions', color: 'fat' },
-];
 
 const mockSessions = [
   { day: 'Mon', title: 'Pull + Core', detail: 'Rows, Pull-ups, Planks', intensity: 'High', duration: '55m' },
@@ -38,16 +34,118 @@ const mockLeaderboard = [
   { name: 'Neha', metric: 'Minutes', value: 210 },
 ];
 
+type Goal = {
+  id: string;
+  title: string;
+  target: number;
+  unit: string;
+  current: number;
+};
+
 function AthletePage() {
+  const [goals, setGoals] = useState<SportsGoal[]>([]);
+  const [stats, setStats] = useState<SportsStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load real data from backend with fallback to local defaults
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [remoteGoals, remoteStats] = await Promise.all([
+          fetchSportsGoals(),
+          fetchSportsStats().catch(() => fallbackStats),
+        ]);
+        if (remoteGoals && remoteGoals.length) setGoals(remoteGoals);
+        else {
+          setGoals([
+            { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
+            { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },
+            { id: 'g3', title: 'Mobility days', target: 3, unit: 'days', current: 1 },
+          ]);
+        }
+        setStats(remoteStats || fallbackStats);
+        setError(null);
+      } catch (e: any) {
+        setError('Unable to load sports data. Showing defaults.');
+        setGoals([
+          { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
+          { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },
+          { id: 'g3', title: 'Mobility days', target: 3, unit: 'days', current: 1 },
+        ]);
+        setStats(fallbackStats);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
   const goalPercents = useMemo(() =>
-    mockGoals.map((g) => ({
+    goals.map((g) => ({
       ...g,
       percent: Math.min(100, Math.round((g.current / g.target) * 100)),
     })),
-  []);
+  [goals]);
+
+  const onLogProgress = (id: string) => {
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, current: Math.min(g.target, g.current + 1) } : g));
+  };
+
+  const onResetGoal = (id: string) => {
+    setGoals((prev) => prev.map((g) => g.id === id ? { ...g, current: 0 } : g));
+  };
+
+  const onChangeGoal = (id: string, field: keyof Goal, value: string) => {
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== id) return g;
+      if (field === 'title' || field === 'unit') return { ...g, [field]: value } as Goal;
+      const numeric = Number(value) || 0;
+      return { ...g, [field]: numeric } as Goal;
+    }));
+  };
+
+  const onAddGoal = () => {
+    const newGoal: SportsGoal = {
+      id: `g-${Date.now()}`,
+      title: 'New goal',
+      target: 1,
+      unit: 'units',
+      current: 0,
+    };
+    setGoals((prev) => [...prev, newGoal]);
+  };
+
+  // Persist goals to backend when they change
+  useEffect(() => {
+    if (goals.length === 0) return;
+    saveSportsGoals(goals).catch(() => {
+      // fail silently; keep UI responsive
+    });
+   }, [goals]);
+
+  const displayStats = stats || fallbackStats;
+
+  if (loading) {
+    return (
+      <div className="planner-page" style={{ paddingTop: 12 }}>
+        <div className="planner-card fade-in" style={{ marginBottom: 18 }}>
+          <h3 className="section-title" style={{ margin: 0 }}>Loading sports data...</h3>
+          <p className="form-hint" style={{ marginTop: 6 }}>Fetching your latest goals and stats.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="planner-page" style={{ paddingTop: 12 }}>
+      {error && (
+        <div className="planner-card warning" style={{ marginBottom: 12 }}>
+          <div className="risk-label" style={{ marginBottom: 4 }}>Heads up</div>
+          <div className="risk-value" style={{ margin: 0 }}>{error}</div>
+        </div>
+      )}
       <div className="planner-header" style={{ marginBottom: 18 }}>
         <span className="page-icon">🏋️</span>
         <h1 className="page-title">Sports</h1>
@@ -64,12 +162,12 @@ function AthletePage() {
           </div>
           <div className="macro-ring">
             <svg viewBox="0 0 120 120" className="macro-ring-svg">
-              <circle className="macro-ring-bg" cx="60" cy="60" r={46} />
-              <circle className="macro-ring-protein" cx="60" cy="60" r={46} strokeDasharray="180 289" />
-              <circle className="macro-ring-fat" cx="60" cy="60" r={46} strokeDasharray="80 289" strokeDashoffset="-180" />
-              <circle className="macro-ring-carbs" cx="60" cy="60" r={46} strokeDasharray="29 289" strokeDashoffset="-260" />
-              <text x="50%" y="52%" textAnchor="middle" className="macro-ring-number">100%</text>
-              <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">Volume</text>
+               <circle className="macro-ring-bg" cx="60" cy="60" r={46} />
+               <circle className="macro-ring-protein" cx="60" cy="60" r={46} strokeDasharray={`${Math.min(289, (displayStats.sessions / 8) * 289)} 289`} />
+               <circle className="macro-ring-fat" cx="60" cy="60" r={46} strokeDasharray={`${Math.min(289, (displayStats.weeklyMinutes / 360) * 289)} 289`} strokeDashoffset="-180" />
+               <circle className="macro-ring-carbs" cx="60" cy="60" r={46} strokeDasharray={`${Math.min(289, (displayStats.calories / 2800) * 289)} 289`} strokeDashoffset="-260" />
+               <text x="50%" y="52%" textAnchor="middle" className="macro-ring-number">{Math.min(100, Math.round((displayStats.weeklyMinutes / 360) * 100))}%</text>
+               <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">Weekly Volume</text>
             </svg>
             <div className="macro-ring-legend">
               <span className="legend-dot protein"></span>Strength
@@ -82,49 +180,79 @@ function AthletePage() {
         <div className="risk-grid" style={{ marginTop: 10 }}>
           <div className="risk-chip safe">
             <div className="risk-label">Weekly Minutes</div>
-            <div className="risk-value">{mockStats.weeklyMinutes} min</div>
+               <div className="risk-value">{displayStats.weeklyMinutes} min</div>
           </div>
           <div className="risk-chip safe">
             <div className="risk-label">Calories Burned</div>
-            <div className="risk-value">{mockStats.calories}</div>
+            <div className="risk-value">{displayStats.calories}</div>
           </div>
           <div className="risk-chip muted">
             <div className="risk-label">Sessions</div>
-            <div className="risk-value">{mockStats.sessions} / wk</div>
+            <div className="risk-value">{displayStats.sessions} / wk</div>
           </div>
           <div className="risk-chip warning">
             <div className="risk-label">Recent PR</div>
-            <div className="risk-value">{mockStats.pr}</div>
+            <div className="risk-value">{displayStats.pr}</div>
           </div>
         </div>
       </div>
 
-      {/* Goals / Targets */}
+      {/* Goals / Targets with logging */}
       <div className="planner-card fade-in" style={{ marginBottom: 18 }}>
         <h3 className="section-title" style={{ marginBottom: 8 }}>Weekly Targets</h3>
-        <p className="form-hint" style={{ marginTop: 0 }}>Stay on track with balanced training</p>
+        <p className="form-hint" style={{ marginTop: 0 }}>Log progress and stay on track</p>
         <div className="plan-grid">
           {goalPercents.map((goal) => (
-            <div key={goal.label} className="plan-day-card" style={{ minHeight: 120 }}>
+            <div key={goal.id} className="plan-day-card" style={{ minHeight: 180 }}>
               <div className="plan-accent" />
-              <h4 style={{ marginBottom: 4 }}>{goal.label}</h4>
-              <p className="form-hint" style={{ marginBottom: 12 }}>Target: {goal.target} {goal.unit}</p>
-              <div className="macro-ring" style={{ gap: 4 }}>
+              <div style={{ display: 'flex', gap: 8, flexDirection: 'column', marginBottom: 6 }}>
+                <input
+                  className="inline-input"
+                  value={goal.title}
+                  onChange={(e) => onChangeGoal(goal.id, 'title', e.target.value)}
+                  aria-label="Goal title"
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="inline-input"
+                    style={{ maxWidth: 90 }}
+                    type="number"
+                    value={goal.target}
+                    onChange={(e) => onChangeGoal(goal.id, 'target', e.target.value)}
+                    aria-label="Goal target"
+                  />
+                  <input
+                    className="inline-input"
+                    style={{ maxWidth: 90 }}
+                    value={goal.unit}
+                    onChange={(e) => onChangeGoal(goal.id, 'unit', e.target.value)}
+                    aria-label="Goal unit"
+                  />
+                </div>
+              </div>
+              <div className="macro-ring" style={{ gap: 6 }}>
                 <svg viewBox="0 0 120 120" className="macro-ring-svg">
                   <circle className="macro-ring-bg" cx="60" cy="60" r={46} />
                   <circle
-                    className={`macro-ring-${goal.color}`}
+                    className="macro-ring-protein"
                     cx="60"
                     cy="60"
                     r={46}
                     strokeDasharray={`${(goal.percent / 100) * 289} 289`}
                   />
                   <text x="50%" y="52%" textAnchor="middle" className="macro-ring-number">{goal.percent}%</text>
-                  <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">{goal.label}</text>
+                  <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">{goal.current} / {goal.target} {goal.unit}</text>
                 </svg>
+              </div>
+              <div className="macro-badges" style={{ marginTop: 8, gap: 6 }}>
+                <button className="primary-btn" style={{ width: 'auto', padding: '8px 14px' }} onClick={() => onLogProgress(goal.id)}>+1</button>
+                <button className="secondary-btn" style={{ width: 'auto', padding: '8px 14px' }} onClick={() => onResetGoal(goal.id)}>Reset</button>
               </div>
             </div>
           ))}
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <button className="secondary-btn" style={{ width: 'auto', padding: '10px 14px' }} onClick={onAddGoal}>Add goal</button>
         </div>
       </div>
 

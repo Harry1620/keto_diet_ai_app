@@ -214,3 +214,22 @@ export interface WellnessInsights {
   areasForAttention: string[];
   recommendations: string[];
 }
+
+// ============================================
+// SPORTS / GOALS
+// ============================================
+
+export interface SportsGoal {
+  id: string;
+  title: string;
+  target: number;
+  unit: string;
+  current: number;
+}
+
+export interface SportsStats {
+  weeklyMinutes: number;
+  calories: number;
+  sessions: number;
+  pr: string;
+}
