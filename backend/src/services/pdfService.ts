@@ -118,10 +118,12 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         .text(`Goal: ${goal} • Preference: ${foodPref}`, 40, 125);
 
       // Meal boxes
-      let y = 160;
-      const boxHeight = 75;
-      const boxWidth = 300;
-      const gap = 12;
+      // Sized to fit all 7 days within A4 margins
+      let y = 140;
+      const boxHeight = 84;
+      const boxWidth = 320;
+      const gap = 8;
+      const textWidth = boxWidth - 52;
 
       plan.forEach((day) => {
         // Box border
@@ -133,14 +135,29 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         doc.fillColor(textColor)
           .fontSize(11)
           .font('Helvetica-Bold')
-          .text(day.day.toLowerCase(), 50, y + 10);
+          .text(day.day.toLowerCase(), 50, y + 10, { width: textWidth });
 
         // Meals
-        doc.fontSize(10)
+        doc.fontSize(9.2)
           .font('Helvetica')
-          .text(`Breakfast: ${day.breakfast.name} (P:${day.breakfast.protein}g C:${day.breakfast.carbs}g F:${day.breakfast.fat}g)`, 55, y + 28)
-          .text(`Lunch: ${day.lunch.name} (P:${day.lunch.protein}g C:${day.lunch.carbs}g F:${day.lunch.fat}g)`, 55, y + 44)
-          .text(`Dinner: ${day.dinner.name} (P:${day.dinner.protein}g C:${day.dinner.carbs}g F:${day.dinner.fat}g)`, 55, y + 60);
+          .text(
+            `Breakfast: ${day.breakfast.name} (P:${day.breakfast.protein}g C:${day.breakfast.carbs}g F:${day.breakfast.fat}g)`,
+            55,
+            y + 22,
+            { width: textWidth, lineGap: 1 }
+          )
+          .text(
+            `Lunch: ${day.lunch.name} (P:${day.lunch.protein}g C:${day.lunch.carbs}g F:${day.lunch.fat}g)`,
+            55,
+            y + 36,
+            { width: textWidth, lineGap: 1 }
+          )
+          .text(
+            `Dinner: ${day.dinner.name} (P:${day.dinner.protein}g C:${day.dinner.carbs}g F:${day.dinner.fat}g)`,
+            55,
+            y + 50,
+            { width: textWidth, lineGap: 1 }
+          );
 
         y += boxHeight + gap;
       });
