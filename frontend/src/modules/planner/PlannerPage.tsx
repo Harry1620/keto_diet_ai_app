@@ -74,6 +74,9 @@ function PlannerPage() {
   const [error, setError] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
+  const RING_RADIUS = 46;
+  const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+
   const macroTotals = useMemo(() => {
     if (!plan || plan.length === 0) {
       return { protein: 0, carbs: 0, fat: 0, total: 0 };
@@ -471,33 +474,37 @@ function PlannerPage() {
                     <h3 className="risk-title">Metabolic Signals</h3>
                     <p className="form-hint" style={{ margin: 0 }}>From your recent lab markers</p>
                   </div>
-                  <div className="macro-ring">
+                   <div className="macro-ring">
                     <svg viewBox="0 0 120 120" className="macro-ring-svg">
-                      <circle className="macro-ring-bg" cx="60" cy="60" r="46" />
-                      <circle
-                        className="macro-ring-protein"
-                        cx="60"
-                        cy="60"
-                        r="46"
-                        strokeDasharray={`${macroPercents.protein} 314`}
-                        strokeDashoffset="0"
-                      />
-                      <circle
-                        className="macro-ring-fat"
-                        cx="60"
-                        cy="60"
-                        r="46"
-                        strokeDasharray={`${macroPercents.fat} 314`}
-                        strokeDashoffset={-(macroPercents.protein)}
-                      />
-                      <circle
-                        className="macro-ring-carbs"
-                        cx="60"
-                        cy="60"
-                        r="46"
-                        strokeDasharray={`${macroPercents.carbs} 314`}
-                        strokeDashoffset={-(macroPercents.protein + macroPercents.fat)}
-                      />
+                      <circle className="macro-ring-bg" cx="60" cy="60" r={RING_RADIUS} />
+                      {macroTotals.total > 0 && (
+                        <>
+                          <circle
+                            className="macro-ring-protein"
+                            cx="60"
+                            cy="60"
+                            r={RING_RADIUS}
+                            strokeDasharray={`${(macroPercents.protein / 100) * RING_CIRC} ${RING_CIRC}`}
+                            strokeDashoffset={0}
+                          />
+                          <circle
+                            className="macro-ring-fat"
+                            cx="60"
+                            cy="60"
+                            r={RING_RADIUS}
+                            strokeDasharray={`${(macroPercents.fat / 100) * RING_CIRC} ${RING_CIRC}`}
+                            strokeDashoffset={-((macroPercents.protein / 100) * RING_CIRC)}
+                          />
+                          <circle
+                            className="macro-ring-carbs"
+                            cx="60"
+                            cy="60"
+                            r={RING_RADIUS}
+                            strokeDasharray={`${(macroPercents.carbs / 100) * RING_CIRC} ${RING_CIRC}`}
+                            strokeDashoffset={-(((macroPercents.protein + macroPercents.fat) / 100) * RING_CIRC)}
+                          />
+                        </>
+                      )}
                       <text x="50%" y="52%" textAnchor="middle" className="macro-ring-number">{macroTotals.total ? '100%' : '--'}</text>
                       <text x="50%" y="62%" textAnchor="middle" className="macro-ring-label">Macros</text>
                     </svg>

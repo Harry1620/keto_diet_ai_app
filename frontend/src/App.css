@@ -2342,16 +2342,19 @@ input:focus {
   stroke: var(--accent-neon);
   filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.45));
   stroke-opacity: 0.95;
+  stroke-width: 11;
 }
 
 .macro-ring-fat {
   stroke: linear-gradient(90deg, #ff9f1c, #ffd166);
   stroke: #ffb347;
+  stroke-width: 11;
 }
 
 .macro-ring-carbs {
   stroke: #00c2ff;
   stroke-opacity: 0.9;
+  stroke-width: 11;
 }
 
 .macro-ring-number {
@@ -2372,6 +2375,7 @@ input:focus {
   color: var(--text-muted);
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
 }
 
 .legend-dot {
