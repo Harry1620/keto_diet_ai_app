@@ -117,13 +117,12 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
         .font('Helvetica')
         .text(`Goal: ${goal} • Preference: ${foodPref}`, 40, 125);
 
-      // Meal boxes
-      // Sized to fit all 7 days within A4 margins
+      // Meal boxes - balanced to fit 7 days within A4 margins
       let y = 130;
-      const boxHeight = 78;
-      const boxWidth = 320;
-      const gap = 6;
-      const textWidth = boxWidth - 52;
+      const boxHeight = 92;
+      const boxWidth = 330;
+      const gap = 8;
+      const textWidth = boxWidth - 60;
 
       plan.forEach((day) => {
         // Box border
@@ -138,13 +137,16 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
           .text(day.day.toLowerCase(), 50, y + 10, { width: textWidth });
 
         // Meals (names only; macros omitted for cleaner layout)
-        doc.fontSize(9.1)
-          .font('Helvetica')
-          .text(`Breakfast: ${day.breakfast.name}`, 55, y + 20, { width: textWidth, lineGap: 1 })
-          .text(`Lunch: ${day.lunch.name}`, 55, y + 33, { width: textWidth, lineGap: 1 })
-          .text(`Dinner: ${day.dinner.name}`, 55, y + 46, { width: textWidth, lineGap: 1 });
+        let lineY = y + 20;
+        doc.fontSize(9.1).font('Helvetica');
+        doc.text(`Breakfast: ${day.breakfast.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
+        lineY = doc.y + 2;
+        doc.text(`Lunch: ${day.lunch.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
+        lineY = doc.y + 2;
+        doc.text(`Dinner: ${day.dinner.name}`, 55, lineY, { width: textWidth, lineGap: 2 });
 
-        y += boxHeight + gap;
+        // Advance y based on tallest content plus padding
+        y = Math.max(y + boxHeight + gap, doc.y + 10);
       });
 
       // Grocery list (right column)

@@ -2332,7 +2332,7 @@ input:focus {
 .macro-ring-fat,
 .macro-ring-carbs {
   fill: none;
-  stroke-width: 10;
+  stroke-width: 12;
   stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
