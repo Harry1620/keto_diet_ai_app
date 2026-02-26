@@ -998,18 +998,19 @@ input:focus {
 }
 
 .plan-day-card {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.12), rgba(79, 195, 247, 0.12)), var(--soft-bg);
+  background: linear-gradient(140deg, rgba(251, 146, 60, 0.22), rgba(244, 114, 182, 0.16), rgba(99, 102, 241, 0.1)),
+    var(--card-bg);
   padding: 16px;
   border-radius: 16px;
   position: relative;
   margin-bottom: 12px;
-  border: 1px solid rgba(79, 195, 247, 0.18);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  box-shadow: 0 12px 28px rgba(249, 115, 22, 0.18);
 }
 
 .plan-day-card h4 {
   margin: 0 0 8px 0;
-  color: var(--accent);
+  color: #9a3412;
   font-size: 14px;
   text-transform: capitalize;
 }
@@ -1018,6 +1019,15 @@ input:focus {
   margin: 4px 0;
   font-size: 13px;
   color: var(--text-main);
+}
+
+[data-theme="dark"] .plan-day-card {
+  border-color: rgba(251, 191, 36, 0.38);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+[data-theme="dark"] .plan-day-card h4 {
+  color: #fbbf24;
 }
 
 /* =========================
