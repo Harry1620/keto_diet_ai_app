@@ -61,6 +61,43 @@ const LOADING_MESSAGES = [
 
 const MEAL_KEYS = ['breakfast', 'lunch', 'dinner'] as const;
 
+const MEAL_PLAN_NOTIFICATION = {
+  title: 'Meal Plan Ready',
+  body: 'Your personalized 7-day keto plan has been created.',
+};
+
+function supportsBrowserNotifications(): boolean {
+  return typeof window !== 'undefined' && 'Notification' in window;
+}
+
+async function ensureNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
+  if (!supportsBrowserNotifications()) {
+    return 'unsupported';
+  }
+
+  if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+    return Notification.permission;
+  }
+
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return 'default';
+  }
+}
+
+function sendMealPlanReadyNotification(): void {
+  if (!supportsBrowserNotifications() || Notification.permission !== 'granted') {
+    return;
+  }
+
+  new Notification(MEAL_PLAN_NOTIFICATION.title, {
+    body: MEAL_PLAN_NOTIFICATION.body,
+    icon: '/vite.svg',
+    tag: 'meal-plan-ready',
+  });
+}
+
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     return error.message;
@@ -94,6 +131,7 @@ function PlannerPage() {
   // UI state
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
   const RING_RADIUS = 46;
@@ -183,11 +221,15 @@ function PlannerPage() {
    * Validates input and calls the API
    */
   const handleAnalyze = async () => {
+    setSuccessMessage(null);
+
     // Validate: must have at least one file
     if (!files || files.length === 0) {
       setError('Please upload a PDF report first');
       return;
     }
+
+    const notificationPermission = await ensureNotificationPermission();
 
     setLoading(true);
     setLoadingMessage('Uploading & Parsing PDF...');
@@ -214,10 +256,20 @@ function PlannerPage() {
       setSummary(response.summary ?? []);
       setPlan(response.plan ?? []);
       setLabResults(response.labResults ?? null);
+
+      if (notificationPermission === 'granted') {
+        sendMealPlanReadyNotification();
+        setSuccessMessage('Meal plan created successfully. Browser notification sent.');
+      } else if (notificationPermission === 'denied') {
+        setSuccessMessage('Meal plan created successfully. Enable browser notifications to get alerts next time.');
+      } else {
+        setSuccessMessage('Meal plan created successfully.');
+      }
     } catch (err: unknown) {
       // Show user-friendly error message
       const errorMsg = getErrorMessage(err);
       setError(errorMsg);
+      setSuccessMessage(null);
       console.error('Analysis error:', err);
     } finally {
       if (intervalId) {
@@ -475,6 +527,13 @@ function PlannerPage() {
         </button>
 
         {/* Error message */}
+        {successMessage && (
+          <div className="success-message fade-in">
+            <span>✅</span>
+            {successMessage}
+          </div>
+        )}
+
         {error && (
           <div className="error-message fade-in">
             <span>❌</span>
