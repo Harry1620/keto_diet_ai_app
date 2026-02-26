@@ -21,7 +21,7 @@
  */
 
 import { LabResults, AIAnalysisResult, AIGeneratedMeal } from '../types';
-import { RECIPES, DietType } from './recipeService';
+import { RECIPES } from './recipeService';
 
 // ============================================
 // CONFIGURATION

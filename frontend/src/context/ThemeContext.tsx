@@ -91,7 +91,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
-    } catch {}
+    } catch {
+      // Ignore storage access errors (private mode / blocked storage).
+    }
     return 'system';
   });
 
@@ -121,7 +123,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = (newTheme: ThemeMode) => {
     try {
       localStorage.setItem(THEME_KEY, newTheme);
-    } catch {}
+    } catch {
+      // Ignore storage write errors and still update in-memory theme.
+    }
     setThemeState(newTheme);
   };
 

@@ -20,6 +20,12 @@ const fallbackStats: SportsStats = {
   pr: '5K in 26:40',
 };
 
+const defaultGoals: SportsGoal[] = [
+  { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
+  { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },
+  { id: 'g3', title: 'Mobility days', target: 3, unit: 'days', current: 1 },
+];
+
 const mockSessions = [
   { day: 'Mon', title: 'Pull + Core', detail: 'Rows, Pull-ups, Planks', intensity: 'High', duration: '55m' },
   { day: 'Tue', title: 'Zone 2 Run', detail: '45 min easy', intensity: 'Medium', duration: '45m' },
@@ -58,22 +64,12 @@ function AthletePage() {
           fetchSportsStats().catch(() => fallbackStats),
         ]);
         if (remoteGoals && remoteGoals.length) setGoals(remoteGoals);
-        else {
-          setGoals([
-            { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
-            { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },
-            { id: 'g3', title: 'Mobility days', target: 3, unit: 'days', current: 1 },
-          ]);
-        }
+        else setGoals(defaultGoals);
         setStats(remoteStats || fallbackStats);
         setError(null);
-      } catch (e: any) {
+      } catch {
         setError('Unable to load sports data. Showing defaults.');
-        setGoals([
-          { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
-          { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },
-          { id: 'g3', title: 'Mobility days', target: 3, unit: 'days', current: 1 },
-        ]);
+        setGoals(defaultGoals);
         setStats(fallbackStats);
       } finally {
         setLoading(false);

@@ -24,7 +24,7 @@ import {
   analyzeAndSummarize,
   getAIStatus
 } from '../services';
-import { DayPreferences, FoodPreference, Goal, LabResults } from '../types';
+import { DayMeal, DayPreferences, FoodPreference, Goal, LabResults } from '../types';
 
 const router = Router();
 
@@ -113,10 +113,13 @@ router.post('/download-meal-plan', upload.none(), async (req: Request, res: Resp
 
     // Use existing plan if provided (preserving analysis results), 
     // otherwise generate a fresh one
-    let plan: any[];
+    let plan: DayMeal[];
     if (existingPlanStr) {
       try {
-        plan = JSON.parse(existingPlanStr);
+        const parsedPlan = JSON.parse(existingPlanStr) as unknown;
+        plan = Array.isArray(parsedPlan)
+          ? (parsedPlan as DayMeal[])
+          : generateMealPlan(foodPref, dayPreferences);
       } catch {
         plan = generateMealPlan(foodPref, dayPreferences);
       }

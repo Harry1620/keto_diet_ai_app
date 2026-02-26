@@ -26,9 +26,11 @@ import {
   DAYS_OF_WEEK,
   getDefaultDayPreferences,
   HEALTH_GOAL_LABELS,
+  isMealInfo,
   type DayPreferences,
-  type WeeklyMealPlan,
   type HealthSummary,
+  type LabResults,
+  type WeeklyMealPlan,
 } from './types';
 import { analyzeReports, downloadMealPlan } from './api';
 import '../../App.css';
@@ -46,6 +48,26 @@ const DAY_DISPLAY_NAMES: Record<string, string> = {
   sunday: 'Sunday',
 };
 
+const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
+
+const LOADING_MESSAGES = [
+  'Uploading & Parsing PDF...',
+  'Extracting Blood Markers...',
+  'Analyzing Insights...',
+  'Generating Indian Keto Plan...',
+  'Personalizing Recipes...',
+  'Almost there...',
+];
+
+const MEAL_KEYS = ['breakfast', 'lunch', 'dinner'] as const;
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return 'Something went wrong while analyzing. Please try again.';
+}
+
 function PlannerPage() {
   // ============================================
   // STATE
@@ -58,7 +80,7 @@ function PlannerPage() {
   // Results from analysis
   const [summary, setSummary] = useState<HealthSummary>([]);
   const [plan, setPlan] = useState<WeeklyMealPlan>([]);
-  const [labResults, setLabResults] = useState<any>(null);
+  const [labResults, setLabResults] = useState<LabResults | null>(null);
   
   // Loading state for async operations
   const [loading, setLoading] = useState(false);
@@ -86,9 +108,9 @@ function PlannerPage() {
     let fat = 0;
 
     plan.forEach((day) => {
-      ['breakfast', 'lunch', 'dinner'].forEach((mealKey) => {
-        const meal: any = (day as any)[mealKey];
-        if (meal && typeof meal === 'object') {
+      MEAL_KEYS.forEach((mealKey) => {
+        const meal = day[mealKey];
+        if (isMealInfo(meal)) {
           protein += Number(meal.protein || 0);
           carbs += Number(meal.carbs || 0);
           fat += Number(meal.fat || 0);
@@ -126,19 +148,26 @@ function PlannerPage() {
     return { label: 'Cholesterol in healthy range', tone: 'safe' };
   }, [labResults]);
 
-  const bpStatus = useMemo(() => {
-    return { label: 'No blood pressure data in this report', tone: 'muted' };
-  }, [labResults]);
+  const bpStatus = { label: 'No blood pressure data in this report', tone: 'muted' } as const;
+
+  const hasLabData =
+    labResults !== null &&
+    [
+      labResults.vitaminD,
+      labResults.vitaminB12,
+      labResults.protein,
+      labResults.glucose,
+      labResults.cholesterol,
+    ].some((value) => value !== null);
 
   // Check backend health on mount
   useEffect(() => {
     const checkHealth = async () => {
       try {
-        const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
         const res = await fetch(`${API_BASE}/health`);
         if (res.ok) setApiStatus('online');
         else setApiStatus('offline');
-      } catch (e) {
+      } catch {
         setApiStatus('offline');
       }
     };
@@ -164,28 +193,20 @@ function PlannerPage() {
     setLoadingMessage('Uploading & Parsing PDF...');
     setError(null);
 
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
     try {
       // Periodic updates make the wait feel shorter
-      const messages = [
-        'Uploading & Parsing PDF...',
-        'Extracting Blood Markers...',
-        'Analyzing Insights...',
-        'Generating Indian Keto Plan...',
-        'Personalizing Recipes...',
-        'Almost there...'
-      ];
       let msgIndex = 0;
-      const interval = setInterval(() => {
-        if (msgIndex < messages.length - 1) {
+      intervalId = setInterval(() => {
+        if (msgIndex < LOADING_MESSAGES.length - 1) {
           msgIndex++;
-          setLoadingMessage(messages[msgIndex]);
+          setLoadingMessage(LOADING_MESSAGES[msgIndex]);
         }
       }, 2500);
 
       const response = await analyzeReports(files, goal, foodPref, dayPreferences);
-      
-      clearInterval(interval);
-      
+
       if (!response || !response.plan) {
         throw new Error('The server returned an empty plan. Please try again with a clearer PDF.');
       }
@@ -193,12 +214,15 @@ function PlannerPage() {
       setSummary(response.summary ?? []);
       setPlan(response.plan ?? []);
       setLabResults(response.labResults ?? null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Show user-friendly error message
-      const errorMsg = err.message || 'Something went wrong while analyzing. Please try again.';
+      const errorMsg = getErrorMessage(err);
       setError(errorMsg);
       console.error('Analysis error:', err);
     } finally {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
       setLoading(false);
       setLoadingMessage('');
     }
@@ -252,14 +276,14 @@ function PlannerPage() {
           </div>
 
           {/* Graphical Lab Results */}
-          {labResults && (labResults.vitaminD || labResults.vitaminB12 || labResults.protein || labResults.glucose || labResults.cholesterol) && (
+          {hasLabData && (
             <div className="lab-graphic-grid" style={{ 
               display: 'grid', 
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
               gap: '15px',
               marginBottom: '25px'
             }}>
-              {labResults.vitaminD && (
+              {labResults?.vitaminD !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
                     <span>Vitamin D (ng/mL)</span>
@@ -281,7 +305,7 @@ function PlannerPage() {
                 </div>
               )}
 
-              {labResults.vitaminB12 && (
+              {labResults?.vitaminB12 !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
                     <span>Vitamin B12 (pg/mL)</span>
@@ -304,7 +328,7 @@ function PlannerPage() {
               )}
 
               {/* Protein indicator */}
-              {labResults.protein !== null && (
+              {labResults?.protein !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
                     <span>Proteins</span>
@@ -327,7 +351,7 @@ function PlannerPage() {
               )}
 
               {/* Fats indicator (Cholesterol) */}
-              {labResults.cholesterol !== null && (
+              {labResults?.cholesterol !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
                     <span>Cholesterol (Fats)</span>
@@ -350,7 +374,7 @@ function PlannerPage() {
               )}
 
               {/* Carbs indicator (Glucose) */}
-              {labResults.glucose !== null && (
+              {labResults?.glucose !== null && (
                 <div className="marker-gauge">
                   <div className="marker-info">
                     <span>Blood Sugar (Carbs)</span>
@@ -589,11 +613,11 @@ function PlannerPage() {
                   { label: '🍲 Dinner', info: day.dinner }
                 ].map((meal, mIdx) => {
                   // Safely handle both string and object data
-                  const isReady = typeof meal.info === 'object' && meal.info !== null;
-                  const name = isReady ? (meal.info as any).name : (typeof meal.info === 'string' ? meal.info : 'Loading...');
-                  const p = isReady ? (meal.info as any).protein : null;
-                  const c = isReady ? (meal.info as any).carbs : null;
-                  const f = isReady ? (meal.info as any).fat : null;
+                  const details = isMealInfo(meal.info) ? meal.info : null;
+                  const name = details ? details.name : (typeof meal.info === 'string' ? meal.info : 'Loading...');
+                  const p = details?.protein ?? null;
+                  const c = details?.carbs ?? null;
+                  const f = details?.fat ?? null;
 
                   return (
                     <div key={mIdx} className="meal-suggestion">
@@ -634,15 +658,15 @@ function PlannerPage() {
             {DAYS_OF_WEEK.map((day) => (
               <div key={day} className="form-group">
                 <label>{DAY_DISPLAY_NAMES[day]}</label>
-                <select
-                  value={dayPreferences[day]}
-                  onChange={(e) =>
-                    setDayPreferences({
-                      ...dayPreferences,
-                      [day]: e.target.value,
-                    })
-                  }
-                >
+                  <select
+                    value={dayPreferences[day]}
+                    onChange={(e) =>
+                      setDayPreferences((prev) => ({
+                        ...prev,
+                        [day]: e.target.value as DayPreferences[typeof day],
+                      }))
+                    }
+                  >
                   <option value="veg">🥬 Vegetarian</option>
                   <option value="mixed">🥗 Mixed</option>
                   <option value="nonveg">🍗 Non-vegetarian</option>

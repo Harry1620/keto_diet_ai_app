@@ -51,15 +51,15 @@ export function generateMealPlan(
       dietType = 'VEG';
     }
 
-    let brRecipe = getRandomMeal(dietType, 'BREAKFAST');
-    let luRecipe = getRandomMeal(dietType, 'LUNCH');
-    let diRecipe = getRandomMeal(dietType, 'DINNER');
+    const brRecipe = getRandomMeal(dietType, 'BREAKFAST');
+    const luRecipe = getRandomMeal(dietType, 'LUNCH');
+    const diRecipe = getRandomMeal(dietType, 'DINNER');
 
     // Helper to create MealInfo from Recipe with Goal adjustments
-    const applyGoal = (recipe: Recipe, mealType: string): MealInfo => {
+    const applyGoal = (recipe: Recipe): MealInfo => {
       let name = recipe.name;
       let p = recipe.protein;
-      let c = recipe.carbs;
+      const c = recipe.carbs;
       let f = recipe.fat;
 
       if (goal === 'Lose weight') {
@@ -75,9 +75,9 @@ export function generateMealPlan(
       return { name, protein: p, carbs: c, fat: f };
     };
 
-    let breakfast = applyGoal(brRecipe, 'breakfast');
-    let lunch = applyGoal(luRecipe, 'lunch');
-    let dinner = applyGoal(diRecipe, 'dinner');
+    let breakfast = applyGoal(brRecipe);
+    let lunch = applyGoal(luRecipe);
+    const dinner = applyGoal(diRecipe);
 
     // ─────────────────────────────────────────────────────────
     // PERSONALIZATION BASED ON LAB RESULTS

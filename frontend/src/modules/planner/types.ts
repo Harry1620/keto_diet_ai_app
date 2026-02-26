@@ -85,6 +85,12 @@ export interface MealInfo {
   fat: number;
 }
 
+export type MealEntry = MealInfo | string | null;
+
+export function isMealInfo(meal: MealEntry): meal is MealInfo {
+  return typeof meal === 'object' && meal !== null;
+}
+
 /**
  * A single day's meal plan
  */
@@ -93,13 +99,13 @@ export interface DayMealPlan {
   day: string;
   
   /** Breakfast meal suggestion */
-  breakfast: MealInfo;
+  breakfast: MealEntry;
   
   /** Lunch meal suggestion */
-  lunch: MealInfo;
+  lunch: MealEntry;
   
   /** Dinner meal suggestion */
-  dinner: MealInfo;
+  dinner: MealEntry;
 }
 
 /**
@@ -110,6 +116,9 @@ export type WeeklyMealPlan = DayMealPlan[];
 export interface LabResults {
   vitaminD: number | null;
   vitaminB12: number | null;
+  glucose: number | null;
+  cholesterol: number | null;
+  protein: number | null;
 }
 
 /**

@@ -20,7 +20,7 @@
  * ==============================================================================
  */
 
-import type { AnalyzeResponse, DayPreferences } from './types';
+import type { AnalyzeResponse, DayPreferences, WeeklyMealPlan } from './types';
 
 /**
  * Base URL for API calls
@@ -152,7 +152,7 @@ export async function downloadMealPlan(
   goal: string,
   foodPref: string,
   dayPreferences: DayPreferences,
-  plan?: any[] // Optional plan if already generated
+  plan?: WeeklyMealPlan // Optional plan if already generated
 ): Promise<void> {
   const formData = new FormData();
   formData.append('goal', goal);
