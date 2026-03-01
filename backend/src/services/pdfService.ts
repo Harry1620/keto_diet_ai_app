@@ -10,7 +10,7 @@
  * ==============================================================================
  */
 
-// @ts-expect-error - pdf-parse types are incompatible in this build setup
+// @ts-ignore - pdf-parse doesn't have proper type definitions
 import pdf from 'pdf-parse';
 import PDFDocument from 'pdfkit';
 import { LabResults, DayMeal } from '../types';
