@@ -4109,6 +4109,17 @@ body {
   z-index: 1;
 }
 
+.dashboard-page,
+.planner-page,
+.mental-page,
+.page-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: clamp(14px, 2.4vw, 26px);
+  padding-right: clamp(14px, 2.4vw, 26px);
+  box-sizing: border-box;
+}
+
 @media (min-width: 768px) {
   .main-content {
     padding-top: 82px;
@@ -4140,8 +4151,8 @@ body {
 .mental-menu-card,
 .feature-card {
   border: 1px solid color-mix(in srgb, var(--ring-bg) 70%, transparent);
-  box-shadow: 0 16px 36px rgba(8, 18, 28, 0.08);
-  backdrop-filter: blur(4px);
+  box-shadow: 0 6px 16px rgba(8, 18, 28, 0.06);
+  backdrop-filter: none;
 }
 
 [data-theme="dark"] .planner-card,
@@ -4150,7 +4161,7 @@ body {
 [data-theme="dark"] .action-card,
 [data-theme="dark"] .mental-menu-card,
 [data-theme="dark"] .feature-card {
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
 }
 
 .page-title,
@@ -4222,7 +4233,12 @@ textarea,
   margin: 0 0 12px 0;
   border-radius: 24px;
   border: 1px solid color-mix(in srgb, var(--ring-bg) 72%, transparent);
-  box-shadow: 0 14px 28px rgba(7, 20, 30, 0.08);
+  box-shadow: 0 6px 14px rgba(7, 20, 30, 0.06);
+}
+
+.hero-orb {
+  opacity: 0.18;
+  filter: blur(26px);
 }
 
 .brand-text {
@@ -4286,7 +4302,7 @@ textarea,
 }
 
 .feature-card-active:hover {
-  transform: translateY(-5px);
+  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent-2) 54%, var(--ring-bg));
 }
 
@@ -4382,6 +4398,14 @@ textarea,
 @media (max-width: 760px) {
   .hero-metrics-row {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-page,
+  .planner-page,
+  .mental-page,
+  .page-container {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 
   .main-content {

@@ -26,7 +26,17 @@ import type { AnalyzeResponse, DayPreferences, WeeklyMealPlan } from './types';
  * Base URL for API calls
  * Uses environment variable if available, otherwise defaults to hosted Production URL
  */
-const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const PDF_CACHE_TTL_MS = 15 * 60 * 1000;
+const PDF_CACHE_MAX_ENTRIES = 6;
+
+interface CachedPdf {
+  blob: Blob;
+  createdAt: number;
+}
+
+const pdfCache = new Map<string, CachedPdf>();
+const pdfCacheOrder: string[] = [];
 
 /**
  * Custom error class for API errors
@@ -45,6 +55,63 @@ export class PlannerApiError extends Error {
     this.name = 'PlannerApiError';
     this.statusCode = statusCode;
     this.endpoint = endpoint;
+  }
+}
+
+function buildPdfCacheKey(
+  goal: string,
+  foodPref: string,
+  dayPreferences: DayPreferences,
+  plan?: WeeklyMealPlan,
+): string {
+  const dayPrefs = JSON.stringify(dayPreferences || {});
+  const planData = plan ? JSON.stringify(plan) : '';
+  return `${goal}__${foodPref}__${dayPrefs}__${planData}`;
+}
+
+function makePdfFilename(goal: string): string {
+  const safeGoal = goal
+    ? goal.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '')
+    : 'keto';
+  return `personalized-keto-plan-${safeGoal || 'plan'}.pdf`;
+}
+
+function triggerPdfDownload(blob: Blob, filename: string): void {
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+function getCachedPdf(cacheKey: string): Blob | null {
+  const cached = pdfCache.get(cacheKey);
+  if (!cached) return null;
+
+  const isExpired = Date.now() - cached.createdAt > PDF_CACHE_TTL_MS;
+  if (isExpired) {
+    pdfCache.delete(cacheKey);
+    const idx = pdfCacheOrder.indexOf(cacheKey);
+    if (idx >= 0) pdfCacheOrder.splice(idx, 1);
+    return null;
+  }
+
+  return cached.blob;
+}
+
+function setCachedPdf(cacheKey: string, blob: Blob): void {
+  if (!pdfCache.has(cacheKey)) {
+    pdfCacheOrder.push(cacheKey);
+  }
+
+  pdfCache.set(cacheKey, { blob, createdAt: Date.now() });
+
+  while (pdfCacheOrder.length > PDF_CACHE_MAX_ENTRIES) {
+    const oldest = pdfCacheOrder.shift();
+    if (oldest) pdfCache.delete(oldest);
   }
 }
 
@@ -95,7 +162,7 @@ export async function analyzeReports(
   formData.append('day_preferences', JSON.stringify(dayPreferences));
 
   try {
-    const response = await fetch(`${API_BASE}/analyze`, {
+    const response = await fetch(`${API_BASE}/api/planner/analyze`, {
       method: 'POST',
       body: formData,
     });
@@ -154,19 +221,29 @@ export async function downloadMealPlan(
   dayPreferences: DayPreferences,
   plan?: WeeklyMealPlan // Optional plan if already generated
 ): Promise<void> {
-  const formData = new FormData();
-  formData.append('goal', goal);
-  formData.append('food_pref', foodPref);
-  formData.append('day_preferences', JSON.stringify(dayPreferences));
-  
-  if (plan) {
-    formData.append('plan', JSON.stringify(plan));
+  const cacheKey = buildPdfCacheKey(goal, foodPref, dayPreferences, plan);
+  const filename = makePdfFilename(goal);
+
+  const cachedBlob = getCachedPdf(cacheKey);
+  if (cachedBlob) {
+    triggerPdfDownload(cachedBlob, filename);
+    return;
   }
 
+  const payload = {
+    goal,
+    food_pref: foodPref,
+    day_preferences: dayPreferences,
+    plan: plan ?? null,
+  };
+
   try {
-    const response = await fetch(`${API_BASE}/download-meal-plan`, {
+    const response = await fetch(`${API_BASE}/api/planner/download-meal-plan`, {
       method: 'POST',
-      body: formData,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -179,23 +256,8 @@ export async function downloadMealPlan(
 
     // Convert response to downloadable blob
     const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-
-    // Trigger browser download
-    // This is a web-specific implementation
-    // TODO: Abstract this for React Native (use different download mechanism)
-    const safeGoal = goal ? goal.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/(^-|-$)/g, '') : 'keto';
-    const filename = `personalized-keto-plan-${safeGoal || 'plan'}.pdf`;
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    // Clean up blob URL to free memory
-    window.URL.revokeObjectURL(url);
+    setCachedPdf(cacheKey, blob);
+    triggerPdfDownload(blob, filename);
   } catch (error) {
     if (error instanceof PlannerApiError) {
       throw error;

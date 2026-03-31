@@ -101,26 +101,36 @@ router.post('/download-meal-plan', upload.none(), async (req: Request, res: Resp
   try {
     const goal = req.body.goal || 'Lose weight';
     const foodPref = (req.body.food_pref || 'Mostly vegetarian') as FoodPreference;
-    const dayPreferencesStr = req.body.day_preferences || '{}';
-    const existingPlanStr = req.body.plan;
+    const dayPreferencesInput = req.body.day_preferences;
+    const existingPlanInput = req.body.plan;
 
     let dayPreferences: DayPreferences = {};
-    try {
-      dayPreferences = JSON.parse(dayPreferencesStr);
-    } catch {
-      // Invalid JSON
+    if (typeof dayPreferencesInput === 'string') {
+      try {
+        dayPreferences = JSON.parse(dayPreferencesInput);
+      } catch {
+        dayPreferences = {};
+      }
+    } else if (dayPreferencesInput && typeof dayPreferencesInput === 'object') {
+      dayPreferences = dayPreferencesInput as DayPreferences;
     }
 
     // Use existing plan if provided (preserving analysis results), 
     // otherwise generate a fresh one
     let plan: DayMeal[];
-    if (existingPlanStr) {
-      try {
-        const parsedPlan = JSON.parse(existingPlanStr) as unknown;
-        plan = Array.isArray(parsedPlan)
-          ? (parsedPlan as DayMeal[])
-          : generateMealPlan(foodPref, dayPreferences);
-      } catch {
+    if (existingPlanInput) {
+      if (Array.isArray(existingPlanInput)) {
+        plan = existingPlanInput as DayMeal[];
+      } else if (typeof existingPlanInput === 'string') {
+        try {
+          const parsedPlan = JSON.parse(existingPlanInput) as unknown;
+          plan = Array.isArray(parsedPlan)
+            ? (parsedPlan as DayMeal[])
+            : generateMealPlan(foodPref, dayPreferences);
+        } catch {
+          plan = generateMealPlan(foodPref, dayPreferences);
+        }
+      } else {
         plan = generateMealPlan(foodPref, dayPreferences);
       }
     } else {
