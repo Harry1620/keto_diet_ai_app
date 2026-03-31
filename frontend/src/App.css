@@ -13,7 +13,7 @@
   --accent-3: #f472b6;
 
   /* Neon gradient accents */
-  --accent-neon: #39ff14;
+  --accent-neon: #a8d8b8;
   --accent-sky: #4fc3f7;
   --accent-gradient: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
   --accent-gradient-90: linear-gradient(90deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
@@ -42,7 +42,7 @@
   --accent-3: #f9a8d4;
 
   /* Neon gradient accents */
-  --accent-neon: #39ff14;
+  --accent-neon: #a8d8b8;
   --accent-sky: #4fc3f7;
   --accent-gradient: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
   --accent-gradient-90: linear-gradient(90deg, var(--accent-neon) 0%, var(--accent-sky) 100%);
@@ -246,7 +246,7 @@ input:focus {
 .inline-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.25);
+  box-shadow: 0 0 0 2px rgba(168, 216, 184, 0.25);
 }
 
 /* =========================
@@ -310,7 +310,7 @@ input:focus {
   height: 6px;
   width: 100%;
   background: var(--accent-gradient-90);
-  box-shadow: 0 6px 20px rgba(57, 255, 20, 0.25);
+  box-shadow: 0 6px 20px rgba(168, 216, 184, 0.25);
 }
 
 /* =========================
@@ -965,7 +965,7 @@ input:focus {
 }
 
 .planner-plan-card {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.12), rgba(79, 195, 247, 0.18)),
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.12), rgba(79, 195, 247, 0.18)),
     var(--card-bg);
   border: 1px solid rgba(79, 195, 247, 0.22);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.12);
@@ -976,7 +976,7 @@ input:focus {
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.14), rgba(79, 195, 247, 0.16));
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.14), rgba(79, 195, 247, 0.16));
   border-radius: 16px;
   border: 1px solid rgba(79, 195, 247, 0.28);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.12);
@@ -2277,7 +2277,7 @@ input:focus {
 }
 
 .marker-gauge {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.14), rgba(79, 195, 247, 0.16)), var(--card-bg);
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.14), rgba(79, 195, 247, 0.16)), var(--card-bg);
   padding: 24px;
   border-radius: 16px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
@@ -2307,7 +2307,7 @@ input:focus {
 }
 
 .marker-value.optimal {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.16), rgba(79, 195, 247, 0.18));
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.16), rgba(79, 195, 247, 0.18));
   color: #0f5132;
 }
 
@@ -2330,7 +2330,7 @@ input:focus {
   border-radius: 6px;
   transition: width 0.8s ease-out;
   background: var(--accent-gradient-90);
-  box-shadow: 0 6px 18px rgba(57, 255, 20, 0.18);
+  box-shadow: 0 6px 18px rgba(168, 216, 184, 0.18);
 }
 
 .gauge-fill.warning {
@@ -2351,7 +2351,7 @@ input:focus {
 
 /* Macro Summary Styles */
 .macro-summary-card {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.1), rgba(79, 195, 247, 0.12)), var(--card-bg);
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.1), rgba(79, 195, 247, 0.12)), var(--card-bg);
   border-radius: 14px;
   padding: 22px;
   margin-bottom: 30px;
@@ -2362,7 +2362,7 @@ input:focus {
 
 /* Health Risk Snapshot */
 .health-risk-card {
-  background: linear-gradient(135deg, rgba(57, 255, 20, 0.14), rgba(79, 195, 247, 0.14)), var(--card-bg);
+  background: linear-gradient(135deg, rgba(168, 216, 184, 0.14), rgba(79, 195, 247, 0.14)), var(--card-bg);
   border-radius: 16px;
   padding: 20px;
   margin-bottom: 22px;
@@ -2413,7 +2413,7 @@ input:focus {
 
 .macro-ring-protein {
   stroke: var(--accent-neon);
-  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.45));
+  filter: drop-shadow(0 0 6px rgba(168, 216, 184, 0.45));
   stroke-opacity: 0.95;
   stroke-width: 11;
 }
@@ -2497,7 +2497,7 @@ input:focus {
   margin-top: 4px;
 }
 
-.risk-chip.safe { border-color: rgba(57, 255, 20, 0.28); }
+.risk-chip.safe { border-color: rgba(168, 216, 184, 0.28); }
 .risk-chip.warning { border-color: rgba(249, 217, 118, 0.6); }
 .risk-chip.critical { border-color: rgba(255, 95, 109, 0.55); }
 .risk-chip.muted { border-color: rgba(148, 163, 184, 0.28); }
@@ -3030,7 +3030,7 @@ input:focus {
 
 .sports-tabs button.is-active {
   border-color: var(--accent-neon);
-  background: linear-gradient(90deg, rgba(57, 255, 20, 0.16), rgba(79, 195, 247, 0.2));
+  background: linear-gradient(90deg, rgba(168, 216, 184, 0.16), rgba(79, 195, 247, 0.2));
   transform: translateY(-1px);
 }
 
@@ -3083,7 +3083,7 @@ input:focus {
   border: 1px solid rgba(79, 195, 247, 0.32);
   background:
     radial-gradient(circle at 14% 12%, rgba(79, 195, 247, 0.22), transparent 40%),
-    radial-gradient(circle at 86% 84%, rgba(57, 255, 20, 0.18), transparent 38%),
+    radial-gradient(circle at 86% 84%, rgba(168, 216, 184, 0.18), transparent 38%),
     linear-gradient(150deg, rgba(8, 16, 24, 0.94), rgba(7, 12, 19, 0.9));
   box-shadow: 0 22px 44px rgba(2, 8, 15, 0.38);
 }
@@ -3159,8 +3159,8 @@ input:focus {
 }
 
 .athlete-focus-card.is-selected {
-  border-color: rgba(57, 255, 20, 0.8);
-  box-shadow: inset 0 0 0 1px rgba(57, 255, 20, 0.5), 0 12px 24px rgba(4, 10, 17, 0.28);
+  border-color: rgba(168, 216, 184, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(168, 216, 184, 0.5), 0 12px 24px rgba(4, 10, 17, 0.28);
 }
 
 .athlete-focus-stamp {
@@ -3289,11 +3289,11 @@ input:focus {
   inset: 0;
   width: var(--fill);
   border-radius: inherit;
-  background: linear-gradient(90deg, #4fc3f7, #39ff14);
+  background: linear-gradient(90deg, #4fc3f7, #a8d8b8);
 }
 
 .sports-live-track:focus-visible {
-  outline: 2px solid rgba(57, 255, 20, 0.6);
+  outline: 2px solid rgba(168, 216, 184, 0.6);
   outline-offset: 2px;
 }
 
@@ -3412,9 +3412,9 @@ input:focus {
 }
 
 .sports-goal-row button {
-  border: 1px solid rgba(57, 255, 20, 0.42);
+  border: 1px solid rgba(168, 216, 184, 0.42);
   border-radius: 9px;
-  background: rgba(57, 255, 20, 0.08);
+  background: rgba(168, 216, 184, 0.08);
   color: #d8ffe7;
   font-family: 'Azeret Mono', monospace;
   font-size: 11px;
@@ -3453,8 +3453,8 @@ input:focus {
 }
 
 .sports-form-nav button.is-primary {
-  border-color: rgba(57, 255, 20, 0.45);
-  background: linear-gradient(100deg, rgba(57, 255, 20, 0.16), rgba(79, 195, 247, 0.22));
+  border-color: rgba(168, 216, 184, 0.45);
+  background: linear-gradient(100deg, rgba(168, 216, 184, 0.16), rgba(79, 195, 247, 0.22));
   color: #ecfff6;
 }
 
@@ -3482,9 +3482,9 @@ input:focus {
 }
 
 .sports-feedback.success {
-  background: rgba(57, 255, 20, 0.1);
+  background: rgba(168, 216, 184, 0.1);
   color: #e9fff2;
-  border: 1px solid rgba(57, 255, 20, 0.35);
+  border: 1px solid rgba(168, 216, 184, 0.35);
 }
 
 .sports-feedback.success h3 {
@@ -3501,7 +3501,7 @@ input:focus {
 
 .sports-score-grid > div {
   border-radius: 10px;
-  border: 1px solid rgba(57, 255, 20, 0.28);
+  border: 1px solid rgba(168, 216, 184, 0.28);
   padding: 10px;
   background: rgba(6, 18, 15, 0.35);
 }
@@ -3573,7 +3573,7 @@ input:focus {
   border: 1px solid rgba(79, 195, 247, 0.35);
   background:
     radial-gradient(circle at 0% 0%, rgba(79, 195, 247, 0.18), transparent 28%),
-    radial-gradient(circle at 100% 100%, rgba(57, 255, 20, 0.18), transparent 30%),
+    radial-gradient(circle at 100% 100%, rgba(168, 216, 184, 0.18), transparent 30%),
     linear-gradient(145deg, rgba(6, 14, 22, 0.96), rgba(4, 10, 16, 0.94));
   box-shadow: 0 26px 52px rgba(2, 8, 14, 0.4);
   padding: clamp(16px, 3vw, 24px);
@@ -3689,8 +3689,8 @@ input:focus {
 
 .performance-badge.momentum-up {
   color: #c6ffe0;
-  border-color: rgba(57, 255, 20, 0.45);
-  background: rgba(57, 255, 20, 0.14);
+  border-color: rgba(168, 216, 184, 0.45);
+  background: rgba(168, 216, 184, 0.14);
 }
 
 .performance-badge.momentum-stable {
@@ -3707,8 +3707,8 @@ input:focus {
 
 .performance-badge.burnout-green {
   color: #d5ffe7;
-  border-color: rgba(57, 255, 20, 0.48);
-  background: rgba(57, 255, 20, 0.1);
+  border-color: rgba(168, 216, 184, 0.48);
+  background: rgba(168, 216, 184, 0.1);
 }
 
 .performance-badge.burnout-yellow {
@@ -3725,8 +3725,8 @@ input:focus {
 
 .performance-checkin-btn {
   margin-top: 12px;
-  border: 1px solid rgba(57, 255, 20, 0.46);
-  background: linear-gradient(96deg, rgba(57, 255, 20, 0.14), rgba(79, 195, 247, 0.2));
+  border: 1px solid rgba(168, 216, 184, 0.46);
+  background: linear-gradient(96deg, rgba(168, 216, 184, 0.14), rgba(79, 195, 247, 0.2));
   color: #f0fff8;
   border-radius: 999px;
   padding: 11px 16px;
@@ -3901,9 +3901,9 @@ input:focus {
 }
 
 .performance-compare-toggle.is-on {
-  border-color: rgba(57, 255, 20, 0.42);
+  border-color: rgba(168, 216, 184, 0.42);
   color: #d5ffe6;
-  background: rgba(57, 255, 20, 0.12);
+  background: rgba(168, 216, 184, 0.12);
 }
 
 .performance-compare-legend {
@@ -3932,7 +3932,7 @@ input:focus {
 }
 
 .performance-compare-legend .line-readiness {
-  background: linear-gradient(90deg, #4fc3f7, #39ff14);
+  background: linear-gradient(90deg, #4fc3f7, #a8d8b8);
 }
 
 .performance-compare-legend .line-load {
@@ -3976,7 +3976,7 @@ input:focus {
 
 .performance-intelligence-card {
   border-radius: 16px;
-  border: 1px solid rgba(57, 255, 20, 0.25);
+  border: 1px solid rgba(168, 216, 184, 0.25);
   background: linear-gradient(160deg, rgba(7, 20, 18, 0.7), rgba(4, 11, 12, 0.62));
   padding: 14px;
 }
@@ -4048,7 +4048,7 @@ input:focus {
   --accent: #c76745;
   --accent-2: #2e7a81;
   --accent-3: #d5a63b;
-  --accent-neon: #d5a63b;
+  --accent-neon: #a8d8b8;
   --accent-sky: #2e7a81;
   --gradient-start: #c76745;
   --gradient-mid: #2e7a81;
@@ -4066,7 +4066,7 @@ input:focus {
   --accent: #e08963;
   --accent-2: #3aa2a6;
   --accent-3: #e9c46a;
-  --accent-neon: #e9c46a;
+  --accent-neon: #8fb9a0;
   --accent-sky: #3aa2a6;
   --gradient-start: #e08963;
   --gradient-mid: #3aa2a6;

@@ -328,11 +328,11 @@ function PerformanceDashboard({ latestScore, history, onRunCheckIn }: Performanc
           <defs>
             <linearGradient id="trendLine" x1="0%" x2="100%" y1="0%" y2="0%">
               <stop offset="0%" stopColor="#4fc3f7" />
-              <stop offset="100%" stopColor="#39ff14" />
+              <stop offset="100%" stopColor="#a8d8b8" />
             </linearGradient>
             <linearGradient id="trendArea" x1="0%" x2="0%" y1="0%" y2="100%">
               <stop offset="0%" stopColor="rgba(79,195,247,0.35)" />
-              <stop offset="100%" stopColor="rgba(57,255,20,0.02)" />
+              <stop offset="100%" stopColor="rgba(168,216,184,0.02)" />
             </linearGradient>
             <linearGradient id="compareLoad" x1="0%" x2="100%" y1="0%" y2="0%">
               <stop offset="0%" stopColor="#fbbf24" />
