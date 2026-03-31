@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { WeeklySportsScore } from './types';
 
 interface PerformanceDashboardProps {
@@ -108,12 +108,6 @@ function PerformanceDashboard({ latestScore, history, onRunCheckIn }: Performanc
       .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
       .slice(-4);
   }, [history, latestScore]);
-
-  useEffect(() => {
-    if (timeline.length <= 1) {
-      setCompareMode(false);
-    }
-  }, [timeline.length]);
 
   const showCompare = compareMode && timeline.length > 1;
 

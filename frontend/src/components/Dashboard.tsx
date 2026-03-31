@@ -48,6 +48,9 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
     <div
       className={`feature-card ${isActive ? 'feature-card-active' : ''} ${isComingSoon ? 'feature-card-coming-soon' : ''}`}
       onClick={isActive ? onClick : undefined}
+      onKeyDown={isActive ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') onClick();
+      } : undefined}
       role={isActive ? 'button' : undefined}
       tabIndex={isActive ? 0 : undefined}
     >
@@ -89,6 +92,8 @@ function Dashboard() {
   
   // Get features to show on dashboard (includes coming soon)
   const dashboardFeatures = getDashboardFeatures();
+  const activeCount = dashboardFeatures.filter((item) => item.status === 'active').length;
+  const upcomingCount = dashboardFeatures.filter((item) => item.status === 'coming-soon').length;
 
   return (
     <div className="dashboard-page">
@@ -118,6 +123,21 @@ function Dashboard() {
           <p className="hero-tagline">
             Simple tools for a healthier you
           </p>
+
+          <div className="hero-metrics-row">
+            <div className="hero-metric-chip">
+              <span className="chip-label">Active</span>
+              <strong>{activeCount}</strong>
+            </div>
+            <div className="hero-metric-chip">
+              <span className="chip-label">Soon</span>
+              <strong>{upcomingCount}</strong>
+            </div>
+            <div className="hero-metric-chip">
+              <span className="chip-label">Focus</span>
+              <strong>Weekly consistency</strong>
+            </div>
+          </div>
         </div>
 
         {/* Decorative gradient orbs */}
@@ -133,7 +153,7 @@ function Dashboard() {
           <h2 className="section-heading">Explore</h2>
           <span className="section-count">{dashboardFeatures.length} tools</span>
         </div>
-        
+
         <div className="features-grid">
           {dashboardFeatures.map((feature) => (
             <FeatureCard

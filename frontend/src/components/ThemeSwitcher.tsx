@@ -7,9 +7,9 @@ import { useTheme, type ThemeMode } from '../context';
 import '../App.css';
 
 const OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
-  { value: 'light', label: 'Light', icon: '☀️' },
-  { value: 'dark', label: 'Dark', icon: '🌙' },
-  { value: 'system', label: 'Auto', icon: '💻' },
+  { value: 'light', label: 'Light', icon: 'L' },
+  { value: 'dark', label: 'Dark', icon: 'D' },
+  { value: 'system', label: 'Auto', icon: 'A' },
 ];
 
 function ThemeSwitcher() {
@@ -34,7 +34,6 @@ function ThemeSwitcher() {
   }, [open]);
 
   const handleThemeChange = (newTheme: ThemeMode) => {
-    console.log('Changing theme to:', newTheme);
     setTheme(newTheme);
     setOpen(false);
   };
@@ -45,6 +44,8 @@ function ThemeSwitcher() {
         className="theme-toggle-btn"
         onClick={() => setOpen(!open)}
         type="button"
+        aria-label="Change theme"
+        aria-expanded={open}
       >
         <span className="theme-icon">{current.icon}</span>
         <span className="theme-label">{current.label}</span>
