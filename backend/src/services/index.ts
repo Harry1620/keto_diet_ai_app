@@ -13,3 +13,4 @@ export * from './recipeService';
 export * from './pdfService';
 export * from './plannerService';
 export * from './mentalWellnessService';
+export * from './sportsIntelligenceService';
