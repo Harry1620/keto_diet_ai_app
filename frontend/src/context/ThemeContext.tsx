@@ -31,6 +31,10 @@ const LIGHT = {
   gradientStart: '#10b981',
   gradientMid: '#6366f1',
   gradientEnd: '#ec4899',
+  navBgMobile: 'rgba(255, 255, 255, 0.96)',
+  navBgDesktop: 'rgba(255, 255, 255, 0.98)',
+  navBorderMobile: 'rgba(0, 0, 0, 0.06)',
+  navBorderDesktop: 'rgba(0, 0, 0, 0.06)',
 };
 
 // Dark theme colors
@@ -47,10 +51,15 @@ const DARK = {
   gradientStart: '#34d399',
   gradientMid: '#818cf8',
   gradientEnd: '#f472b6',
+  navBgMobile: 'rgba(10, 10, 15, 0.96)',
+  navBgDesktop: 'rgba(10, 10, 15, 0.98)',
+  navBorderMobile: 'rgba(255, 255, 255, 0.1)',
+  navBorderDesktop: 'rgba(255, 255, 255, 0.08)',
 };
 
 // Apply theme by setting CSS variables directly
-function applyTheme(isDark: boolean) {
+function applyTheme(isDark: boolean, selectedTheme?: ThemeMode) {
+  const resolvedTheme = isDark ? 'dark' : 'light';
   const colors = isDark ? DARK : LIGHT;
   const root = document.documentElement;
   
@@ -66,6 +75,10 @@ function applyTheme(isDark: boolean) {
   root.style.setProperty('--gradient-start', colors.gradientStart);
   root.style.setProperty('--gradient-mid', colors.gradientMid);
   root.style.setProperty('--gradient-end', colors.gradientEnd);
+  root.style.setProperty('--nav-bg-mobile', colors.navBgMobile);
+  root.style.setProperty('--nav-bg-desktop', colors.navBgDesktop);
+  root.style.setProperty('--nav-border-mobile', colors.navBorderMobile);
+  root.style.setProperty('--nav-border-desktop', colors.navBorderDesktop);
   
   // Also set hero-bg
   if (isDark) {
@@ -74,11 +87,11 @@ function applyTheme(isDark: boolean) {
     root.style.setProperty('--hero-bg', 'linear-gradient(135deg, #f0fdf4 0%, #eff6ff 50%, #fdf4ff 100%)');
   }
   
-  // Set data attribute for any CSS that depends on it
-  if (isDark) {
-    root.setAttribute('data-theme', 'dark');
-  } else {
-    root.removeAttribute('data-theme');
+  // Set data attributes for CSS and verification.
+  root.setAttribute('data-theme', resolvedTheme);
+  root.setAttribute('data-resolved-theme', resolvedTheme);
+  if (selectedTheme) {
+    root.setAttribute('data-theme-mode', selectedTheme);
   }
 }
 
@@ -113,7 +126,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Apply theme whenever it changes
   useEffect(() => {
-    applyTheme(resolveIsDark(theme));
+    applyTheme(resolveIsDark(theme), theme);
   }, [theme]);
 
   // Listen for system changes when in system mode
@@ -121,7 +134,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (theme !== 'system') return;
     
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => applyTheme(e.matches);
+    const handler = (e: MediaQueryListEvent) => applyTheme(e.matches, 'system');
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
   }, [theme]);
@@ -130,7 +143,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (theme !== 'time') return;
 
-    const update = () => applyTheme(timeIsDark());
+    const update = () => applyTheme(timeIsDark(), 'time');
     update();
 
     const interval = window.setInterval(update, 60_000);
