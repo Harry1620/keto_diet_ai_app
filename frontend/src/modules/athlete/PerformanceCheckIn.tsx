@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import PageSkeleton from '../../components/PageSkeleton';
 import {
   fetchLatestSportsScore,
   fetchAthleteProfile,
@@ -423,9 +424,10 @@ function PerformanceCheckIn({ onScoreSaved }: PerformanceCheckInProps) {
       )}
 
       {loadingProfile ? (
-        <div className="sports-lab-panel">
-          <p className="sports-lab-helper">Loading your athlete profile...</p>
-        </div>
+        <PageSkeleton
+          compact
+          label="Loading your athlete profile"
+        />
       ) : (
         <>
           <div className="sports-lab-panel">

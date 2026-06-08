@@ -22,6 +22,7 @@
  */
 
 import { useState, useMemo } from 'react';
+import PageSkeleton from '../../components/PageSkeleton';
 import {
   DAYS_OF_WEEK,
   getDefaultDayPreferences,
@@ -494,6 +495,15 @@ function PlannerPage() {
             </div>
           ) : 'Analyze my reports'}
         </button>
+
+        {loading && (
+          <div className="planner-loading-preview fade-in">
+            <PageSkeleton
+              compact
+              label={loadingMessage || 'Building your personalized meal plan'}
+            />
+          </div>
+        )}
 
         {/* Error message */}
         {successMessage && (
