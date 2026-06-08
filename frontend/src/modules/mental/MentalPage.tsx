@@ -633,12 +633,113 @@ function ActiveExercise({
   );
 }
 
+// ----- INTRODUCTION DIALOG -----
+const MENTAL_WELLNESS_INTRO_KEY = 'mental-wellness-intro-acknowledged';
+
+function hasAcknowledgedMentalWellnessIntro(): boolean {
+  try {
+    return window.localStorage.getItem(MENTAL_WELLNESS_INTRO_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function MentalWellnessIntro({ onContinue }: { onContinue: () => void }) {
+  const continueButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    continueButtonRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  const keepFocusInDialog = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      continueButtonRef.current?.focus();
+    }
+  };
+
+  return (
+    <div className="mental-intro-overlay">
+      <div
+        className="mental-intro-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mental-intro-title"
+        aria-describedby="mental-intro-description"
+        onKeyDown={keepFocusInDialog}
+      >
+        <div className="mental-intro-heading">
+          <span className="mental-intro-icon" aria-hidden="true">🧘</span>
+          <div>
+            <p className="mental-intro-eyebrow">Before you begin</p>
+            <h1 id="mental-intro-title">How Mental Wellness works</h1>
+          </div>
+        </div>
+
+        <p id="mental-intro-description" className="mental-intro-description">
+          Choose the kind of support that fits what you need right now. You can use either tool independently.
+        </p>
+
+        <div className="mental-intro-options">
+          <div className="mental-intro-option">
+            <span className="mental-intro-option-number">1</span>
+            <div>
+              <h2>Weekly Check-In</h2>
+              <p>Answer a short wellness questionnaire and receive a summary with personalized self-care suggestions.</p>
+            </div>
+          </div>
+
+          <div className="mental-intro-option">
+            <span className="mental-intro-option-number">2</span>
+            <div>
+              <h2>Quick Relief</h2>
+              <p>Select how you feel, then follow a guided breathing, grounding, movement, journaling, or mindfulness exercise.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mental-intro-notice">
+          <span aria-hidden="true">♥</span>
+          <p>
+            These tools support general wellbeing and do not diagnose or treat mental health conditions. If you are in immediate danger or crisis, contact local emergency services or a crisis hotline.
+          </p>
+        </div>
+
+        <button
+          ref={continueButtonRef}
+          type="button"
+          className="mental-intro-continue"
+          onClick={onContinue}
+        >
+          I understand — continue
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ----- MAIN PAGE COMPONENT -----
 function MentalPage() {
   const [view, setView] = useState<'menu' | 'checkin' | 'actions'>('menu');
+  const [showIntro, setShowIntro] = useState(() => !hasAcknowledgedMentalWellnessIntro());
   const [selectedSituation, setSelectedSituation] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<Action | null>(null);
   const [completedActions, setCompletedActions] = useState<string[]>([]);
+
+  const handleIntroContinue = () => {
+    try {
+      window.localStorage.setItem(MENTAL_WELLNESS_INTRO_KEY, 'true');
+    } catch {
+      // The user can still continue when browser storage is unavailable.
+    }
+    setShowIntro(false);
+  };
 
   const handleComplete = () => {
     if (activeAction) {
@@ -752,7 +853,17 @@ function MentalPage() {
   // Main Menu view
   return (
     <div className="mental-page">
+      {showIntro && <MentalWellnessIntro onContinue={handleIntroContinue} />}
+
       <div className="mental-header">
+        <button
+          type="button"
+          className="mental-how-it-works-btn"
+          onClick={() => setShowIntro(true)}
+          aria-label="Open an explanation of how Mental Wellness works"
+        >
+          <span aria-hidden="true">?</span> How it works
+        </button>
         <span className="page-icon-large">🧘</span>
         <h1 className="mental-title">Mental Wellness</h1>
         <p className="mental-subtitle">Take care of your mind</p>

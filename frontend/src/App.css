@@ -4445,3 +4445,207 @@ html[data-theme="dark"] .bottom-nav {
   }
 }
 
+
+/* Mental Wellness first-visit introduction */
+.mental-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 18, 28, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.mental-intro-dialog {
+  width: min(100%, 600px);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--ring-bg));
+  border-radius: 24px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
+}
+
+.mental-intro-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.mental-intro-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 18px;
+  background: var(--soft-bg);
+  font-size: 30px;
+}
+
+.mental-intro-eyebrow {
+  margin: 0 0 5px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mental-intro-dialog h1 {
+  margin: 0;
+  color: var(--text-main);
+  font-family: 'Fraunces', serif;
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.mental-intro-description {
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.mental-intro-options {
+  display: grid;
+  gap: 12px;
+}
+
+.mental-intro-option {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--ring-bg) 75%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card-bg) 86%, var(--soft-bg) 14%);
+}
+
+.mental-intro-option-number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mental-intro-option h2 {
+  margin: 2px 0 5px;
+  color: var(--text-main);
+  font-size: 16px;
+}
+
+.mental-intro-option p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.mental-intro-notice {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 20px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--soft-bg) 78%, var(--card-bg));
+  color: var(--text-muted);
+}
+
+.mental-intro-notice > span {
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.mental-intro-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.mental-intro-continue {
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.mental-intro-continue:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.mental-intro-continue:focus-visible,
+.mental-how-it-works-btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent-2) 70%, white);
+  outline-offset: 3px;
+}
+
+.mental-how-it-works-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 auto 16px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--ring-bg) 70%, var(--accent) 30%);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mental-how-it-works-btn > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--soft-bg);
+  color: var(--accent);
+}
+
+.mental-how-it-works-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-main);
+}
+
+@media (max-width: 520px) {
+  .mental-intro-overlay {
+    align-items: end;
+    padding: 10px;
+  }
+
+  .mental-intro-dialog {
+    max-height: 92vh;
+    border-radius: 22px 22px 16px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mental-intro-continue {
+    transition: none;
+  }
+}
