@@ -21,7 +21,7 @@
  * ==============================================================================
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   DAYS_OF_WEEK,
   getDefaultDayPreferences,
@@ -47,8 +47,6 @@ const DAY_DISPLAY_NAMES: Record<string, string> = {
   saturday: 'Saturday',
   sunday: 'Sunday',
 };
-
-const API_BASE = import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com';
 
 const LOADING_MESSAGES = [
   'Uploading & Parsing PDF...',
@@ -132,7 +130,6 @@ function PlannerPage() {
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
   const RING_RADIUS = 46;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
@@ -197,20 +194,6 @@ function PlannerPage() {
       labResults.glucose,
       labResults.cholesterol,
     ].some((value) => value !== null);
-
-  // Check backend health on mount
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/health`);
-        if (res.ok) setApiStatus('online');
-        else setApiStatus('offline');
-      } catch {
-        setApiStatus('offline');
-      }
-    };
-    checkHealth();
-  }, []);
 
   // ============================================
   // HANDLERS
@@ -463,20 +446,6 @@ function PlannerPage() {
 
       {/* Main Form Card */}
       <div className="planner-card">
-        {apiStatus === 'offline' && (
-          <div className="warning-banner" style={{ 
-            background: '#fff3cd', 
-            color: '#856404', 
-            padding: '12px', 
-            borderRadius: '8px', 
-            marginBottom: '20px',
-            fontSize: '14px',
-            border: '1px solid #ffeeba'
-          }}>
-            ⚠️ Backend seems offline. If this is a new session, it might take 30-60 seconds to "wake up" the free server.
-          </div>
-        )}
-
         {/* Goal Selection */}
         <div className="form-group">
           <label>Your goal</label>
