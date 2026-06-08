@@ -10,6 +10,7 @@ const OPTIONS: { value: ThemeMode; label: string; icon: string }[] = [
   { value: 'light', label: 'Light', icon: 'L' },
   { value: 'dark', label: 'Dark', icon: 'D' },
   { value: 'system', label: 'Auto', icon: 'A' },
+  { value: 'time', label: 'Time', icon: 'T' },
 ];
 
 function ThemeSwitcher() {
