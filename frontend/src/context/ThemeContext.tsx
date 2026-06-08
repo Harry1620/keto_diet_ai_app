@@ -5,7 +5,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark' | 'system' | 'time';
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -13,6 +13,8 @@ interface ThemeContextType {
 }
 
 const THEME_KEY = 'wellness-theme';
+const TIME_DARK_START_HOUR = 19;
+const TIME_LIGHT_START_HOUR = 6;
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
 // Light theme colors
@@ -85,12 +87,24 @@ function systemIsDark() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+function timeIsDark(date = new Date()) {
+  const hour = date.getHours();
+  return hour >= TIME_DARK_START_HOUR || hour < TIME_LIGHT_START_HOUR;
+}
+
+function resolveIsDark(theme: ThemeMode) {
+  if (theme === 'dark') return true;
+  if (theme === 'light') return false;
+  if (theme === 'time') return timeIsDark();
+  return systemIsDark();
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // Load from localStorage
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      if (saved === 'light' || saved === 'dark' || saved === 'system' || saved === 'time') return saved;
     } catch {
       // Ignore storage access errors (private mode / blocked storage).
     }
@@ -99,14 +113,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Apply theme whenever it changes
   useEffect(() => {
-    if (theme === 'dark') {
-      applyTheme(true);
-    } else if (theme === 'light') {
-      applyTheme(false);
-    } else {
-      // system
-      applyTheme(systemIsDark());
-    }
+    applyTheme(resolveIsDark(theme));
   }, [theme]);
 
   // Listen for system changes when in system mode
@@ -117,6 +124,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const handler = (e: MediaQueryListEvent) => applyTheme(e.matches);
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
+  }, [theme]);
+
+  // Refresh theme when using time mode (cross hour boundary)
+  useEffect(() => {
+    if (theme !== 'time') return;
+
+    const update = () => applyTheme(timeIsDark());
+    update();
+
+    const interval = window.setInterval(update, 60_000);
+    return () => window.clearInterval(interval);
   }, [theme]);
 
   // Save and set theme
