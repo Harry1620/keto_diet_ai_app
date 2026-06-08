@@ -4354,6 +4354,19 @@ textarea,
 
 /* Navigation intentionally unchanged from base nav system */
 
+/* Explicit nav theme lock to prevent desktop top-bar mismatch */
+html[data-theme="dark"] .bottom-nav {
+  background: rgba(10, 10, 15, 0.92) !important;
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+@media (min-width: 768px) {
+  html[data-theme="dark"] .bottom-nav {
+    background: rgba(10, 10, 15, 0.94) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
 /* Planner + mental modules */
 .planner-card,
 .exercise-content,
