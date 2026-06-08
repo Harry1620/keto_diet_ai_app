@@ -9,6 +9,7 @@ import {
 } from "./api";
 import PerformanceCheckIn from "./PerformanceCheckIn";
 import PerformanceDashboard from "./PerformanceDashboard";
+import PageSkeleton from "../../components/PageSkeleton";
 import type { SportsGoal, SportsStats, WeeklySportsScore } from "./types";
 
 const fallbackStats: SportsStats = {
@@ -211,16 +212,10 @@ function AthletePage() {
 
   if (loading) {
     return (
-      <div className="planner-page" style={{ paddingTop: 12 }}>
-        <div className="planner-card fade-in" style={{ marginBottom: 18 }}>
-          <h3 className="section-title" style={{ margin: 0 }}>
-            Loading sports data...
-          </h3>
-          <p className="form-hint" style={{ marginTop: 6 }}>
-            Fetching your latest goals and readiness snapshot.
-          </p>
-        </div>
-      </div>
+      <PageSkeleton
+        page="athlete"
+        label="Loading your latest goals and readiness snapshot"
+      />
     );
   }
 
