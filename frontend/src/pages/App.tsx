@@ -16,7 +16,7 @@
 
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context';
+import { useAccount, useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
 import BottomNav from '../components/BottomNav';
 import PageSkeleton, { type SkeletonPage } from '../components/PageSkeleton';
@@ -29,6 +29,9 @@ const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
 const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
 const AuthCallback = lazy(() => import('../modules/auth/AuthCallback'));
+const OnboardingPage = lazy(
+  () => import('../modules/onboarding/OnboardingPage'),
+);
 
 function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -46,6 +49,29 @@ function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
         state={{ from: `${location.pathname}${location.search}` }}
       />
     );
+  }
+
+  return <>{children}</>;
+}
+
+function TenantRoute({ children }: { children: React.ReactNode }) {
+  const { account, loading, error } = useAccount();
+
+  if (loading) {
+    return <PageSkeleton page="home" />;
+  }
+
+  if (error) {
+    return (
+      <div className="route-error">
+        <h1>Unable to load your workspace</h1>
+        <p>{error}</p>
+      </div>
+    );
+  }
+
+  if (!account?.memberships.length) {
+    return <Navigate to="/onboarding" replace />;
   }
 
   return <>{children}</>;
@@ -85,10 +111,20 @@ function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route
+              path="/onboarding"
+              element={
+                <AuthenticatedRoute>
+                  <OnboardingPage />
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
               path="/"
               element={
                 <AuthenticatedRoute>
-                  <Dashboard />
+                  <TenantRoute>
+                    <Dashboard />
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -96,9 +132,11 @@ function App() {
               path={FEATURES.mealPlanner.path}
               element={
                 <AuthenticatedRoute>
-                  <ProtectedRoute featureId="mealPlanner">
-                    <PlannerPage />
-                  </ProtectedRoute>
+                  <TenantRoute>
+                    <ProtectedRoute featureId="mealPlanner">
+                      <PlannerPage />
+                    </ProtectedRoute>
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -106,9 +144,11 @@ function App() {
               path={FEATURES.recipeBook.path}
               element={
                 <AuthenticatedRoute>
-                  <ProtectedRoute featureId="recipeBook">
-                    <RecipesPage />
-                  </ProtectedRoute>
+                  <TenantRoute>
+                    <ProtectedRoute featureId="recipeBook">
+                      <RecipesPage />
+                    </ProtectedRoute>
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -116,9 +156,11 @@ function App() {
               path={FEATURES.athleteModule.path}
               element={
                 <AuthenticatedRoute>
-                  <ProtectedRoute featureId="athleteModule">
-                    <AthletePage />
-                  </ProtectedRoute>
+                  <TenantRoute>
+                    <ProtectedRoute featureId="athleteModule">
+                      <AthletePage />
+                    </ProtectedRoute>
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -126,9 +168,11 @@ function App() {
               path={FEATURES.mentalHealth.path}
               element={
                 <AuthenticatedRoute>
-                  <ProtectedRoute featureId="mentalHealth">
-                    <MentalPage />
-                  </ProtectedRoute>
+                  <TenantRoute>
+                    <ProtectedRoute featureId="mentalHealth">
+                      <MentalPage />
+                    </ProtectedRoute>
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -137,7 +181,7 @@ function App() {
         </Suspense>
       </main>
 
-      {!isAuthRoute && <BottomNav />}
+      {!isAuthRoute && location.pathname !== '/onboarding' && <BottomNav />}
     </div>
   );
 }
