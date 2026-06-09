@@ -8,8 +8,30 @@
 }
 
 .onboarding-shell {
+  position: relative;
   width: min(1120px, 100%);
   margin: 0 auto;
+}
+
+.onboarding-sign-out {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 42px;
+  border: 1px solid #aebbb3;
+  border-radius: 999px;
+  padding: 0 18px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #18342b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.onboarding-sign-out:hover {
+  border-color: #2f735b;
+  color: #2f735b;
 }
 
 .onboarding-header {
@@ -187,6 +209,12 @@
 }
 
 @media (max-width: 760px) {
+  .onboarding-sign-out {
+    position: static;
+    margin: 0 0 30px auto;
+    display: block;
+  }
+
   .onboarding-section {
     grid-template-columns: 1fr;
   }
