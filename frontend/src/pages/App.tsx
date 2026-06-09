@@ -16,6 +16,7 @@
 
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
 import BottomNav from '../components/BottomNav';
 import PageSkeleton, { type SkeletonPage } from '../components/PageSkeleton';
@@ -26,6 +27,29 @@ const PlannerPage = lazy(() => import('../modules/planner/PlannerPage'));
 const RecipesPage = lazy(() => import('../modules/recipes/RecipesPage'));
 const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
+const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
+const AuthCallback = lazy(() => import('../modules/auth/AuthCallback'));
+
+function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <PageSkeleton page="home" />;
+  }
+
+  if (!user) {
+    return (
+      <Navigate
+        to="/auth"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  return <>{children}</>;
+}
 
 function ProtectedRoute({
   featureId,
@@ -51,43 +75,61 @@ function getSkeletonPage(pathname: string): SkeletonPage {
 function App() {
   const location = useLocation();
   const skeletonPage = getSkeletonPage(location.pathname);
+  const isAuthRoute = location.pathname.startsWith('/auth');
 
   return (
     <div className="app-container">
       <main className="main-content">
         <Suspense fallback={<PageSkeleton page={skeletonPage} />}>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route
+              path="/"
+              element={
+                <AuthenticatedRoute>
+                  <Dashboard />
+                </AuthenticatedRoute>
+              }
+            />
             <Route
               path={FEATURES.mealPlanner.path}
               element={
-                <ProtectedRoute featureId="mealPlanner">
-                  <PlannerPage />
-                </ProtectedRoute>
+                <AuthenticatedRoute>
+                  <ProtectedRoute featureId="mealPlanner">
+                    <PlannerPage />
+                  </ProtectedRoute>
+                </AuthenticatedRoute>
               }
             />
             <Route
               path={FEATURES.recipeBook.path}
               element={
-                <ProtectedRoute featureId="recipeBook">
-                  <RecipesPage />
-                </ProtectedRoute>
+                <AuthenticatedRoute>
+                  <ProtectedRoute featureId="recipeBook">
+                    <RecipesPage />
+                  </ProtectedRoute>
+                </AuthenticatedRoute>
               }
             />
             <Route
               path={FEATURES.athleteModule.path}
               element={
-                <ProtectedRoute featureId="athleteModule">
-                  <AthletePage />
-                </ProtectedRoute>
+                <AuthenticatedRoute>
+                  <ProtectedRoute featureId="athleteModule">
+                    <AthletePage />
+                  </ProtectedRoute>
+                </AuthenticatedRoute>
               }
             />
             <Route
               path={FEATURES.mentalHealth.path}
               element={
-                <ProtectedRoute featureId="mentalHealth">
-                  <MentalPage />
-                </ProtectedRoute>
+                <AuthenticatedRoute>
+                  <ProtectedRoute featureId="mentalHealth">
+                    <MentalPage />
+                  </ProtectedRoute>
+                </AuthenticatedRoute>
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -95,7 +137,7 @@ function App() {
         </Suspense>
       </main>
 
-      <BottomNav />
+      {!isAuthRoute && <BottomNav />}
     </div>
   );
 }
