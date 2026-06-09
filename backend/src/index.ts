@@ -21,7 +21,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { plannerRoutes, mentalRoutes, sportsRoutes } from './routes';
+import { plannerRoutes, mentalRoutes, sportsRoutes, accountRoutes } from './routes';
 
 // Load environment variables
 dotenv.config();
@@ -71,6 +71,9 @@ app.use('/api/mental', mentalRoutes);
 
 // Sports routes
 app.use('/api/sports', sportsRoutes);
+
+// Authenticated account and tenant context
+app.use('/api', accountRoutes);
 
 // Legacy routes (for backwards compatibility with Python backend)
 // The frontend calls /analyze directly, not /api/planner/analyze
