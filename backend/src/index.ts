@@ -22,6 +22,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { plannerRoutes, mentalRoutes, sportsRoutes, accountRoutes } from './routes';
+import { isAllowedOrigin } from './config/cors';
 
 // Load environment variables
 dotenv.config();
@@ -39,7 +40,14 @@ const PORT = process.env.PORT || 8000;
 
 // CORS - Allow frontend to connect
 app.use(cors({
-  origin: process.env.FRONTEND_URL || '*',
+  origin(origin, callback) {
+    if (isAllowedOrigin(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error(`Origin not allowed by CORS: ${origin}`));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
