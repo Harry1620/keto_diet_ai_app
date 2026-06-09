@@ -18,6 +18,19 @@ const configuredOrigins = parseOrigins(
   process.env.FRONTEND_URLS || process.env.FRONTEND_URL,
 );
 
+function matchesConfiguredOrigin(origin: string): boolean {
+  return Array.from(configuredOrigins).some((pattern) => {
+    if (!pattern.includes('*')) return pattern === origin;
+
+    const escapedPattern = pattern
+      .split('*')
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*');
+
+    return new RegExp(`^${escapedPattern}$`).test(origin);
+  });
+}
+
 export function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true;
 
@@ -25,6 +38,6 @@ export function isAllowedOrigin(origin: string | undefined): boolean {
 
   return (
     LOCAL_ORIGINS.has(normalizedOrigin) ||
-    configuredOrigins.has(normalizedOrigin)
+    matchesConfiguredOrigin(normalizedOrigin)
   );
 }
