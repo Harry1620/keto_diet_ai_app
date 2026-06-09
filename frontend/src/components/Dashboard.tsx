@@ -22,7 +22,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import { getDashboardFeatures, type FeatureConfig } from '../config/features';
-import { useAuth } from '../context';
+import { useAccount } from '../context';
 import ThemeSwitcher from './ThemeSwitcher';
 import '../App.css';
 
@@ -89,7 +89,8 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { activeOrganization, activeWorkspace, allOfficesSelected } =
+    useAccount();
   const greeting = getGreeting();
   
   // Get features to show on dashboard (includes coming soon)
@@ -111,13 +112,6 @@ function Dashboard() {
           </div>
           <div className="hero-account-actions">
             <ThemeSwitcher />
-            <button
-              className="sign-out-button"
-              type="button"
-              onClick={() => void signOut()}
-            >
-              Sign out
-            </button>
           </div>
         </div>
 
@@ -145,10 +139,20 @@ function Dashboard() {
               <strong>{upcomingCount}</strong>
             </div>
             <div className="hero-metric-chip">
-              <span className="chip-label">Focus</span>
-              <strong>Weekly consistency</strong>
+              <span className="chip-label">Office</span>
+              <strong>
+                {allOfficesSelected
+                  ? 'All offices'
+                  : activeWorkspace?.name || 'No office'}
+              </strong>
             </div>
           </div>
+          {activeOrganization && (
+            <p className="hero-tagline">
+              {activeOrganization.organization.name} ·{' '}
+              {activeOrganization.role}
+            </p>
+          )}
         </div>
 
         {/* Decorative gradient orbs */}

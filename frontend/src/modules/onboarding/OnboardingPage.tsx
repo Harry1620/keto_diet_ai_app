@@ -28,8 +28,26 @@ const PLANS: Array<{
   },
 ];
 
-export default function OnboardingPage() {
-  const { account, loading, refreshAccount } = useAccount();
+interface OnboardingPageProps {
+  allowAdditionalOrganization?: boolean;
+}
+
+interface OrganizationCreateResponse {
+  organization_id: string;
+  workspace_id: string;
+  created: boolean;
+}
+
+export default function OnboardingPage({
+  allowAdditionalOrganization = false,
+}: OnboardingPageProps) {
+  const {
+    account,
+    loading,
+    refreshAccount,
+    selectOrganization,
+    selectWorkspace,
+  } = useAccount();
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const [buyerName, setBuyerName] = useState(
@@ -42,7 +60,11 @@ export default function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!loading && account?.memberships.length) {
+  if (
+    !allowAdditionalOrganization &&
+    !loading &&
+    account?.organizations.length
+  ) {
     return <Navigate to="/" replace />;
   }
 
@@ -52,16 +74,21 @@ export default function OnboardingPage() {
     setError('');
 
     try {
-      await apiRequest('/api/organizations', {
-        method: 'POST',
-        body: JSON.stringify({
-          buyerName,
-          organizationName,
-          practitionerType,
-          plan,
-        }),
-      });
+      const created = await apiRequest<OrganizationCreateResponse>(
+        '/api/organizations',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            buyerName,
+            organizationName,
+            practitionerType,
+            plan,
+          }),
+        },
+      );
       await refreshAccount();
+      selectOrganization(created.organization_id);
+      selectWorkspace(created.workspace_id);
       navigate('/', { replace: true });
     } catch (caughtError) {
       setError(
@@ -77,19 +104,25 @@ export default function OnboardingPage() {
   return (
     <main className="onboarding-page">
       <div className="onboarding-shell">
-        <button
-          className="onboarding-sign-out"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Sign out
-        </button>
+        {!allowAdditionalOrganization && (
+          <button
+            className="onboarding-sign-out"
+            type="button"
+            onClick={() => void signOut()}
+          >
+            Sign out
+          </button>
+        )}
         <header className="onboarding-header">
           <span className="onboarding-kicker">STEP 1 OF 2</span>
-          <h1>Set up your practice.</h1>
+          <h1>
+            {allowAdditionalOrganization
+              ? 'Create another organization.'
+              : 'Set up your practice.'}
+          </h1>
           <p>
-            We will create your organization and its private default workspace.
-            Billing authorization comes next.
+            We will create your organization and its private default office.
+            Payments are disabled during testing.
           </p>
         </header>
 
@@ -175,7 +208,11 @@ export default function OnboardingPage() {
           <footer className="onboarding-footer">
             <p>You can change plans before billing is activated.</p>
             <button type="submit" disabled={submitting}>
-              {submitting ? 'Creating workspace...' : 'Create my workspace'}
+              {submitting
+                ? 'Creating organization...'
+                : allowAdditionalOrganization
+                  ? 'Create organization'
+                  : 'Create my organization'}
             </button>
           </footer>
         </form>
