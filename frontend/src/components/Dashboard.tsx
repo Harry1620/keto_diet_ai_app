@@ -22,6 +22,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import { getDashboardFeatures, type FeatureConfig } from '../config/features';
+import { useAuth } from '../context';
 import ThemeSwitcher from './ThemeSwitcher';
 import '../App.css';
 
@@ -88,6 +89,7 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { signOut } = useAuth();
   const greeting = getGreeting();
   
   // Get features to show on dashboard (includes coming soon)
@@ -107,7 +109,16 @@ function Dashboard() {
             <span className="brand-dot"></span>
             <span className="brand-text">nourish</span>
           </div>
-          <ThemeSwitcher />
+          <div className="hero-account-actions">
+            <ThemeSwitcher />
+            <button
+              className="sign-out-button"
+              type="button"
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
+          </div>
         </div>
 
         {/* Main hero content */}

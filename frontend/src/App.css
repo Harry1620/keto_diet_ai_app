@@ -1157,6 +1157,30 @@ input:focus {
   z-index: 10;
 }
 
+.hero-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sign-out-button {
+  min-height: 38px;
+  border: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-radius: 999px;
+  padding: 0 14px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sign-out-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Brand mark */
 .brand-mark {
   display: flex;

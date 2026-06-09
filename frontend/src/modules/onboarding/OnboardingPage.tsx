@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAccount } from '../../context';
+import { useAccount, useAuth } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import './onboarding.css';
 
@@ -30,6 +30,7 @@ const PLANS: Array<{
 
 export default function OnboardingPage() {
   const { account, loading, refreshAccount } = useAccount();
+  const { signOut } = useAuth();
   const navigate = useNavigate();
   const [buyerName, setBuyerName] = useState(
     account?.profile.full_name || '',
@@ -76,6 +77,13 @@ export default function OnboardingPage() {
   return (
     <main className="onboarding-page">
       <div className="onboarding-shell">
+        <button
+          className="onboarding-sign-out"
+          type="button"
+          onClick={() => void signOut()}
+        >
+          Sign out
+        </button>
         <header className="onboarding-header">
           <span className="onboarding-kicker">STEP 1 OF 2</span>
           <h1>Set up your practice.</h1>
