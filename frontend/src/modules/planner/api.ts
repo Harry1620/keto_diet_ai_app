@@ -26,7 +26,7 @@ import type { AnalyzeResponse, DayPreferences, WeeklyMealPlan } from './types';
  * Base URL for API calls
  * Uses environment variable if available, otherwise defaults to hosted Production URL
  */
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE = (import.meta.env.VITE_API_URL || '').trim();
 const PDF_CACHE_TTL_MS = 15 * 60 * 1000;
 const PDF_CACHE_MAX_ENTRIES = 6;
 
