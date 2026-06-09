@@ -20,6 +20,7 @@ import { useAccount, useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
 import BottomNav from '../components/BottomNav';
 import PageSkeleton, { type SkeletonPage } from '../components/PageSkeleton';
+import TenantHeader from '../components/TenantHeader';
 import '../App.css';
 
 const Dashboard = lazy(() => import('../components/Dashboard'));
@@ -31,6 +32,9 @@ const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
 const AuthCallback = lazy(() => import('../modules/auth/AuthCallback'));
 const OnboardingPage = lazy(
   () => import('../modules/onboarding/OnboardingPage'),
+);
+const OrganizationSettingsPage = lazy(
+  () => import('../modules/organization/OrganizationSettingsPage'),
 );
 
 function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
@@ -70,7 +74,7 @@ function TenantRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!account?.memberships.length) {
+  if (!account?.organizations.length) {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -100,11 +104,24 @@ function getSkeletonPage(pathname: string): SkeletonPage {
 
 function App() {
   const location = useLocation();
+  const { user } = useAuth();
+  const { account } = useAccount();
   const skeletonPage = getSkeletonPage(location.pathname);
   const isAuthRoute = location.pathname.startsWith('/auth');
+  const isInitialOnboarding = location.pathname === '/onboarding';
+  const showTenantHeader =
+    Boolean(user && account?.organizations.length) &&
+    !isAuthRoute &&
+    !isInitialOnboarding;
+  const hideBottomNav =
+    isAuthRoute ||
+    isInitialOnboarding ||
+    location.pathname.startsWith('/organization') ||
+    location.pathname.startsWith('/organizations/');
 
   return (
     <div className="app-container">
+      {showTenantHeader && <TenantHeader />}
       <main className="main-content">
         <Suspense fallback={<PageSkeleton page={skeletonPage} />}>
           <Routes>
@@ -115,6 +132,26 @@ function App() {
               element={
                 <AuthenticatedRoute>
                   <OnboardingPage />
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/organizations/new"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <OnboardingPage allowAdditionalOrganization />
+                  </TenantRoute>
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/organization/settings"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <OrganizationSettingsPage />
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -181,7 +218,7 @@ function App() {
         </Suspense>
       </main>
 
-      {!isAuthRoute && location.pathname !== '/onboarding' && <BottomNav />}
+      {!hideBottomNav && <BottomNav />}
     </div>
   );
 }

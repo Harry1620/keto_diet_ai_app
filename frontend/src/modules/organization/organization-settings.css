@@ -1,0 +1,209 @@
+.organization-settings-page {
+  width: min(1040px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: clamp(42px, 7vw, 82px) 0 110px;
+  color: var(--text-main);
+}
+
+.organization-settings-hero {
+  max-width: 720px;
+  margin-bottom: 48px;
+}
+
+.organization-settings-hero > span,
+.settings-section-label {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.organization-settings-hero h1 {
+  margin: 10px 0 14px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(44px, 7vw, 72px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.organization-settings-hero p {
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.office-create-panel {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.35fr) minmax(0, 0.65fr);
+  gap: 24px 48px;
+  padding: 30px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 22px;
+  background: var(--card-bg);
+  box-shadow: 0 16px 45px color-mix(in srgb, var(--text-main) 8%, transparent);
+}
+
+.office-create-panel h2,
+.settings-section-heading h2 {
+  margin: 7px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.office-create-panel form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.office-create-panel input,
+.office-card input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--ring-bg);
+  border-radius: 12px;
+  padding: 0 14px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: inherit;
+  outline: none;
+}
+
+.office-create-panel input:focus,
+.office-card input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.office-create-panel button,
+.office-actions button {
+  min-height: 42px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 10px;
+  padding: 0 14px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.office-create-panel button {
+  min-height: 48px;
+  border: 0;
+  background: #173f34;
+  color: #fffdf4;
+}
+
+.office-settings-section {
+  margin-top: 52px;
+}
+
+.settings-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.settings-section-heading > span {
+  min-width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.office-card-list {
+  display: grid;
+  gap: 12px;
+}
+
+.office-card {
+  padding: 20px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 17px;
+  background: var(--card-bg);
+}
+
+.office-card.is-archived {
+  opacity: 0.78;
+}
+
+.office-card-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.office-card-heading > div {
+  width: min(100%, 520px);
+  display: grid;
+  gap: 7px;
+}
+
+.office-state,
+.office-slug {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.office-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.office-actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.office-actions button.danger {
+  color: #a23c36;
+}
+
+.office-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.office-error {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fce8e5;
+  color: #8c312a;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .office-create-panel {
+    grid-template-columns: 1fr;
+    padding: 22px;
+  }
+
+  .office-create-panel form {
+    grid-template-columns: 1fr;
+  }
+
+  .office-card-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

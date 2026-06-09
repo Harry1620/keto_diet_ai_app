@@ -1,24 +1,28 @@
 import { createContext } from 'react';
 
-export type AppRole = 'admin' | 'practitioner' | 'client';
+export type OrganizationRole = 'owner' | 'admin' | 'practitioner' | 'client';
 export type PlanTier = 'starter' | 'professional' | 'enterprise';
 
-export interface AccountMembership {
+export interface TenantWorkspace {
   id: string;
-  role: AppRole;
   organization_id: string;
-  workspace_id: string;
-  organizations: {
+  name: string;
+  slug: string;
+  is_default: boolean;
+  archived_at: string | null;
+}
+
+export interface TenantOrganization {
+  membershipId: string;
+  role: OrganizationRole;
+  defaultWorkspaceId: string | null;
+  organization: {
     id: string;
     name: string;
     slug: string;
     plan: PlanTier;
-  } | null;
-  workspaces: {
-    id: string;
-    name: string;
-    is_default: boolean;
-  } | null;
+  };
+  workspaces: TenantWorkspace[];
 }
 
 export interface Account {
@@ -32,14 +36,20 @@ export interface Account {
     phone: string | null;
     practitioner_type: string | null;
   };
-  memberships: AccountMembership[];
+  organizations: TenantOrganization[];
 }
 
 export interface AccountContextValue {
   account: Account | null;
+  activeOrganization: TenantOrganization | null;
+  activeWorkspace: TenantWorkspace | null;
+  allOfficesSelected: boolean;
   loading: boolean;
   error: string;
-  refreshAccount: () => Promise<void>;
+  refreshAccount: () => Promise<Account | null>;
+  selectOrganization: (organizationId: string) => void;
+  selectWorkspace: (workspaceId: string) => void;
+  selectAllOffices: () => void;
 }
 
 export const AccountContext = createContext<AccountContextValue | null>(null);

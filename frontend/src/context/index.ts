@@ -8,7 +8,8 @@ export { AccountProvider } from './AccountProvider';
 export { useAccount } from './useAccount';
 export type {
   Account,
-  AccountMembership,
-  AppRole,
+  OrganizationRole,
   PlanTier,
+  TenantOrganization,
+  TenantWorkspace,
 } from './account-context';
