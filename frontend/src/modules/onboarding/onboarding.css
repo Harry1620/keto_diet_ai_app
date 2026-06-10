@@ -1,5 +1,6 @@
 .onboarding-page {
   min-height: 100vh;
+  min-height: 100dvh;
   padding: clamp(28px, 5vw, 72px) 20px 80px;
   background:
     radial-gradient(circle at 85% 10%, rgba(232, 208, 144, 0.34), transparent 25%),
@@ -13,7 +14,8 @@
   margin: 0 auto;
 }
 
-.onboarding-sign-out {
+.onboarding-sign-out,
+.onboarding-back {
   position: absolute;
   top: 0;
   right: 0;
@@ -29,9 +31,15 @@
   cursor: pointer;
 }
 
-.onboarding-sign-out:hover {
+.onboarding-sign-out:hover,
+.onboarding-back:hover {
   border-color: #2f735b;
   color: #2f735b;
+}
+
+.onboarding-back {
+  right: auto;
+  left: 0;
 }
 
 .onboarding-header {
@@ -120,6 +128,15 @@
   box-shadow: 0 0 0 4px rgba(63, 132, 107, 0.12);
 }
 
+.onboarding-fields input:focus-visible,
+.onboarding-fields select:focus-visible,
+.onboarding-footer button:focus-visible,
+.onboarding-sign-out:focus-visible,
+.onboarding-back:focus-visible {
+  outline: 3px solid rgba(63, 132, 107, 0.28);
+  outline-offset: 3px;
+}
+
 .plan-options {
   display: grid;
   gap: 12px;
@@ -201,6 +218,16 @@
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 14px 30px rgba(24, 63, 52, 0.18);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.onboarding-footer button:hover:not(:disabled) {
+  background: #24604e;
+  box-shadow: 0 17px 36px rgba(24, 63, 52, 0.22);
+  transform: translateY(-1px);
 }
 
 .onboarding-footer button:disabled {
@@ -209,10 +236,14 @@
 }
 
 @media (max-width: 760px) {
-  .onboarding-sign-out {
+  .onboarding-sign-out,
+  .onboarding-back {
     position: static;
-    margin: 0 0 30px auto;
-    display: block;
+    margin-bottom: 28px;
+  }
+
+  .onboarding-sign-out {
+    margin-left: auto;
   }
 
   .onboarding-section {
@@ -230,5 +261,46 @@
   .onboarding-footer {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .onboarding-footer button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .onboarding-page {
+    padding: 22px 16px 48px;
+  }
+
+  .onboarding-header {
+    margin-bottom: 34px;
+  }
+
+  .onboarding-header h1 {
+    font-size: clamp(42px, 14vw, 58px);
+  }
+
+  .onboarding-section {
+    gap: 24px;
+    padding: 32px 0;
+  }
+
+  .onboarding-section h2 {
+    font-size: 26px;
+  }
+
+  .plan-option {
+    grid-template-columns: 20px minmax(0, 1fr);
+    padding: 17px 15px;
+  }
+
+  .plan-option strong {
+    grid-column: 2;
+    font-size: 21px;
+  }
+
+  .plan-clients {
+    grid-column: 2;
   }
 }

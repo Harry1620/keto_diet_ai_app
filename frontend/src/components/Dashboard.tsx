@@ -22,7 +22,6 @@
 
 import { useNavigate } from 'react-router-dom';
 import { getDashboardFeatures, type FeatureConfig } from '../config/features';
-import { useAccount } from '../context';
 import ThemeSwitcher from './ThemeSwitcher';
 import '../App.css';
 
@@ -89,8 +88,6 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { activeOrganization, activeWorkspace, allOfficesSelected } =
-    useAccount();
   const greeting = getGreeting();
   
   // Get features to show on dashboard (includes coming soon)
@@ -110,9 +107,7 @@ function Dashboard() {
             <span className="brand-dot"></span>
             <span className="brand-text">nourish</span>
           </div>
-          <div className="hero-account-actions">
-            <ThemeSwitcher />
-          </div>
+          <ThemeSwitcher />
         </div>
 
         {/* Main hero content */}
@@ -139,20 +134,10 @@ function Dashboard() {
               <strong>{upcomingCount}</strong>
             </div>
             <div className="hero-metric-chip">
-              <span className="chip-label">Office</span>
-              <strong>
-                {allOfficesSelected
-                  ? 'All offices'
-                  : activeWorkspace?.name || 'No office'}
-              </strong>
+              <span className="chip-label">Focus</span>
+              <strong>Weekly consistency</strong>
             </div>
           </div>
-          {activeOrganization && (
-            <p className="hero-tagline">
-              {activeOrganization.organization.name} ·{' '}
-              {activeOrganization.role}
-            </p>
-          )}
         </div>
 
         {/* Decorative gradient orbs */}

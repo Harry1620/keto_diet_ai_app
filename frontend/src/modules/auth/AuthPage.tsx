@@ -31,7 +31,16 @@ export default function AuthPage() {
   const destination =
     (location.state as LocationState | null)?.from || '/';
 
-  if (!loading && user) {
+  if (loading) {
+    return (
+      <div className="auth-callback">
+        <div className="auth-callback-pulse" />
+        <p>Restoring your session...</p>
+      </div>
+    );
+  }
+
+  if (user) {
     return <Navigate to={destination} replace />;
   }
 
@@ -219,23 +228,31 @@ export default function AuthPage() {
           </form>
 
           <div className="auth-actions">
-            {mode === 'login' && (
+            {mode === 'login' ? (
               <button type="button" onClick={() => setMode('reset')}>
                 Forgot password?
               </button>
+            ) : mode === 'reset' ? (
+              <button type="button" onClick={() => setMode('login')}>
+                Back to sign in
+              </button>
+            ) : (
+              <span aria-hidden="true" />
             )}
-            <button
-              type="button"
-              onClick={() =>
-                setMode((current) =>
-                  current === 'signup' ? 'login' : 'signup',
-                )
-              }
-            >
-              {mode === 'signup'
-                ? 'Already have an account? Sign in'
-                : 'New practice? Start free'}
-            </button>
+            {mode !== 'reset' && (
+              <button
+                type="button"
+                onClick={() =>
+                  setMode((current) =>
+                    current === 'signup' ? 'login' : 'signup',
+                  )
+                }
+              >
+                {mode === 'signup'
+                  ? 'Already have an account? Sign in'
+                  : 'New practice? Start free'}
+              </button>
+            )}
           </div>
         </div>
       </main>

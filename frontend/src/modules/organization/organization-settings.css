@@ -5,6 +5,12 @@
   color: var(--text-main);
 }
 
+.organization-settings-page *,
+.organization-settings-page *::before,
+.organization-settings-page *::after {
+  box-sizing: border-box;
+}
+
 .organization-settings-hero {
   max-width: 720px;
   margin-bottom: 48px;
@@ -100,6 +106,10 @@
   color: #fffdf4;
 }
 
+.office-create-panel button:hover:not(:disabled) {
+  background: #24604e;
+}
+
 .office-settings-section {
   margin-top: 52px;
 }
@@ -182,6 +192,14 @@
   opacity: 0.45;
 }
 
+.office-create-panel button:focus-visible,
+.office-create-panel input:focus-visible,
+.office-card input:focus-visible,
+.office-actions button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  outline-offset: 3px;
+}
+
 .office-error {
   grid-column: 1 / -1;
   margin: 12px 0 0;
@@ -193,6 +211,19 @@
 }
 
 @media (max-width: 720px) {
+  .organization-settings-page {
+    width: min(100% - 28px, 1040px);
+    padding-top: 34px;
+  }
+
+  .organization-settings-hero {
+    margin-bottom: 34px;
+  }
+
+  .organization-settings-hero h1 {
+    font-size: clamp(40px, 13vw, 58px);
+  }
+
   .office-create-panel {
     grid-template-columns: 1fr;
     padding: 22px;
@@ -205,5 +236,25 @@
   .office-card-heading {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .office-slug {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 440px) {
+  .office-create-panel,
+  .office-card {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .office-actions {
+    display: grid;
+  }
+
+  .office-actions button {
+    width: 100%;
   }
 }
