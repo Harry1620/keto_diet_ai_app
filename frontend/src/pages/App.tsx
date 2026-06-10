@@ -59,7 +59,7 @@ function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function TenantRoute({ children }: { children: React.ReactNode }) {
-  const { account, loading, error } = useAccount();
+  const { account, loading, error, refreshAccount } = useAccount();
 
   if (loading) {
     return <PageSkeleton page="home" />;
@@ -67,10 +67,19 @@ function TenantRoute({ children }: { children: React.ReactNode }) {
 
   if (error) {
     return (
-      <div className="route-error">
-        <h1>Unable to load your workspace</h1>
-        <p>{error}</p>
-      </div>
+      <main className="tenant-state-page">
+        <section className="tenant-state-card">
+          <span className="tenant-state-kicker">Workspace unavailable</span>
+          <h1>We could not load your organization.</h1>
+          <p>{error}</p>
+          <div className="tenant-state-actions">
+            <button type="button" onClick={() => void refreshAccount()}>
+              Try again
+            </button>
+            <a href="/">Return home</a>
+          </div>
+        </section>
+      </main>
     );
   }
 
@@ -139,9 +148,7 @@ function App() {
               path="/organizations/new"
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <OnboardingPage allowAdditionalOrganization />
-                  </TenantRoute>
+                  <OnboardingPage allowAdditionalOrganization />
                 </AuthenticatedRoute>
               }
             />
@@ -159,9 +166,7 @@ function App() {
               path="/"
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <Dashboard />
-                  </TenantRoute>
+                  <Dashboard />
                 </AuthenticatedRoute>
               }
             />
@@ -169,11 +174,9 @@ function App() {
               path={FEATURES.mealPlanner.path}
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ProtectedRoute featureId="mealPlanner">
-                      <PlannerPage />
-                    </ProtectedRoute>
-                  </TenantRoute>
+                  <ProtectedRoute featureId="mealPlanner">
+                    <PlannerPage />
+                  </ProtectedRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -181,11 +184,9 @@ function App() {
               path={FEATURES.recipeBook.path}
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ProtectedRoute featureId="recipeBook">
-                      <RecipesPage />
-                    </ProtectedRoute>
-                  </TenantRoute>
+                  <ProtectedRoute featureId="recipeBook">
+                    <RecipesPage />
+                  </ProtectedRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -193,11 +194,9 @@ function App() {
               path={FEATURES.athleteModule.path}
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ProtectedRoute featureId="athleteModule">
-                      <AthletePage />
-                    </ProtectedRoute>
-                  </TenantRoute>
+                  <ProtectedRoute featureId="athleteModule">
+                    <AthletePage />
+                  </ProtectedRoute>
                 </AuthenticatedRoute>
               }
             />
@@ -205,11 +204,9 @@ function App() {
               path={FEATURES.mentalHealth.path}
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ProtectedRoute featureId="mentalHealth">
-                      <MentalPage />
-                    </ProtectedRoute>
-                  </TenantRoute>
+                  <ProtectedRoute featureId="mentalHealth">
+                    <MentalPage />
+                  </ProtectedRoute>
                 </AuthenticatedRoute>
               }
             />

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAccount, useAuth } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
@@ -60,6 +60,12 @@ export default function OnboardingPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!buyerName && account?.profile.full_name) {
+      setBuyerName(account.profile.full_name);
+    }
+  }, [account?.profile.full_name, buyerName]);
+
   if (
     !allowAdditionalOrganization &&
     !loading &&
@@ -104,6 +110,15 @@ export default function OnboardingPage({
   return (
     <main className="onboarding-page">
       <div className="onboarding-shell">
+        {allowAdditionalOrganization && (
+          <button
+            className="onboarding-back"
+            type="button"
+            onClick={() => navigate('/')}
+          >
+            Back home
+          </button>
+        )}
         {!allowAdditionalOrganization && (
           <button
             className="onboarding-sign-out"
@@ -126,7 +141,10 @@ export default function OnboardingPage({
           </p>
         </header>
 
-        <form className="onboarding-form" onSubmit={(event) => void handleSubmit(event)}>
+        <form
+          className="onboarding-form"
+          onSubmit={(event) => void handleSubmit(event)}
+        >
           <section className="onboarding-section">
             <div>
               <span className="section-number">01</span>

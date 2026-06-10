@@ -1,5 +1,6 @@
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(420px, 0.92fr);
   background: #f5f4ed;
@@ -109,6 +110,7 @@
 
 .auth-panel {
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 40px clamp(24px, 6vw, 84px);
   display: grid;
   place-items: center;
@@ -145,6 +147,11 @@
   font: inherit;
   font-weight: 750;
   cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .auth-google {
@@ -155,6 +162,12 @@
   border: 1px solid #c9cec7;
   background: #fffef8;
   color: #233d34;
+}
+
+.auth-google:hover:not(:disabled) {
+  border-color: #6f9584;
+  background: #ffffff;
+  transform: translateY(-1px);
 }
 
 .google-g {
@@ -263,6 +276,20 @@
   cursor: pointer;
 }
 
+.auth-actions button:hover {
+  color: #183f34;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-google:focus-visible,
+.auth-submit:focus-visible,
+.auth-actions button:focus-visible,
+.auth-field input:focus-visible {
+  outline: 3px solid rgba(63, 132, 107, 0.3);
+  outline-offset: 3px;
+}
+
 .auth-callback {
   min-height: 100vh;
   display: grid;
@@ -292,12 +319,12 @@
   }
 
   .auth-story {
-    min-height: 300px;
+    min-height: 260px;
     padding: 26px 22px 32px;
   }
 
   .auth-story-copy {
-    margin: 64px 0 44px;
+    margin: 48px 0 20px;
   }
 
   .auth-story h1 {
@@ -315,6 +342,45 @@
 }
 
 @media (max-width: 420px) {
+  .auth-story {
+    min-height: 220px;
+    padding: 20px 18px 24px;
+  }
+
+  .auth-brand {
+    font-size: 11px;
+  }
+
+  .auth-brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  .auth-story-copy {
+    margin: 34px 0 0;
+  }
+
+  .auth-story h1 {
+    font-size: clamp(36px, 12vw, 48px);
+  }
+
+  .auth-story-copy > p:last-child {
+    display: none;
+  }
+
+  .auth-panel {
+    padding: 34px 18px 48px;
+  }
+
+  .auth-card h2 {
+    font-size: 38px;
+  }
+
+  .auth-card-intro {
+    margin-bottom: 22px;
+  }
+
   .auth-actions {
     align-items: flex-start;
     flex-direction: column;
