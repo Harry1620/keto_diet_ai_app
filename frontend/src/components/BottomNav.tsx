@@ -11,6 +11,7 @@
 
 import { NavLink } from 'react-router-dom';
 import { getEnabledFeatures } from '../config/features';
+import TenantHeader from './TenantHeader';
 import '../App.css';
 
 // SVG Icons (Lucide-style)
@@ -50,31 +51,38 @@ function BottomNav() {
 
   return (
     <nav className="bottom-nav" role="navigation">
-      {/* Home */}
-      <NavLink
-        to="/"
-        className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`}
-        end
-      >
-        <span className="nav-icon">{Icons.home}</span>
-        <span className="nav-label">Home</span>
-      </NavLink>
+      <div className="bottom-nav-inner">
+        <TenantHeader />
+        <div className="primary-nav-links">
+          <NavLink
+            to="/"
+            className={({ isActive }) =>
+              `nav-item ${isActive ? 'nav-active' : ''}`
+            }
+            end
+          >
+            <span className="nav-icon">{Icons.home}</span>
+            <span className="nav-label">Home</span>
+          </NavLink>
 
-      {/* Feature tabs */}
-      {enabledFeatures.map((feature) => (
-        <NavLink
-          key={feature.id}
-          to={feature.path}
-          className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`}
-        >
-          <span className="nav-icon">
-            {featureIcons[feature.id] || Icons.home}
-          </span>
-          <span className="nav-label">
-            {feature.name.split(' ')[0]}
-          </span>
-        </NavLink>
-      ))}
+          {enabledFeatures.map((feature) => (
+            <NavLink
+              key={feature.id}
+              to={feature.path}
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'nav-active' : ''}`
+              }
+            >
+              <span className="nav-icon">
+                {featureIcons[feature.id] || Icons.home}
+              </span>
+              <span className="nav-label">
+                {feature.name.split(' ')[0]}
+              </span>
+            </NavLink>
+          ))}
+        </div>
+      </div>
     </nav>
   );
 }
