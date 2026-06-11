@@ -144,6 +144,15 @@ export default function TenantHeader() {
               <button
                 type="button"
                 onClick={() => {
+                  navigate('/clients');
+                  closeMenu();
+                }}
+              >
+                Client directory
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   navigate('/organizations/new');
                   closeMenu();
                 }}

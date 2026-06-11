@@ -27,6 +27,10 @@ function getDefaultWorkspace(organization: TenantOrganization | null) {
   );
 }
 
+const ORGANIZATION_STORAGE_KEY = 'nourish.activeOrganization';
+const WORKSPACE_STORAGE_KEY = 'nourish.activeWorkspace';
+const ALL_OFFICES_VALUE = '__all__';
+
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [account, setAccount] = useState<Account | null>(null);
@@ -38,8 +42,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const applyAccount = useCallback((nextAccount: Account) => {
     setAccount(nextAccount);
     setActiveOrganizationId((currentOrganizationId) => {
+      const storedOrganizationId =
+        sessionStorage.getItem(ORGANIZATION_STORAGE_KEY) || '';
       const currentOrganization = nextAccount.organizations.find(
-        (item) => item.organization.id === currentOrganizationId,
+        (item) =>
+          item.organization.id ===
+          (currentOrganizationId || storedOrganizationId),
       );
       const nextOrganization =
         currentOrganization ?? nextAccount.organizations[0] ?? null;
@@ -47,8 +55,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setActiveWorkspaceId((currentWorkspaceId) => {
         if (!nextOrganization) return '';
 
+        const storedWorkspaceId =
+          sessionStorage.getItem(WORKSPACE_STORAGE_KEY) || '';
+        const preferredWorkspaceId = currentWorkspaceId || storedWorkspaceId;
+
         if (
-          currentWorkspaceId === null &&
+          (currentWorkspaceId === null ||
+            storedWorkspaceId === ALL_OFFICES_VALUE) &&
           (nextOrganization.role === 'owner' ||
             nextOrganization.role === 'admin')
         ) {
@@ -57,7 +70,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
         const currentWorkspace = nextOrganization.workspaces.find(
           (workspace) =>
-            workspace.id === currentWorkspaceId && !workspace.archived_at,
+            workspace.id === preferredWorkspaceId && !workspace.archived_at,
         );
 
         return (
@@ -66,6 +79,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           ''
         );
       });
+      if (nextOrganization) {
+        sessionStorage.setItem(
+          ORGANIZATION_STORAGE_KEY,
+          nextOrganization.organization.id,
+        );
+      }
       return nextOrganization?.organization.id ?? '';
     });
   }, []);
@@ -75,6 +94,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setAccount(null);
       setActiveOrganizationId('');
       setActiveWorkspaceId('');
+      sessionStorage.removeItem(ORGANIZATION_STORAGE_KEY);
+      sessionStorage.removeItem(WORKSPACE_STORAGE_KEY);
       setLoading(false);
       return null;
     }
@@ -126,16 +147,21 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         ) ?? null;
 
       setActiveOrganizationId(organizationId);
-      setActiveWorkspaceId(getDefaultWorkspace(organization)?.id ?? '');
+      const workspaceId = getDefaultWorkspace(organization)?.id ?? '';
+      sessionStorage.setItem(ORGANIZATION_STORAGE_KEY, organizationId);
+      sessionStorage.setItem(WORKSPACE_STORAGE_KEY, workspaceId);
+      setActiveWorkspaceId(workspaceId);
     },
     [account],
   );
 
   const selectWorkspace = useCallback((workspaceId: string) => {
+    sessionStorage.setItem(WORKSPACE_STORAGE_KEY, workspaceId);
     setActiveWorkspaceId(workspaceId);
   }, []);
 
   const selectAllOffices = useCallback(() => {
+    sessionStorage.setItem(WORKSPACE_STORAGE_KEY, ALL_OFFICES_VALUE);
     setActiveWorkspaceId(null);
   }, []);
 

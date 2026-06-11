@@ -2,6 +2,26 @@ import { supabase } from './supabase';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').trim();
 
+async function readResponse<T>(response: Response): Promise<T> {
+  const body = (await response.json().catch(() => null)) as
+    | { error?: string }
+    | T
+    | null;
+
+  if (!response.ok) {
+    const errorMessage =
+      body &&
+      typeof body === 'object' &&
+      'error' in body &&
+      typeof body.error === 'string'
+        ? body.error
+        : null;
+    throw new Error(errorMessage || 'Request failed');
+  }
+
+  return body as T;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -23,24 +43,19 @@ export async function apiRequest<T>(
     },
   });
 
-  const body = (await response.json().catch(() => null)) as
-    | { error?: string }
-    | T
-    | null;
+  return readResponse<T>(response);
+}
 
-  if (!response.ok) {
-    const errorMessage =
-      body &&
-      typeof body === 'object' &&
-      'error' in body &&
-      typeof body.error === 'string'
-        ? body.error
-        : null;
-
-    throw new Error(
-      errorMessage || 'Request failed',
-    );
-  }
-
-  return body as T;
+export async function publicApiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+  return readResponse<T>(response);
 }

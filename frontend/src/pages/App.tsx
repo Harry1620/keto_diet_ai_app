@@ -36,6 +36,15 @@ const OnboardingPage = lazy(
 const OrganizationSettingsPage = lazy(
   () => import('../modules/organization/OrganizationSettingsPage'),
 );
+const ClientListPage = lazy(
+  () => import('../modules/clients/ClientListPage'),
+);
+const ClientProfilePage = lazy(
+  () => import('../modules/clients/ClientProfilePage'),
+);
+const InvitationPage = lazy(
+  () => import('../modules/clients/InvitationPage'),
+);
 
 function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -117,14 +126,18 @@ function App() {
   const { account } = useAccount();
   const skeletonPage = getSkeletonPage(location.pathname);
   const isAuthRoute = location.pathname.startsWith('/auth');
+  const isInvitationRoute = location.pathname.startsWith('/invite/');
   const isInitialOnboarding = location.pathname === '/onboarding';
   const showTenantHeader =
     Boolean(user && account?.organizations.length) &&
     !isAuthRoute &&
+    !isInvitationRoute &&
     !isInitialOnboarding;
   const hideBottomNav =
     isAuthRoute ||
+    isInvitationRoute ||
     isInitialOnboarding ||
+    location.pathname.startsWith('/clients') ||
     location.pathname.startsWith('/organization') ||
     location.pathname.startsWith('/organizations/');
 
@@ -136,6 +149,7 @@ function App() {
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/invite/:token" element={<InvitationPage />} />
             <Route
               path="/onboarding"
               element={
@@ -158,6 +172,26 @@ function App() {
                 <AuthenticatedRoute>
                   <TenantRoute>
                     <OrganizationSettingsPage />
+                  </TenantRoute>
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/clients"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <ClientListPage />
+                  </TenantRoute>
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/clients/:clientId"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <ClientProfilePage />
                   </TenantRoute>
                 </AuthenticatedRoute>
               }
