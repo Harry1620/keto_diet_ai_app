@@ -11,6 +11,7 @@
 
 import { NavLink } from 'react-router-dom';
 import { getEnabledFeatures } from '../config/features';
+import { useAuth } from '../context';
 import TenantHeader from './TenantHeader';
 import '../App.css';
 
@@ -48,6 +49,9 @@ const featureIcons: Record<string, React.ReactNode> = {
 
 function BottomNav() {
   const enabledFeatures = getEnabledFeatures();
+  const { user, loading } = useAuth();
+
+  if (loading || !user) return null;
 
   return (
     <nav className="bottom-nav" role="navigation">
