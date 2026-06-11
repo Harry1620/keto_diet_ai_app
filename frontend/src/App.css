@@ -887,7 +887,7 @@ input:focus {
     transform: none;
     border-radius: 0;
     padding: 0;
-    height: 40px;
+    height: 56px;
     background: var(--nav-bg-desktop);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -924,10 +924,8 @@ input:focus {
     background: rgba(0, 0, 0, 0.04);
   }
 
-  .tenant-header {
-    margin-right: 14px;
-    padding-right: 14px;
-    border-right: 1px solid var(--nav-border-desktop);
+  .tenant-nav-item {
+    margin-right: 10px;
   }
 
   [data-theme="dark"] .nav-item:hover {

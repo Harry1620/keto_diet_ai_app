@@ -12,7 +12,7 @@
 import { NavLink } from 'react-router-dom';
 import { getEnabledFeatures } from '../config/features';
 import { useAuth } from '../context';
-import TenantHeader from './TenantHeader';
+import TenantNavItem from './TenantNavItem';
 import '../App.css';
 
 // SVG Icons (Lucide-style)
@@ -56,7 +56,7 @@ function BottomNav() {
   return (
     <nav className="bottom-nav" role="navigation">
       <div className="bottom-nav-inner">
-        <TenantHeader />
+        <TenantNavItem />
         <div className="primary-nav-links">
           <NavLink
             to="/"
