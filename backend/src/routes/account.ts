@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import { Router } from 'express';
 import { supabaseAdmin } from '../config/supabase';
 import { requireAuth } from '../middleware/auth';
@@ -49,6 +49,111 @@ async function requireOrganizationAdmin(
 ): Promise<boolean> {
   const role = await getOrganizationRole(organizationId, userId);
   return role === 'owner' || role === 'admin';
+}
+
+function hashInvitationToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+async function getAccessibleWorkspaceIds(
+  organizationId: string,
+  userId: string,
+  role: OrganizationRole,
+): Promise<string[]> {
+  if (role === 'owner' || role === 'admin') {
+    const { data, error } = await supabaseAdmin
+      .from('workspaces')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .is('archived_at', null);
+    if (error) throw error;
+    return (data ?? []).map((workspace) => workspace.id);
+  }
+
+  if (role === 'practitioner') {
+    const { data, error } = await supabaseAdmin
+      .from('workspace_memberships')
+      .select('workspace_id')
+      .eq('organization_id', organizationId)
+      .eq('user_id', userId);
+    if (error) throw error;
+    return (data ?? []).map((membership) => membership.workspace_id);
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('clients')
+    .select('workspace_id')
+    .eq('organization_id', organizationId)
+    .eq('user_id', userId);
+  if (error) throw error;
+  return (data ?? []).map((client) => client.workspace_id);
+}
+
+async function canAccessWorkspace(
+  organizationId: string,
+  workspaceId: string,
+  userId: string,
+): Promise<{ allowed: boolean; role: OrganizationRole | null }> {
+  const role = await getOrganizationRole(organizationId, userId);
+  if (!role) return { allowed: false, role: null };
+
+  const workspaceIds = await getAccessibleWorkspaceIds(
+    organizationId,
+    userId,
+    role,
+  );
+  return { allowed: workspaceIds.includes(workspaceId), role };
+}
+
+async function isActiveOrganizationWorkspace(
+  organizationId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  if (!workspaceId) return false;
+
+  const { data, error } = await supabaseAdmin
+    .from('workspaces')
+    .select('id')
+    .eq('id', workspaceId)
+    .eq('organization_id', organizationId)
+    .is('archived_at', null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
+async function isPractitionerAssignedToWorkspace(
+  organizationId: string,
+  workspaceId: string,
+  practitionerId: string,
+): Promise<boolean> {
+  if (!practitionerId) return false;
+
+  const [role, assignmentResult] = await Promise.all([
+    getOrganizationRole(organizationId, practitionerId),
+    supabaseAdmin
+      .from('workspace_memberships')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', practitionerId)
+      .maybeSingle(),
+  ]);
+
+  if (assignmentResult.error) throw assignmentResult.error;
+  return role === 'practitioner' && Boolean(assignmentResult.data);
+}
+
+function invitationStatus(invitation: {
+  accepted_at: string | null;
+  revoked_at: string | null;
+  expires_at: string;
+}): 'pending' | 'accepted' | 'revoked' | 'expired' {
+  if (invitation.accepted_at) return 'accepted';
+  if (invitation.revoked_at) return 'revoked';
+  if (new Date(invitation.expires_at).getTime() <= Date.now()) return 'expired';
+  return 'pending';
 }
 
 router.get('/me', requireAuth, async (req, res) => {
@@ -447,7 +552,7 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('id, organization_id')
+    .select('id, organization_id, assigned_practitioner_id')
     .eq('id', clientId)
     .single();
 
@@ -461,9 +566,31 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
     return;
   }
 
+  if (
+    !(await isActiveOrganizationWorkspace(client.organization_id, workspaceId))
+  ) {
+    res.status(400).json({ error: 'Invalid destination office' });
+    return;
+  }
+
+  let assignedPractitionerId = client.assigned_practitioner_id;
+  if (
+    assignedPractitionerId &&
+    !(await isPractitionerAssignedToWorkspace(
+      client.organization_id,
+      workspaceId,
+      assignedPractitionerId,
+    ))
+  ) {
+    assignedPractitionerId = null;
+  }
+
   const { data, error } = await supabaseAdmin
     .from('clients')
-    .update({ workspace_id: workspaceId })
+    .update({
+      workspace_id: workspaceId,
+      assigned_practitioner_id: assignedPractitionerId,
+    })
     .eq('id', clientId)
     .eq('organization_id', client.organization_id)
     .select()
@@ -475,6 +602,534 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
   }
 
   res.json(data);
+});
+
+router.get('/clients', requireAuth, async (req, res) => {
+  const organizationId = getText(req.query.organizationId);
+  const workspaceId = getText(req.query.workspaceId);
+  const search = getText(req.query.search).replace(/[,%]/g, ' ');
+
+  const role = await getOrganizationRole(organizationId, req.user!.id);
+  if (!role) {
+    res.status(403).json({ error: 'Organization access required' });
+    return;
+  }
+
+  const accessibleWorkspaceIds = await getAccessibleWorkspaceIds(
+    organizationId,
+    req.user!.id,
+    role,
+  );
+
+  if (workspaceId && !accessibleWorkspaceIds.includes(workspaceId)) {
+    res.status(403).json({ error: 'Office access required' });
+    return;
+  }
+
+  if (!accessibleWorkspaceIds.length) {
+    res.json([]);
+    return;
+  }
+
+  let query = supabaseAdmin
+    .from('clients')
+    .select(`
+      id,
+      organization_id,
+      workspace_id,
+      user_id,
+      assigned_practitioner_id,
+      email,
+      full_name,
+      phone,
+      health_goal,
+      diet_preference,
+      height_cm,
+      weight_kg,
+      medical_notes,
+      status,
+      created_at,
+      workspaces (id, name),
+      assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
+        id,
+        full_name
+      )
+    `)
+    .eq('organization_id', organizationId)
+    .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
+    .order('full_name');
+
+  if (role === 'client') query = query.eq('user_id', req.user!.id);
+  if (search) {
+    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    console.error('Client list failed:', error);
+    res.status(500).json({ error: 'Unable to load clients' });
+    return;
+  }
+
+  res.json(data ?? []);
+});
+
+router.get('/clients/:clientId', requireAuth, async (req, res) => {
+  const { data: client, error } = await supabaseAdmin
+    .from('clients')
+    .select(`
+      id,
+      organization_id,
+      workspace_id,
+      user_id,
+      assigned_practitioner_id,
+      email,
+      full_name,
+      phone,
+      health_goal,
+      diet_preference,
+      height_cm,
+      weight_kg,
+      medical_notes,
+      status,
+      created_at,
+      workspaces (id, name),
+      assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
+        id,
+        full_name
+      )
+    `)
+    .eq('id', req.params.clientId)
+    .single();
+
+  if (error || !client) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+
+  const access = await canAccessWorkspace(
+    client.organization_id,
+    client.workspace_id,
+    req.user!.id,
+  );
+  const isSelf = client.user_id === req.user!.id;
+  if (!access.allowed || (access.role === 'client' && !isSelf)) {
+    res.status(403).json({ error: 'Client access required' });
+    return;
+  }
+
+  res.json(client);
+});
+
+router.patch('/clients/:clientId', requireAuth, async (req, res) => {
+  const { data: client, error: clientError } = await supabaseAdmin
+    .from('clients')
+    .select(
+      'id, organization_id, workspace_id, user_id, assigned_practitioner_id',
+    )
+    .eq('id', req.params.clientId)
+    .single();
+
+  if (clientError || !client) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+
+  const access = await canAccessWorkspace(
+    client.organization_id,
+    client.workspace_id,
+    req.user!.id,
+  );
+  const isSelf = client.user_id === req.user!.id;
+  if (!access.allowed || (access.role === 'client' && !isSelf)) {
+    res.status(403).json({ error: 'Client access required' });
+    return;
+  }
+
+  const commonFields = [
+    'full_name',
+    'phone',
+    'health_goal',
+    'diet_preference',
+    'height_cm',
+    'weight_kg',
+  ] as const;
+  const updates: Record<string, unknown> = {};
+  let destinationWorkspaceId = client.workspace_id;
+
+  if ('workspace_id' in req.body) {
+    if (access.role !== 'owner' && access.role !== 'admin') {
+      res.status(403).json({ error: 'Organization admin access required' });
+      return;
+    }
+
+    destinationWorkspaceId = getText(req.body.workspace_id);
+    if (
+      !(await isActiveOrganizationWorkspace(
+        client.organization_id,
+        destinationWorkspaceId,
+      ))
+    ) {
+      res.status(400).json({ error: 'Invalid destination office' });
+      return;
+    }
+    updates.workspace_id = destinationWorkspaceId;
+  }
+
+  for (const field of commonFields) {
+    if (field in req.body) {
+      const value = req.body[field];
+      updates[field] =
+        value === '' || value === null
+          ? null
+          : typeof value === 'string'
+            ? value.trim()
+            : value;
+    }
+  }
+
+  if (access.role !== 'client') {
+    if ('medical_notes' in req.body) {
+      updates.medical_notes = getText(req.body.medical_notes) || null;
+    }
+    if (['invited', 'active', 'inactive'].includes(req.body.status)) {
+      updates.status = req.body.status;
+    }
+    if ('assigned_practitioner_id' in req.body) {
+      const practitionerId = getText(req.body.assigned_practitioner_id);
+      if (
+        practitionerId &&
+        !(await isPractitionerAssignedToWorkspace(
+          client.organization_id,
+          destinationWorkspaceId,
+          practitionerId,
+        ))
+      ) {
+        res.status(400).json({
+          error: 'Practitioner is not assigned to this office',
+        });
+        return;
+      }
+      updates.assigned_practitioner_id = practitionerId || null;
+    } else if (
+      destinationWorkspaceId !== client.workspace_id &&
+      client.assigned_practitioner_id &&
+      !(await isPractitionerAssignedToWorkspace(
+        client.organization_id,
+        destinationWorkspaceId,
+        client.assigned_practitioner_id,
+      ))
+    ) {
+      updates.assigned_practitioner_id = null;
+    }
+  }
+
+  if (!Object.keys(updates).length) {
+    res.status(400).json({ error: 'No valid client fields provided' });
+    return;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('clients')
+    .update(updates)
+    .eq('id', client.id)
+    .select()
+    .single();
+
+  if (error) {
+    res.status(400).json({ error: 'Unable to update client' });
+    return;
+  }
+
+  res.json(data);
+});
+
+router.get(
+  '/organizations/:organizationId/practitioners',
+  requireAuth,
+  async (req, res) => {
+    const workspaceId = getText(req.query.workspaceId);
+    const role = await getOrganizationRole(
+      req.params.organizationId,
+      req.user!.id,
+    );
+    if (!role || role === 'client') {
+      res.status(403).json({ error: 'Organization staff access required' });
+      return;
+    }
+
+    if (
+      !(await isActiveOrganizationWorkspace(
+        req.params.organizationId,
+        workspaceId,
+      ))
+    ) {
+      res.status(400).json({ error: 'Invalid office' });
+      return;
+    }
+
+    const access = await canAccessWorkspace(
+      req.params.organizationId,
+      workspaceId,
+      req.user!.id,
+    );
+    if (!access.allowed) {
+      res.status(403).json({ error: 'Office access required' });
+      return;
+    }
+
+    const { data: assignments, error: assignmentError } = await supabaseAdmin
+      .from('workspace_memberships')
+      .select('user_id')
+      .eq('organization_id', req.params.organizationId)
+      .eq('workspace_id', workspaceId);
+
+    if (assignmentError) {
+      res.status(500).json({ error: 'Unable to load practitioners' });
+      return;
+    }
+
+    const practitionerIds = (assignments ?? []).map(
+      (assignment) => assignment.user_id,
+    );
+    if (!practitionerIds.length) {
+      res.json([]);
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('organization_memberships')
+      .select('user_id, profiles (id, full_name)')
+      .eq('organization_id', req.params.organizationId)
+      .eq('role', 'practitioner')
+      .in('user_id', practitionerIds)
+      .order('created_at');
+
+    if (error) {
+      res.status(500).json({ error: 'Unable to load practitioners' });
+      return;
+    }
+    res.json(data ?? []);
+  },
+);
+
+router.get('/invitations', requireAuth, async (req, res) => {
+  const organizationId = getText(req.query.organizationId);
+  const workspaceId = getText(req.query.workspaceId);
+  const role = await getOrganizationRole(organizationId, req.user!.id);
+
+  if (!role || role === 'client') {
+    res.status(403).json({ error: 'Organization staff access required' });
+    return;
+  }
+
+  const accessibleWorkspaceIds = await getAccessibleWorkspaceIds(
+    organizationId,
+    req.user!.id,
+    role,
+  );
+  if (workspaceId && !accessibleWorkspaceIds.includes(workspaceId)) {
+    res.status(403).json({ error: 'Office access required' });
+    return;
+  }
+  if (!accessibleWorkspaceIds.length) {
+    res.json([]);
+    return;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('invitations')
+    .select(`
+      id,
+      organization_id,
+      workspace_id,
+      email,
+      full_name,
+      expires_at,
+      accepted_at,
+      revoked_at,
+      created_at,
+      workspaces (id, name)
+    `)
+    .eq('organization_id', organizationId)
+    .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    res.status(500).json({ error: 'Unable to load invitations' });
+    return;
+  }
+
+  res.json(
+    (data ?? []).map((invitation) => ({
+      ...invitation,
+      status: invitationStatus(invitation),
+    })),
+  );
+});
+
+router.post('/invitations', requireAuth, async (req, res) => {
+  const organizationId = getText(req.body.organizationId);
+  const workspaceId = getText(req.body.workspaceId);
+  const email = getText(req.body.email).toLowerCase();
+  const fullName = getText(req.body.fullName);
+
+  if (!email || !email.includes('@')) {
+    res.status(400).json({ error: 'A valid client email is required' });
+    return;
+  }
+  if (fullName.length > 100) {
+    res.status(400).json({ error: 'Client name is too long' });
+    return;
+  }
+
+  const access = await canAccessWorkspace(
+    organizationId,
+    workspaceId,
+    req.user!.id,
+  );
+  if (
+    !access.allowed ||
+    !access.role ||
+    !['owner', 'admin', 'practitioner'].includes(access.role)
+  ) {
+    res.status(403).json({ error: 'Office staff access required' });
+    return;
+  }
+
+  const { data: duplicate } = await supabaseAdmin
+    .from('invitations')
+    .select('id, expires_at, accepted_at, revoked_at')
+    .eq('organization_id', organizationId)
+    .eq('workspace_id', workspaceId)
+    .ilike('email', email)
+    .is('accepted_at', null)
+    .is('revoked_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .maybeSingle();
+
+  if (duplicate) {
+    res.status(409).json({ error: 'An active invitation already exists' });
+    return;
+  }
+
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const { data, error } = await supabaseAdmin
+    .from('invitations')
+    .insert({
+      organization_id: organizationId,
+      workspace_id: workspaceId,
+      email,
+      full_name: fullName,
+      token_hash: hashInvitationToken(token),
+      invited_by: req.user!.id,
+      expires_at: expiresAt.toISOString(),
+    })
+    .select('id, email, full_name, expires_at, created_at')
+    .single();
+
+  if (error) {
+    console.error('Invitation creation failed:', error);
+    res.status(500).json({ error: 'Unable to create invitation' });
+    return;
+  }
+
+  res.status(201).json({
+    ...data,
+    status: 'pending',
+    token,
+    acceptancePath: `/invite/${token}`,
+  });
+});
+
+router.get('/invitations/:token', async (req, res) => {
+  const { data, error } = await supabaseAdmin
+    .from('invitations')
+    .select(`
+      id,
+      email,
+      full_name,
+      expires_at,
+      accepted_at,
+      revoked_at,
+      organizations (id, name),
+      workspaces (id, name)
+    `)
+    .eq('token_hash', hashInvitationToken(req.params.token))
+    .maybeSingle();
+
+  if (error || !data) {
+    res.status(404).json({ error: 'Invitation not found' });
+    return;
+  }
+
+  res.json({ ...data, status: invitationStatus(data) });
+});
+
+router.post('/invitations/:token/accept', requireAuth, async (req, res) => {
+  if (!req.user!.email) {
+    res.status(400).json({ error: 'Your account does not have an email' });
+    return;
+  }
+
+  const { data, error } = await supabaseAdmin.rpc(
+    'accept_client_invitation',
+    {
+      target_token_hash: hashInvitationToken(req.params.token),
+      target_user_id: req.user!.id,
+      target_email: req.user!.email,
+    },
+  );
+
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+
+  res.json(data);
+});
+
+router.delete('/invitations/:invitationId', requireAuth, async (req, res) => {
+  const { data: invitation, error } = await supabaseAdmin
+    .from('invitations')
+    .select('id, organization_id, workspace_id, accepted_at, revoked_at')
+    .eq('id', req.params.invitationId)
+    .single();
+
+  if (error || !invitation) {
+    res.status(404).json({ error: 'Invitation not found' });
+    return;
+  }
+
+  const access = await canAccessWorkspace(
+    invitation.organization_id,
+    invitation.workspace_id,
+    req.user!.id,
+  );
+  if (
+    !access.allowed ||
+    !access.role ||
+    !['owner', 'admin', 'practitioner'].includes(access.role)
+  ) {
+    res.status(403).json({ error: 'Office staff access required' });
+    return;
+  }
+  if (invitation.accepted_at || invitation.revoked_at) {
+    res.status(409).json({ error: 'Invitation can no longer be revoked' });
+    return;
+  }
+
+  const { error: updateError } = await supabaseAdmin
+    .from('invitations')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('id', invitation.id);
+  if (updateError) {
+    res.status(500).json({ error: 'Unable to revoke invitation' });
+    return;
+  }
+
+  res.status(204).send();
 });
 
 export default router;
