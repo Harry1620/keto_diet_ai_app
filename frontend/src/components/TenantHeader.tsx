@@ -9,6 +9,7 @@ export default function TenantHeader() {
     activeOrganization,
     activeWorkspace,
     allOfficesSelected,
+    loading,
     selectAllOffices,
     selectOrganization,
     selectWorkspace,
@@ -17,7 +18,32 @@ export default function TenantHeader() {
   const navigate = useNavigate();
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
-  if (!account || !activeOrganization) return null;
+  if (!account || !activeOrganization) {
+    const cachedOrganization =
+      sessionStorage.getItem('nourish.activeOrganizationName') || '';
+    const cachedWorkspace =
+      sessionStorage.getItem('nourish.activeWorkspaceName') || '';
+
+    return (
+      <div className="tenant-header tenant-header-loading" aria-hidden="true">
+        <div className="tenant-header-inner">
+          <div className="tenant-switcher-placeholder">
+            {cachedOrganization ? (
+              <>
+                <strong>{cachedOrganization}</strong>
+                <small>{cachedWorkspace || 'Loading office...'}</small>
+              </>
+            ) : (
+              <>
+                <span className="tenant-loading-line tenant-loading-line-main" />
+                <span className="tenant-loading-line tenant-loading-line-sub" />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const canManage =
     activeOrganization.role === 'owner' ||
@@ -39,7 +65,11 @@ export default function TenantHeader() {
           <span>Nourish</span>
         </button>
 
-        <details className="tenant-switcher" ref={detailsRef}>
+        <details
+          className="tenant-switcher"
+          ref={detailsRef}
+          data-loading={loading || undefined}
+        >
           <summary>
             <span>
               <strong

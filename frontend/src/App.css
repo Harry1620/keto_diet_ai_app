@@ -859,7 +859,7 @@ input:focus {
   .main-content {
     max-width: min(85%, 900px);
     padding: 24px;
-    padding-top: 64px; /* Space for slim top nav (40px) + breathing room */
+    padding-top: 78px;
     padding-bottom: 40px;
   }
 
@@ -898,12 +898,12 @@ input:focus {
 
   .bottom-nav-inner {
     width: min(1440px, calc(100% - 24px));
-    height: 40px;
+    height: 56px;
     margin: 0 auto;
   }
 
   .primary-nav-links {
-    height: 40px;
+    height: 56px;
   }
 
   /* Dark mode translucent navbar */
@@ -916,12 +916,18 @@ input:focus {
     flex-direction: row;
     gap: 6px;
     padding: 0 14px;
-    height: 40px;
-    border-radius: 0;
+    height: 56px;
+    border-radius: 10px;
   }
 
   .nav-item:hover {
     background: rgba(0, 0, 0, 0.04);
+  }
+
+  .tenant-header {
+    margin-right: 14px;
+    padding-right: 14px;
+    border-right: 1px solid var(--nav-border-desktop);
   }
 
   [data-theme="dark"] .nav-item:hover {

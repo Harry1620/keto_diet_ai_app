@@ -5,7 +5,7 @@
 }
 
 .tenant-header-inner {
-  min-height: 40px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -40,17 +40,17 @@
 }
 
 .tenant-switcher > summary {
-  width: 230px;
+  width: 250px;
   min-width: 0;
-  min-height: 34px;
+  min-height: 44px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
   border: 1px solid var(--ring-bg);
-  border-radius: 9px;
-  padding: 4px 10px;
+  border-radius: 12px;
+  padding: 6px 12px;
   background: color-mix(in srgb, var(--card-bg) 72%, transparent);
   color: var(--text-main);
   cursor: pointer;
@@ -85,6 +85,68 @@
 
 .tenant-chevron {
   color: var(--text-muted);
+}
+
+.tenant-switcher-placeholder {
+  width: 250px;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 12px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+}
+
+.tenant-switcher-placeholder strong,
+.tenant-switcher-placeholder small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-switcher-placeholder strong {
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.tenant-switcher-placeholder small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.tenant-loading-line {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--soft-bg) 20%,
+    color-mix(in srgb, var(--text-muted) 18%, var(--soft-bg)) 50%,
+    var(--soft-bg) 80%
+  );
+  background-size: 220% 100%;
+  animation: tenant-loading 1.4s ease-in-out infinite;
+}
+
+.tenant-loading-line-main {
+  width: 58%;
+}
+
+.tenant-loading-line-sub {
+  width: 36%;
+  height: 6px;
+}
+
+@keyframes tenant-loading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 
 .tenant-menu {
@@ -325,6 +387,30 @@
 
   .tenant-switcher {
     width: clamp(48px, 16vw, 68px);
+  }
+
+  .tenant-switcher-placeholder {
+    width: clamp(48px, 16vw, 68px);
+    min-height: 44px;
+    border: 0;
+    padding: 9px 12px;
+    background: transparent;
+  }
+
+  .tenant-switcher-placeholder strong,
+  .tenant-switcher-placeholder small,
+  .tenant-switcher-placeholder .tenant-loading-line {
+    display: none;
+  }
+
+  .tenant-switcher-placeholder::after {
+    content: '';
+    display: block;
+    width: 25px;
+    height: 25px;
+    margin: auto;
+    border-radius: 8px;
+    background: var(--soft-bg);
   }
 
   .tenant-switcher > summary {
