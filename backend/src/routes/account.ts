@@ -2,6 +2,10 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { Router } from 'express';
 import { supabaseAdmin } from '../config/supabase';
 import { requireAuth } from '../middleware/auth';
+import {
+  buildInvitationUrl,
+  sendInvitationEmail,
+} from '../services/invitationEmail';
 
 const router = Router();
 
@@ -1002,6 +1006,7 @@ router.post('/invitations', requireAuth, async (req, res) => {
   const workspaceId = getText(req.body.workspaceId);
   const email = getText(req.body.email).toLowerCase();
   const fullName = getText(req.body.fullName);
+  const shouldSendEmail = req.body.sendEmail === true;
 
   if (!email || !email.includes('@')) {
     res.status(400).json({ error: 'A valid client email is required' });
@@ -1064,11 +1069,50 @@ router.post('/invitations', requireAuth, async (req, res) => {
     return;
   }
 
+  const acceptancePath = `/invite/${token}`;
+  const acceptanceUrl = buildInvitationUrl(acceptancePath);
+  let emailSent = false;
+  let emailError: string | undefined;
+
+  if (shouldSendEmail) {
+    if (!acceptanceUrl) {
+      emailError = 'Invitation email is not configured';
+    } else {
+      const [organizationResult, workspaceResult] = await Promise.all([
+        supabaseAdmin
+          .from('organizations')
+          .select('name')
+          .eq('id', organizationId)
+          .single(),
+        supabaseAdmin
+          .from('workspaces')
+          .select('name')
+          .eq('id', workspaceId)
+          .eq('organization_id', organizationId)
+          .single(),
+      ]);
+
+      const delivery = await sendInvitationEmail({
+        recipientEmail: email,
+        recipientName: fullName,
+        organizationName: organizationResult.data?.name ?? 'Your care team',
+        workspaceName: workspaceResult.data?.name ?? 'your office',
+        acceptanceUrl,
+        expiresAt,
+      });
+      emailSent = delivery.sent;
+      emailError = delivery.error;
+    }
+  }
+
   res.status(201).json({
     ...data,
     status: 'pending',
     token,
-    acceptancePath: `/invite/${token}`,
+    acceptancePath,
+    acceptanceUrl,
+    emailSent,
+    emailError,
   });
 });
 
