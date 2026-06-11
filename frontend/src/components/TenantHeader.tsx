@@ -28,7 +28,7 @@ export default function TenantHeader() {
   }
 
   return (
-    <header className="tenant-header">
+    <div className="tenant-header">
       <div className="tenant-header-inner">
         <button
           className="tenant-brand"
@@ -42,7 +42,13 @@ export default function TenantHeader() {
         <details className="tenant-switcher" ref={detailsRef}>
           <summary>
             <span>
-              <strong>{activeOrganization.organization.name}</strong>
+              <strong
+                data-initial={activeOrganization.organization.name
+                  .slice(0, 1)
+                  .toUpperCase()}
+              >
+                {activeOrganization.organization.name}
+              </strong>
               <small>
                 {allOfficesSelected
                   ? 'All offices'
@@ -177,6 +183,6 @@ export default function TenantHeader() {
           </div>
         </details>
       </div>
-    </header>
+    </div>
   );
 }

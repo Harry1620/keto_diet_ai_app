@@ -20,7 +20,6 @@ import { useAccount, useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
 import BottomNav from '../components/BottomNav';
 import PageSkeleton, { type SkeletonPage } from '../components/PageSkeleton';
-import TenantHeader from '../components/TenantHeader';
 import '../App.css';
 
 const Dashboard = lazy(() => import('../components/Dashboard'));
@@ -122,28 +121,18 @@ function getSkeletonPage(pathname: string): SkeletonPage {
 
 function App() {
   const location = useLocation();
-  const { user } = useAuth();
-  const { account } = useAccount();
   const skeletonPage = getSkeletonPage(location.pathname);
   const isAuthRoute = location.pathname.startsWith('/auth');
   const isInvitationRoute = location.pathname.startsWith('/invite/');
   const isInitialOnboarding = location.pathname === '/onboarding';
-  const showTenantHeader =
-    Boolean(user && account?.organizations.length) &&
-    !isAuthRoute &&
-    !isInvitationRoute &&
-    !isInitialOnboarding;
   const hideBottomNav =
     isAuthRoute ||
     isInvitationRoute ||
     isInitialOnboarding ||
-    location.pathname.startsWith('/clients') ||
-    location.pathname.startsWith('/organization') ||
     location.pathname.startsWith('/organizations/');
 
   return (
     <div className="app-container">
-      {showTenantHeader && <TenantHeader />}
       <main className="main-content">
         <Suspense fallback={<PageSkeleton page={skeletonPage} />}>
           <Routes>

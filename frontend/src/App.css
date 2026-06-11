@@ -763,7 +763,7 @@ input:focus {
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   display: flex;
-  justify-content: space-around;
+  justify-content: center;
   align-items: center;
   padding: 4px 0;
   padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
@@ -771,6 +771,20 @@ input:focus {
   border-top: 1px solid var(--nav-border-mobile);
   z-index: 1000;
   transition: all 0.3s ease;
+}
+
+.bottom-nav-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.primary-nav-links {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
 }
 
 /* Dark mode translucent navbar - mobile */
@@ -880,6 +894,16 @@ input:focus {
     box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
     border-top: none;
     border-bottom: 1px solid var(--nav-border-desktop);
+  }
+
+  .bottom-nav-inner {
+    width: min(1440px, calc(100% - 24px));
+    height: 40px;
+    margin: 0 auto;
+  }
+
+  .primary-nav-links {
+    height: 40px;
   }
 
   /* Dark mode translucent navbar */
