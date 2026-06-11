@@ -27,17 +27,32 @@ function escapeHtml(value: string): string {
 }
 
 function getFrontendUrl(): string {
-  const explicitUrl = process.env.FRONTEND_URL?.trim();
-  if (explicitUrl) return explicitUrl.replace(/\/+$/, '');
-
-  const allowedUrls = (process.env.FRONTEND_URLS ?? '')
+  const candidates = [
+    process.env.FRONTEND_URL ?? '',
+    process.env.FRONTEND_URLS ?? '',
+  ]
+    .join(',')
     .split(',')
     .map((url) => url.trim())
     .filter(Boolean);
-  const deployedUrl = allowedUrls.find(
-    (url) => url.startsWith('https://') && !url.includes('*'),
+
+  const validUrls = candidates.flatMap((candidate) => {
+    if (candidate.includes('*')) return [];
+
+    try {
+      const url = new URL(candidate);
+      if (!['http:', 'https:'].includes(url.protocol)) return [];
+      return [`${url.protocol}//${url.host}`];
+    } catch {
+      return [];
+    }
+  });
+
+  return (
+    validUrls.find((url) => url.startsWith('https://')) ??
+    validUrls[0] ??
+    ''
   );
-  return (deployedUrl ?? allowedUrls[0] ?? '').replace(/\/+$/, '');
 }
 
 export function buildInvitationUrl(acceptancePath: string): string | null {
