@@ -105,6 +105,46 @@ async function canAccessWorkspace(
   return { allowed: workspaceIds.includes(workspaceId), role };
 }
 
+async function isActiveOrganizationWorkspace(
+  organizationId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  if (!workspaceId) return false;
+
+  const { data, error } = await supabaseAdmin
+    .from('workspaces')
+    .select('id')
+    .eq('id', workspaceId)
+    .eq('organization_id', organizationId)
+    .is('archived_at', null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
+async function isPractitionerAssignedToWorkspace(
+  organizationId: string,
+  workspaceId: string,
+  practitionerId: string,
+): Promise<boolean> {
+  if (!practitionerId) return false;
+
+  const [role, assignmentResult] = await Promise.all([
+    getOrganizationRole(organizationId, practitionerId),
+    supabaseAdmin
+      .from('workspace_memberships')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', practitionerId)
+      .maybeSingle(),
+  ]);
+
+  if (assignmentResult.error) throw assignmentResult.error;
+  return role === 'practitioner' && Boolean(assignmentResult.data);
+}
+
 function invitationStatus(invitation: {
   accepted_at: string | null;
   revoked_at: string | null;
@@ -512,7 +552,7 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('id, organization_id')
+    .select('id, organization_id, assigned_practitioner_id')
     .eq('id', clientId)
     .single();
 
@@ -526,9 +566,31 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
     return;
   }
 
+  if (
+    !(await isActiveOrganizationWorkspace(client.organization_id, workspaceId))
+  ) {
+    res.status(400).json({ error: 'Invalid destination office' });
+    return;
+  }
+
+  let assignedPractitionerId = client.assigned_practitioner_id;
+  if (
+    assignedPractitionerId &&
+    !(await isPractitionerAssignedToWorkspace(
+      client.organization_id,
+      workspaceId,
+      assignedPractitionerId,
+    ))
+  ) {
+    assignedPractitionerId = null;
+  }
+
   const { data, error } = await supabaseAdmin
     .from('clients')
-    .update({ workspace_id: workspaceId })
+    .update({
+      workspace_id: workspaceId,
+      assigned_practitioner_id: assignedPractitionerId,
+    })
     .eq('id', clientId)
     .eq('organization_id', client.organization_id)
     .select()
@@ -662,7 +724,9 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
 router.patch('/clients/:clientId', requireAuth, async (req, res) => {
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('id, organization_id, workspace_id, user_id')
+    .select(
+      'id, organization_id, workspace_id, user_id, assigned_practitioner_id',
+    )
     .eq('id', req.params.clientId)
     .single();
 
@@ -691,6 +755,27 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     'weight_kg',
   ] as const;
   const updates: Record<string, unknown> = {};
+  let destinationWorkspaceId = client.workspace_id;
+
+  if ('workspace_id' in req.body) {
+    if (access.role !== 'owner' && access.role !== 'admin') {
+      res.status(403).json({ error: 'Organization admin access required' });
+      return;
+    }
+
+    destinationWorkspaceId = getText(req.body.workspace_id);
+    if (
+      !(await isActiveOrganizationWorkspace(
+        client.organization_id,
+        destinationWorkspaceId,
+      ))
+    ) {
+      res.status(400).json({ error: 'Invalid destination office' });
+      return;
+    }
+    updates.workspace_id = destinationWorkspaceId;
+  }
+
   for (const field of commonFields) {
     if (field in req.body) {
       const value = req.body[field];
@@ -712,30 +797,30 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     }
     if ('assigned_practitioner_id' in req.body) {
       const practitionerId = getText(req.body.assigned_practitioner_id);
-      if (practitionerId) {
-        const practitionerRole = await getOrganizationRole(
+      if (
+        practitionerId &&
+        !(await isPractitionerAssignedToWorkspace(
           client.organization_id,
+          destinationWorkspaceId,
           practitionerId,
-        );
-        if (practitionerRole !== 'practitioner') {
-          res.status(400).json({ error: 'Invalid assigned practitioner' });
-          return;
-        }
-        const { data: practitionerAssignment } = await supabaseAdmin
-          .from('workspace_memberships')
-          .select('id')
-          .eq('organization_id', client.organization_id)
-          .eq('workspace_id', client.workspace_id)
-          .eq('user_id', practitionerId)
-          .maybeSingle();
-        if (!practitionerAssignment) {
-          res.status(400).json({
-            error: 'Practitioner is not assigned to this office',
-          });
-          return;
-        }
+        ))
+      ) {
+        res.status(400).json({
+          error: 'Practitioner is not assigned to this office',
+        });
+        return;
       }
       updates.assigned_practitioner_id = practitionerId || null;
+    } else if (
+      destinationWorkspaceId !== client.workspace_id &&
+      client.assigned_practitioner_id &&
+      !(await isPractitionerAssignedToWorkspace(
+        client.organization_id,
+        destinationWorkspaceId,
+        client.assigned_practitioner_id,
+      ))
+    ) {
+      updates.assigned_practitioner_id = null;
     }
   }
 
@@ -763,6 +848,7 @@ router.get(
   '/organizations/:organizationId/practitioners',
   requireAuth,
   async (req, res) => {
+    const workspaceId = getText(req.query.workspaceId);
     const role = await getOrganizationRole(
       req.params.organizationId,
       req.user!.id,
@@ -772,11 +858,51 @@ router.get(
       return;
     }
 
+    if (
+      !(await isActiveOrganizationWorkspace(
+        req.params.organizationId,
+        workspaceId,
+      ))
+    ) {
+      res.status(400).json({ error: 'Invalid office' });
+      return;
+    }
+
+    const access = await canAccessWorkspace(
+      req.params.organizationId,
+      workspaceId,
+      req.user!.id,
+    );
+    if (!access.allowed) {
+      res.status(403).json({ error: 'Office access required' });
+      return;
+    }
+
+    const { data: assignments, error: assignmentError } = await supabaseAdmin
+      .from('workspace_memberships')
+      .select('user_id')
+      .eq('organization_id', req.params.organizationId)
+      .eq('workspace_id', workspaceId);
+
+    if (assignmentError) {
+      res.status(500).json({ error: 'Unable to load practitioners' });
+      return;
+    }
+
+    const practitionerIds = (assignments ?? []).map(
+      (assignment) => assignment.user_id,
+    );
+    if (!practitionerIds.length) {
+      res.json([]);
+      return;
+    }
+
     const { data, error } = await supabaseAdmin
       .from('organization_memberships')
       .select('user_id, profiles (id, full_name)')
       .eq('organization_id', req.params.organizationId)
       .eq('role', 'practitioner')
+      .in('user_id', practitionerIds)
       .order('created_at');
 
     if (error) {

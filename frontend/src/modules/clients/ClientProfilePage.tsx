@@ -14,6 +14,7 @@ export default function ClientProfilePage() {
   const [form, setForm] = useState<Record<string, string>>({});
   const [workspaceId, setWorkspaceId] = useState('');
   const [loading, setLoading] = useState(true);
+  const [practitionersLoading, setPractitionersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -56,13 +57,43 @@ export default function ClientProfilePage() {
   }, [loadClient]);
 
   useEffect(() => {
-    if (!activeOrganization || isClient) return;
+    if (!activeOrganization || isClient || !workspaceId) return;
+    setPractitionersLoading(true);
     void apiRequest<PractitionerRecord[]>(
-      `/api/organizations/${activeOrganization.organization.id}/practitioners`,
+      `/api/organizations/${
+        activeOrganization.organization.id
+      }/practitioners?${new URLSearchParams({ workspaceId }).toString()}`,
     )
-      .then(setPractitioners)
-      .catch(() => setPractitioners([]));
-  }, [activeOrganization, isClient]);
+      .then((data) => {
+        setPractitioners(data);
+        setForm((currentForm) => {
+          const assignedPractitionerId =
+            currentForm.assigned_practitioner_id || '';
+          if (
+            assignedPractitionerId &&
+            !data.some(
+              (practitioner) =>
+                practitioner.user_id === assignedPractitionerId,
+            )
+          ) {
+            return {
+              ...currentForm,
+              assigned_practitioner_id: '',
+            };
+          }
+          return currentForm;
+        });
+      })
+      .catch(() => {
+        setPractitioners([]);
+        setForm((currentForm) => ({
+          ...currentForm,
+          assigned_practitioner_id: '',
+        }));
+        setError('Unable to load practitioners for this office');
+      })
+      .finally(() => setPractitionersLoading(false));
+  }, [activeOrganization, isClient, workspaceId]);
 
   async function saveClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,18 +116,15 @@ export default function ClientProfilePage() {
         payload.assigned_practitioner_id =
           form.assigned_practitioner_id || null;
       }
+      if (canTransfer) {
+        payload.workspace_id = workspaceId;
+      }
 
       await apiRequest(`/api/clients/${client.id}`, {
         method: 'PATCH',
         body: JSON.stringify(payload),
       });
 
-      if (canTransfer && workspaceId !== client.workspace_id) {
-        await apiRequest(`/api/clients/${client.id}/workspace`, {
-          method: 'PATCH',
-          body: JSON.stringify({ workspaceId }),
-        });
-      }
       await loadClient();
     } catch (caughtError) {
       setError(
@@ -250,6 +278,7 @@ export default function ClientProfilePage() {
                 <span>Assigned practitioner</span>
                 <select
                   value={form.assigned_practitioner_id}
+                  disabled={practitionersLoading}
                   onChange={(event) =>
                     setForm({
                       ...form,
@@ -257,7 +286,11 @@ export default function ClientProfilePage() {
                     })
                   }
                 >
-                  <option value="">Not assigned</option>
+                  <option value="">
+                    {practitionersLoading
+                      ? 'Loading practitioners...'
+                      : 'Not assigned'}
+                  </option>
                   {practitioners.map((practitioner) => (
                     <option value={practitioner.user_id} key={practitioner.user_id}>
                       {practitioner.profiles?.full_name || 'Practitioner'}
@@ -297,7 +330,10 @@ export default function ClientProfilePage() {
 
         <footer className="client-profile-footer">
           <span>Changes are scoped to {activeOrganization.organization.name}.</span>
-          <button type="submit" disabled={saving}>
+          <button
+            type="submit"
+            disabled={saving || practitionersLoading}
+          >
             {saving ? 'Saving...' : 'Save client'}
           </button>
         </footer>
