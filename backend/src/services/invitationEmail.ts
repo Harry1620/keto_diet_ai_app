@@ -1,0 +1,121 @@
+interface InvitationEmailInput {
+  recipientEmail: string;
+  recipientName: string;
+  organizationName: string;
+  workspaceName: string;
+  acceptanceUrl: string;
+  expiresAt: Date;
+}
+
+interface InvitationEmailResult {
+  sent: boolean;
+  error?: string;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;',
+      })[character]!,
+  );
+}
+
+function getFrontendUrl(): string {
+  const explicitUrl = process.env.FRONTEND_URL?.trim();
+  if (explicitUrl) return explicitUrl.replace(/\/+$/, '');
+
+  const allowedUrls = (process.env.FRONTEND_URLS ?? '')
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean);
+  const deployedUrl = allowedUrls.find(
+    (url) => url.startsWith('https://') && !url.includes('*'),
+  );
+  return (deployedUrl ?? allowedUrls[0] ?? '').replace(/\/+$/, '');
+}
+
+export function buildInvitationUrl(acceptancePath: string): string | null {
+  const frontendUrl = getFrontendUrl();
+  return frontendUrl ? `${frontendUrl}${acceptancePath}` : null;
+}
+
+export async function sendInvitationEmail(
+  input: InvitationEmailInput,
+): Promise<InvitationEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.INVITATION_FROM_EMAIL?.trim();
+  if (!apiKey || !from) {
+    return {
+      sent: false,
+      error: 'Email delivery is not configured',
+    };
+  }
+
+  const recipientName = escapeHtml(input.recipientName || 'there');
+  const organizationName = escapeHtml(input.organizationName);
+  const workspaceName = escapeHtml(input.workspaceName);
+  const acceptanceUrl = escapeHtml(input.acceptanceUrl);
+  const expiry = input.expiresAt.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [input.recipientEmail],
+        subject: `You are invited to ${input.organizationName}`,
+        text: [
+          `Hello ${input.recipientName || 'there'},`,
+          '',
+          `${input.organizationName} invited you to join ${input.workspaceName}.`,
+          `Accept your invitation: ${input.acceptanceUrl}`,
+          '',
+          `This private invitation expires on ${expiry}.`,
+        ].join('\n'),
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#173f35">
+            <p>Hello ${recipientName},</p>
+            <h1 style="font-family:Georgia,serif;font-weight:400">Join ${organizationName}</h1>
+            <p>You have been invited to connect with <strong>${workspaceName}</strong>.</p>
+            <p style="margin:28px 0">
+              <a href="${acceptanceUrl}" style="display:inline-block;padding:14px 20px;border-radius:10px;background:#194d3e;color:#fff;text-decoration:none;font-weight:700">
+                Accept invitation
+              </a>
+            </p>
+            <p style="color:#66756f;font-size:14px">This private invitation expires on ${expiry}.</p>
+          </div>
+        `,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error('Invitation email delivery failed:', response.status);
+      return {
+        sent: false,
+        error: 'The invitation was created, but the email could not be sent',
+      };
+    }
+
+    return { sent: true };
+  } catch (error) {
+    console.error('Invitation email delivery failed:', error);
+    return {
+      sent: false,
+      error: 'The invitation was created, but the email could not be sent',
+    };
+  }
+}

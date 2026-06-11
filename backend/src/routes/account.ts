@@ -2,6 +2,10 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { Router } from 'express';
 import { supabaseAdmin } from '../config/supabase';
 import { requireAuth } from '../middleware/auth';
+import {
+  buildInvitationUrl,
+  sendInvitationEmail,
+} from '../services/invitationEmail';
 
 const router = Router();
 
@@ -649,7 +653,7 @@ router.get('/clients', requireAuth, async (req, res) => {
       medical_notes,
       status,
       created_at,
-      workspaces (id, name),
+      workspaces!clients_workspace_organization_fkey (id, name),
       assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
         id,
         full_name
@@ -693,7 +697,7 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
       medical_notes,
       status,
       created_at,
-      workspaces (id, name),
+      workspaces!clients_workspace_organization_fkey (id, name),
       assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
         id,
         full_name
@@ -702,7 +706,18 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
     .eq('id', req.params.clientId)
     .single();
 
-  if (error || !client) {
+  if (error) {
+    console.error('Client detail failed:', error);
+    res.status(error.code === 'PGRST116' ? 404 : 500).json({
+      error:
+        error.code === 'PGRST116'
+          ? 'Client not found'
+          : 'Unable to load client details',
+    });
+    return;
+  }
+
+  if (!client) {
     res.status(404).json({ error: 'Client not found' });
     return;
   }
@@ -973,6 +988,7 @@ router.post('/invitations', requireAuth, async (req, res) => {
   const workspaceId = getText(req.body.workspaceId);
   const email = getText(req.body.email).toLowerCase();
   const fullName = getText(req.body.fullName);
+  const shouldSendEmail = req.body.sendEmail === true;
 
   if (!email || !email.includes('@')) {
     res.status(400).json({ error: 'A valid client email is required' });
@@ -1035,11 +1051,50 @@ router.post('/invitations', requireAuth, async (req, res) => {
     return;
   }
 
+  const acceptancePath = `/invite/${token}`;
+  const acceptanceUrl = buildInvitationUrl(acceptancePath);
+  let emailSent = false;
+  let emailError: string | undefined;
+
+  if (shouldSendEmail) {
+    if (!acceptanceUrl) {
+      emailError = 'Invitation email is not configured';
+    } else {
+      const [organizationResult, workspaceResult] = await Promise.all([
+        supabaseAdmin
+          .from('organizations')
+          .select('name')
+          .eq('id', organizationId)
+          .single(),
+        supabaseAdmin
+          .from('workspaces')
+          .select('name')
+          .eq('id', workspaceId)
+          .eq('organization_id', organizationId)
+          .single(),
+      ]);
+
+      const delivery = await sendInvitationEmail({
+        recipientEmail: email,
+        recipientName: fullName,
+        organizationName: organizationResult.data?.name ?? 'Your care team',
+        workspaceName: workspaceResult.data?.name ?? 'your office',
+        acceptanceUrl,
+        expiresAt,
+      });
+      emailSent = delivery.sent;
+      emailError = delivery.error;
+    }
+  }
+
   res.status(201).json({
     ...data,
     status: 'pending',
     token,
-    acceptancePath: `/invite/${token}`,
+    acceptancePath,
+    acceptanceUrl,
+    emailSent,
+    emailError,
   });
 });
 

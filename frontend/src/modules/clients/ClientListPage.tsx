@@ -8,7 +8,10 @@ import './clients.css';
 interface CreatedInvitation {
   id: string;
   acceptancePath: string;
+  acceptanceUrl: string | null;
   token: string;
+  emailSent: boolean;
+  emailError?: string;
 }
 
 export default function ClientListPage() {
@@ -28,6 +31,10 @@ export default function ClientListPage() {
   const [inviteWorkspaceId, setInviteWorkspaceId] = useState('');
   const [inviting, setInviting] = useState(false);
   const [inviteLink, setInviteLink] = useState('');
+  const [invitedEmail, setInvitedEmail] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const canInvite =
     activeOrganization?.role === 'owner' ||
@@ -100,8 +107,12 @@ export default function ClientListPage() {
   async function createInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeOrganization || !inviteWorkspaceId) return;
+    const submitter = (event.nativeEvent as SubmitEvent)
+      .submitter as HTMLButtonElement | null;
+    const shouldSendEmail = submitter?.dataset.delivery === 'email';
     setInviting(true);
     setError('');
+    setLinkCopied(false);
 
     try {
       const created = await apiRequest<CreatedInvitation>('/api/invitations', {
@@ -111,9 +122,16 @@ export default function ClientListPage() {
           workspaceId: inviteWorkspaceId,
           fullName: inviteName,
           email: inviteEmail,
+          sendEmail: shouldSendEmail,
         }),
       });
-      setInviteLink(`${window.location.origin}${created.acceptancePath}`);
+      setInviteLink(
+        created.acceptanceUrl ??
+          `${window.location.origin}${created.acceptancePath}`,
+      );
+      setInvitedEmail(inviteEmail);
+      setEmailSent(created.emailSent);
+      setEmailError(created.emailError ?? '');
       setInviteName('');
       setInviteEmail('');
       await loadData();
@@ -166,6 +184,10 @@ export default function ClientListPage() {
             type="button"
             onClick={() => {
               setInviteLink('');
+              setInvitedEmail('');
+              setEmailSent(false);
+              setEmailError('');
+              setLinkCopied(false);
               setShowInvite(true);
             }}
           >
@@ -299,14 +321,33 @@ export default function ClientListPage() {
 
             {inviteLink ? (
               <div className="invite-success">
-                <p>Invitation created. Share this private link with the client.</p>
+                <p>
+                  {emailSent
+                    ? `Invitation sent to ${invitedEmail}.`
+                    : 'Invitation created. Share this private link with the client.'}
+                </p>
+                {emailError && (
+                  <p className="invite-delivery-error">{emailError}</p>
+                )}
                 <input value={inviteLink} readOnly aria-label="Invitation link" />
-                <button
-                  type="button"
-                  onClick={() => void navigator.clipboard.writeText(inviteLink)}
-                >
-                  Copy invitation link
-                </button>
+                <div className="invite-success-actions">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(inviteLink);
+                      setLinkCopied(true);
+                    }}
+                  >
+                    {linkCopied ? 'Link copied' : 'Copy invitation link'}
+                  </button>
+                  {!emailSent && invitedEmail && (
+                    <a
+                      href={`mailto:${encodeURIComponent(invitedEmail)}?subject=${encodeURIComponent('Your Nourish invitation')}&body=${encodeURIComponent(`Accept your private invitation: ${inviteLink}`)}`}
+                    >
+                      Open email app
+                    </a>
+                  )}
+                </div>
               </div>
             ) : (
               <form onSubmit={(event) => void createInvitation(event)}>
@@ -347,9 +388,23 @@ export default function ClientListPage() {
                       ))}
                   </select>
                 </label>
-                <button type="submit" disabled={inviting}>
-                  {inviting ? 'Creating invitation...' : 'Create invitation'}
-                </button>
+                <div className="invite-delivery-actions">
+                  <button
+                    type="submit"
+                    data-delivery="link"
+                    disabled={inviting}
+                  >
+                    {inviting ? 'Creating...' : 'Create & copy link'}
+                  </button>
+                  <button
+                    className="invite-email-button"
+                    type="submit"
+                    data-delivery="email"
+                    disabled={inviting}
+                  >
+                    {inviting ? 'Sending...' : 'Send email invitation'}
+                  </button>
+                </div>
               </form>
             )}
           </section>
