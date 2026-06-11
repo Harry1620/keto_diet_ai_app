@@ -751,6 +751,41 @@
   margin-top: 24px;
 }
 
+.invite-delivery-actions,
+.invite-success-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.invite-email-button {
+  border-color: #32745f !important;
+  background: #edf4ef !important;
+  color: #194d3e !important;
+}
+
+.invite-success-actions a {
+  display: grid;
+  min-height: 49px;
+  padding: 0 20px;
+  border: 1px solid rgba(25, 77, 62, 0.28);
+  border-radius: 14px;
+  color: #194d3e;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  place-items: center;
+}
+
+.invite-delivery-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff0ed;
+  color: #963b32;
+  font-size: 0.88rem;
+}
+
 .client-dialog label {
   display: grid;
   gap: 7px;
@@ -879,5 +914,10 @@
 
   .clients-summary {
     grid-template-columns: auto 1fr;
+  }
+
+  .invite-delivery-actions,
+  .invite-success-actions {
+    grid-template-columns: 1fr;
   }
 }
