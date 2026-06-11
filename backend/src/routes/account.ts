@@ -649,7 +649,7 @@ router.get('/clients', requireAuth, async (req, res) => {
       medical_notes,
       status,
       created_at,
-      workspaces (id, name),
+      workspaces!clients_workspace_organization_fkey (id, name),
       assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
         id,
         full_name
@@ -659,7 +659,11 @@ router.get('/clients', requireAuth, async (req, res) => {
     .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
     .order('full_name');
 
-  if (role === 'client') query = query.eq('user_id', req.user!.id);
+  if (role === 'practitioner') {
+    query = query.eq('assigned_practitioner_id', req.user!.id);
+  } else if (role === 'client') {
+    query = query.eq('user_id', req.user!.id);
+  }
   if (search) {
     query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
   }
@@ -693,7 +697,7 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
       medical_notes,
       status,
       created_at,
-      workspaces (id, name),
+      workspaces!clients_workspace_organization_fkey (id, name),
       assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
         id,
         full_name
@@ -702,7 +706,18 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
     .eq('id', req.params.clientId)
     .single();
 
-  if (error || !client) {
+  if (error) {
+    console.error('Client detail failed:', error);
+    res.status(error.code === 'PGRST116' ? 404 : 500).json({
+      error:
+        error.code === 'PGRST116'
+          ? 'Client not found'
+          : 'Unable to load client details',
+    });
+    return;
+  }
+
+  if (!client) {
     res.status(404).json({ error: 'Client not found' });
     return;
   }
@@ -713,7 +728,14 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
     req.user!.id,
   );
   const isSelf = client.user_id === req.user!.id;
-  if (!access.allowed || (access.role === 'client' && !isSelf)) {
+  const isAssignedPractitioner =
+    access.role === 'practitioner' &&
+    client.assigned_practitioner_id === req.user!.id;
+  if (
+    !access.allowed ||
+    (access.role === 'client' && !isSelf) ||
+    (access.role === 'practitioner' && !isAssignedPractitioner)
+  ) {
     res.status(403).json({ error: 'Client access required' });
     return;
   }
@@ -741,7 +763,14 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     req.user!.id,
   );
   const isSelf = client.user_id === req.user!.id;
-  if (!access.allowed || (access.role === 'client' && !isSelf)) {
+  const isAssignedPractitioner =
+    access.role === 'practitioner' &&
+    client.assigned_practitioner_id === req.user!.id;
+  if (
+    !access.allowed ||
+    (access.role === 'client' && !isSelf) ||
+    (access.role === 'practitioner' && !isAssignedPractitioner)
+  ) {
     res.status(403).json({ error: 'Client access required' });
     return;
   }

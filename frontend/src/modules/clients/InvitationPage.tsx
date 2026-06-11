@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAccount, useAuth } from '../../context';
 import { apiRequest, publicApiRequest } from '../../lib/apiClient';
+import { setAuthIntent } from '../../lib/authIntent';
 import type { InvitationStatus, RelatedName } from './types';
 import './clients.css';
 
@@ -40,8 +41,10 @@ export default function InvitationPage() {
 
   async function acceptInvitation() {
     if (!user) {
+      const returnTo = `${location.pathname}${location.search}`;
+      setAuthIntent({ type: 'invitation', returnTo });
       navigate('/auth', {
-        state: { from: `${location.pathname}${location.search}` },
+        state: { from: returnTo },
       });
       return;
     }

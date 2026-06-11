@@ -41,12 +41,14 @@ export interface Account {
 
 export interface AccountContextValue {
   account: Account | null;
+  personalContextActive: boolean;
   activeOrganization: TenantOrganization | null;
   activeWorkspace: TenantWorkspace | null;
   allOfficesSelected: boolean;
   loading: boolean;
   error: string;
   refreshAccount: () => Promise<Account | null>;
+  selectPersonal: () => void;
   selectOrganization: (organizationId: string) => void;
   selectWorkspace: (workspaceId: string) => void;
   selectAllOffices: () => void;

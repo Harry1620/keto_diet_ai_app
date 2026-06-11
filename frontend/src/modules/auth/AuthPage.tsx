@@ -1,6 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context';
+import {
+  getAuthIntent,
+  getIntentFromSearch,
+  setAuthIntent,
+} from '../../lib/authIntent';
 import { supabase } from '../../lib/supabase';
 import './auth.css';
 
@@ -30,6 +35,17 @@ export default function AuthPage() {
 
   const destination =
     (location.state as LocationState | null)?.from || '/';
+  const searchIntent = getIntentFromSearch(location.search);
+  const currentIntent = searchIntent ?? getAuthIntent();
+
+  useEffect(() => {
+    if (searchIntent) {
+      setAuthIntent({
+        ...searchIntent,
+        returnTo: destination !== '/' ? destination : undefined,
+      });
+    }
+  }, [destination, searchIntent]);
 
   if (loading) {
     return (
@@ -41,7 +57,7 @@ export default function AuthPage() {
   }
 
   if (user) {
-    return <Navigate to={destination} replace />;
+    return <Navigate to="/auth/callback" replace />;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -82,7 +98,7 @@ export default function AuthPage() {
         if (signInError) throw signInError;
       }
 
-      navigate(destination, { replace: true });
+      navigate('/auth/callback', { replace: true });
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -116,15 +132,34 @@ export default function AuthPage() {
       <section className="auth-story" aria-label="Platform introduction">
         <div className="auth-brand">
           <span className="auth-brand-mark">N</span>
-          <span>Nourish Practice</span>
+          <span>
+            {currentIntent?.type === 'individual'
+              ? 'Nourish Personal'
+              : 'Nourish Practice'}
+          </span>
         </div>
 
         <div className="auth-story-copy">
-          <p className="auth-eyebrow">CARE OPERATIONS, SIMPLIFIED</p>
-          <h1>One calm space for every client journey.</h1>
+          <p className="auth-eyebrow">
+            {currentIntent?.type === 'individual'
+              ? 'PERSONAL WELLNESS, SIMPLIFIED'
+              : currentIntent?.type === 'invitation'
+                ? 'YOUR PRIVATE INVITATION'
+                : 'CARE OPERATIONS, SIMPLIFIED'}
+          </p>
+          <h1>
+            {currentIntent?.type === 'individual'
+              ? 'One calm space for your wellness journey.'
+              : currentIntent?.type === 'invitation'
+                ? 'Connect with your care team.'
+                : 'One calm space for every client journey.'}
+          </h1>
           <p>
-            Invite clients, organize their nutrition plans, and track daily
-            progress without losing the human context behind the numbers.
+            {currentIntent?.type === 'individual'
+              ? 'Plan meals, support your mental wellbeing, and build healthier routines with one account.'
+              : currentIntent?.type === 'invitation'
+                ? 'Sign in with the invited email address to securely join the correct organization.'
+                : 'Invite clients, organize their nutrition plans, and track daily progress without losing the human context behind the numbers.'}
           </p>
         </div>
 
@@ -138,13 +173,23 @@ export default function AuthPage() {
       <main className="auth-panel">
         <div className="auth-card">
           <p className="auth-step">
-            {mode === 'signup' ? 'Create your practice' : 'Practice portal'}
+            {currentIntent?.type === 'individual'
+              ? 'Personal account'
+              : currentIntent?.type === 'invitation'
+                ? 'Client access'
+                : mode === 'signup'
+                  ? 'Create your practice'
+                  : 'Practice portal'}
           </p>
           <h2>{getTitle(mode)}</h2>
           <p className="auth-card-intro">
             {mode === 'reset'
               ? 'Enter your account email and we will send a secure reset link.'
-              : 'Use your work email to continue to your care workspace.'}
+              : currentIntent?.type === 'individual'
+                ? 'Use your email to continue to your personal wellness space.'
+                : currentIntent?.type === 'invitation'
+                  ? 'Use the email address that received the invitation.'
+                  : 'Use your work email to continue to your care workspace.'}
           </p>
 
           {mode !== 'reset' && (
@@ -179,13 +224,21 @@ export default function AuthPage() {
             )}
 
             <label className="auth-field">
-              <span>Work email</span>
+              <span>
+                {currentIntent?.type === 'organization'
+                  ? 'Work email'
+                  : 'Email address'}
+              </span>
               <input
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@practice.com"
+                placeholder={
+                  currentIntent?.type === 'organization'
+                    ? 'you@practice.com'
+                    : 'you@example.com'
+                }
                 required
               />
             </label>
@@ -250,7 +303,9 @@ export default function AuthPage() {
               >
                 {mode === 'signup'
                   ? 'Already have an account? Sign in'
-                  : 'New practice? Start free'}
+                  : currentIntent?.type === 'organization'
+                    ? 'New practice? Start free'
+                    : 'New here? Create an account'}
               </button>
             )}
           </div>

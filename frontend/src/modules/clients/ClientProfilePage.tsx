@@ -116,7 +116,7 @@ export default function ClientProfilePage() {
         payload.assigned_practitioner_id =
           form.assigned_practitioner_id || null;
       }
-      if (canTransfer) {
+      if (canTransfer && workspaceId !== client.workspace_id) {
         payload.workspace_id = workspaceId;
       }
 
@@ -124,7 +124,6 @@ export default function ClientProfilePage() {
         method: 'PATCH',
         body: JSON.stringify(payload),
       });
-
       await loadClient();
     } catch (caughtError) {
       setError(

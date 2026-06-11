@@ -29,6 +29,7 @@ const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
 const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
 const AuthCallback = lazy(() => import('../modules/auth/AuthCallback'));
+const WelcomePage = lazy(() => import('../modules/auth/WelcomePage'));
 const OnboardingPage = lazy(
   () => import('../modules/onboarding/OnboardingPage'),
 );
@@ -56,7 +57,7 @@ function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   if (!user) {
     return (
       <Navigate
-        to="/auth"
+        to="/welcome"
         replace
         state={{ from: `${location.pathname}${location.search}` }}
       />
@@ -67,7 +68,13 @@ function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function TenantRoute({ children }: { children: React.ReactNode }) {
-  const { account, loading, error, refreshAccount } = useAccount();
+  const {
+    account,
+    activeOrganization,
+    loading,
+    error,
+    refreshAccount,
+  } = useAccount();
 
   if (loading) {
     return <PageSkeleton page="home" />;
@@ -93,6 +100,10 @@ function TenantRoute({ children }: { children: React.ReactNode }) {
 
   if (!account?.organizations.length) {
     return <Navigate to="/onboarding" replace />;
+  }
+
+  if (!activeOrganization) {
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -123,10 +134,12 @@ function App() {
   const location = useLocation();
   const skeletonPage = getSkeletonPage(location.pathname);
   const isAuthRoute = location.pathname.startsWith('/auth');
+  const isWelcomeRoute = location.pathname === '/welcome';
   const isInvitationRoute = location.pathname.startsWith('/invite/');
   const isInitialOnboarding = location.pathname === '/onboarding';
   const hideBottomNav =
     isAuthRoute ||
+    isWelcomeRoute ||
     isInvitationRoute ||
     isInitialOnboarding ||
     location.pathname.startsWith('/organizations/');
@@ -136,6 +149,7 @@ function App() {
       <main className="main-content">
         <Suspense fallback={<PageSkeleton page={skeletonPage} />}>
           <Routes>
+            <Route path="/welcome" element={<WelcomePage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/invite/:token" element={<InvitationPage />} />

@@ -6,19 +6,21 @@ import './TenantNavItem.css';
 export default function TenantNavItem() {
   const {
     account,
+    personalContextActive,
     activeOrganization,
     activeWorkspace,
     allOfficesSelected,
     loading,
     selectAllOffices,
     selectOrganization,
+    selectPersonal,
     selectWorkspace,
   } = useAccount();
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
-  if (!account || !activeOrganization) {
+  if (loading || !account) {
     const organization =
       sessionStorage.getItem('nourish.activeOrganizationName') || 'Workspace';
     const workspace =
@@ -38,8 +40,8 @@ export default function TenantNavItem() {
   }
 
   const canManage =
-    activeOrganization.role === 'owner' ||
-    activeOrganization.role === 'admin';
+    activeOrganization?.role === 'owner' ||
+    activeOrganization?.role === 'admin';
 
   function closeMenu() {
     detailsRef.current?.removeAttribute('open');
@@ -53,14 +55,22 @@ export default function TenantNavItem() {
     >
       <summary>
         <span className="tenant-nav-icon">
-          {activeOrganization.organization.name.slice(0, 1).toUpperCase()}
+          {personalContextActive
+            ? 'P'
+            : activeOrganization?.organization.name.slice(0, 1).toUpperCase()}
         </span>
         <span className="tenant-nav-copy">
-          <strong>{activeOrganization.organization.name}</strong>
+          <strong>
+            {personalContextActive
+              ? 'Personal'
+              : activeOrganization?.organization.name}
+          </strong>
           <small>
-            {allOfficesSelected
-              ? 'All offices'
-              : activeWorkspace?.name || 'Choose office'}
+            {personalContextActive
+              ? 'Wellness'
+              : allOfficesSelected
+                ? 'All offices'
+                : activeWorkspace?.name || 'Choose office'}
           </small>
         </span>
         <span className="tenant-chevron">&#8964;</span>
@@ -68,14 +78,34 @@ export default function TenantNavItem() {
 
       <div className="tenant-menu">
         <div className="tenant-menu-heading">
-          <span>Organizations and offices</span>
-          <small>{activeOrganization.role}</small>
+          <span>Accounts and organizations</span>
+          <small>{personalContextActive ? 'personal' : activeOrganization?.role}</small>
         </div>
 
         <div className="tenant-menu-scroll">
+          <section className="tenant-menu-organization">
+            <button
+              className={`tenant-organization-row ${
+                personalContextActive ? 'is-active' : ''
+              }`}
+              type="button"
+              onClick={() => {
+                selectPersonal();
+                navigate('/');
+                closeMenu();
+              }}
+            >
+              <span className="tenant-avatar">P</span>
+              <span>
+                <strong>Personal</strong>
+                <small>Your wellness dashboard</small>
+              </span>
+            </button>
+          </section>
+
           {account.organizations.map((tenant) => {
             const isCurrentOrganization =
-              tenant.organization.id === activeOrganization.organization.id;
+              tenant.organization.id === activeOrganization?.organization.id;
             const tenantCanManage =
               tenant.role === 'owner' || tenant.role === 'admin';
 
@@ -152,15 +182,17 @@ export default function TenantNavItem() {
         </div>
 
         <div className="tenant-menu-actions">
-          <button
-            type="button"
-            onClick={() => {
-              navigate('/clients');
-              closeMenu();
-            }}
-          >
-            Client directory
-          </button>
+          {activeOrganization && (
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/clients');
+                closeMenu();
+              }}
+            >
+              Client directory
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
