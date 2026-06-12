@@ -423,6 +423,11 @@
   opacity: 0.55;
 }
 
+.invitation-card .invitation-switch-account {
+  background: #194d3e;
+  overflow-wrap: anywhere;
+}
+
 .invitation-meta {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

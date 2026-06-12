@@ -19,12 +19,18 @@ export default function InvitationPage() {
   const { token = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const { refreshAccount, selectOrganization, selectWorkspace } = useAccount();
   const [invitation, setInvitation] = useState<InvitationDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [error, setError] = useState('');
+  const invitationEmail = invitation?.email.toLowerCase();
+  const signedInEmail = user?.email?.toLowerCase();
+  const emailMismatch = Boolean(
+    invitationEmail && signedInEmail && invitationEmail !== signedInEmail,
+  );
 
   useEffect(() => {
     void publicApiRequest<InvitationDetails>(`/api/invitations/${token}`)
@@ -83,6 +89,28 @@ export default function InvitationPage() {
     }
   }
 
+  async function switchAccount() {
+    const returnTo = `${location.pathname}${location.search}`;
+    setSwitchingAccount(true);
+    setError('');
+    setAuthIntent({ type: 'invitation', returnTo });
+
+    try {
+      await signOut();
+      navigate('/auth', {
+        replace: true,
+        state: { from: returnTo },
+      });
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to switch accounts',
+      );
+      setSwitchingAccount(false);
+    }
+  }
+
   return (
     <main className="invitation-page">
       <section className="invitation-card">
@@ -120,26 +148,29 @@ export default function InvitationPage() {
                 Signed in as <strong>{user.email}</strong>
               </p>
             )}
-            {user?.email &&
-              user.email.toLowerCase() !== invitation.email.toLowerCase() && (
-                <p className="clients-alert">
-                  This invitation belongs to {invitation.email}. Sign in with
-                  that email address to accept it.
-                </p>
-              )}
+            {emailMismatch && (
+              <p className="clients-alert">
+                This invitation belongs to {invitation.email}. Sign in with
+                that email address to accept it.
+              </p>
+            )}
             {error && <p className="clients-alert">{error}</p>}
-            {invitation.status === 'pending' && (
+            {invitation.status === 'pending' && emailMismatch && (
+              <button
+                className="invitation-switch-account"
+                type="button"
+                disabled={authLoading || switchingAccount}
+                onClick={() => void switchAccount()}
+              >
+                {switchingAccount
+                  ? 'Switching account...'
+                  : `Sign in as ${invitation.email}`}
+              </button>
+            )}
+            {invitation.status === 'pending' && !emailMismatch && (
               <button
                 type="button"
-                disabled={
-                  authLoading ||
-                  accepting ||
-                  Boolean(
-                    user?.email &&
-                      user.email.toLowerCase() !==
-                        invitation.email.toLowerCase(),
-                  )
-                }
+                disabled={authLoading || accepting}
                 onClick={() => void acceptInvitation()}
               >
                 {accepting
