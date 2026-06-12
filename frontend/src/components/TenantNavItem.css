@@ -5,7 +5,8 @@
 }
 
 .tenant-nav-item > summary,
-.tenant-nav-loading {
+.tenant-nav-loading,
+.tenant-nav-error {
   min-width: 190px;
   height: 56px;
   box-sizing: border-box;
@@ -85,10 +86,17 @@
 
 .tenant-nav-error {
   border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: inherit;
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+
+.tenant-nav-error:hover {
+  background: var(--soft-bg);
+  color: var(--text-main);
 }
 
 .tenant-menu {
@@ -240,7 +248,8 @@
 
 @media (max-width: 767px) {
   .tenant-nav-item > summary,
-  .tenant-nav-loading {
+  .tenant-nav-loading,
+  .tenant-nav-error {
     min-width: 0;
     width: clamp(58px, 18vw, 76px);
     height: 44px;
