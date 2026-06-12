@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').trim();
+const API_BASE = (
+  import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com'
+).trim();
 
 async function readResponse<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => null)) as
