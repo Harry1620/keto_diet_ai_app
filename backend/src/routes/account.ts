@@ -224,12 +224,7 @@ router.get('/me', requireAuth, async (req, res) => {
       .single(),
     supabaseAdmin
       .from('organization_memberships')
-      .select(`
-        id,
-        role,
-        organization_id,
-        organizations (id, name, slug, plan)
-      `)
+      .select('id, role, organization_id')
       .eq('user_id', userId)
       .order('created_at'),
     supabaseAdmin
@@ -252,25 +247,48 @@ router.get('/me', requireAuth, async (req, res) => {
     return;
   }
 
-  const organizationIds = (memberships ?? []).map(
-    (membership) => membership.organization_id,
-  );
+  const organizationIds = [
+    ...new Set(
+      (memberships ?? []).map((membership) => membership.organization_id),
+    ),
+  ];
 
-  const { data: workspaces, error: workspaceError } = organizationIds.length
-    ? await supabaseAdmin
-        .from('workspaces')
-        .select('id, organization_id, name, slug, is_default, archived_at')
-        .in('organization_id', organizationIds)
-        .order('name')
-    : { data: [], error: null };
+  const [organizationResult, workspaceResult] = await Promise.all([
+    organizationIds.length
+      ? supabaseAdmin
+          .from('organizations')
+          .select('id, name, slug, plan')
+          .in('id', organizationIds)
+      : Promise.resolve({ data: [], error: null }),
+    organizationIds.length
+      ? supabaseAdmin
+          .from('workspaces')
+          .select('id, organization_id, name, slug, is_default, archived_at')
+          .in('organization_id', organizationIds)
+          .order('name')
+      : Promise.resolve({ data: [], error: null }),
+  ]);
 
-  if (workspaceError) {
-    res.status(500).json({ error: 'Unable to load offices' });
+  if (organizationResult.error || workspaceResult.error) {
+    console.error(
+      'Account tenant context loading failed:',
+      organizationResult.error ?? workspaceResult.error,
+    );
+    res.status(500).json({ error: 'Unable to load workspace context' });
     return;
   }
 
+  const organizationById = new Map(
+    (organizationResult.data ?? []).map((organization) => [
+      organization.id,
+      organization,
+    ]),
+  );
+  const workspaces = workspaceResult.data ?? [];
+
   const organizations = (memberships ?? []).map((membership) => {
     const role = membership.role as OrganizationRole;
+    const organization = organizationById.get(membership.organization_id);
     const accessibleWorkspaceIds = new Set<string>();
 
     if (role === 'owner' || role === 'admin') {
@@ -302,13 +320,18 @@ router.get('/me', requireAuth, async (req, res) => {
     return {
       membershipId: membership.id,
       role,
-      organization: membership.organizations,
+      organization,
       defaultWorkspaceId:
         organizationWorkspaces.find((workspace) => workspace.is_default)?.id ??
         null,
       workspaces: organizationWorkspaces,
     };
   });
+
+  if (organizations.some((membership) => !membership.organization)) {
+    res.status(500).json({ error: 'Organization membership is incomplete' });
+    return;
+  }
 
   res.json({
     user: {
