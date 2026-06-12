@@ -11,6 +11,8 @@ export default function TenantNavItem() {
     activeWorkspace,
     allOfficesSelected,
     loading,
+    error,
+    refreshAccount,
     selectAllOffices,
     selectOrganization,
     selectPersonal,
@@ -19,6 +21,22 @@ export default function TenantNavItem() {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  if (!loading && error && !account) {
+    return (
+      <button
+        className="tenant-nav-item tenant-nav-error"
+        type="button"
+        onClick={() => void refreshAccount()}
+      >
+        <span className="tenant-nav-icon">!</span>
+        <span className="tenant-nav-copy">
+          <strong>Workspace unavailable</strong>
+          <small>Tap to retry</small>
+        </span>
+      </button>
+    );
+  }
 
   if (loading || !account) {
     const organization =

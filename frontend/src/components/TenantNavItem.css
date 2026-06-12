@@ -83,6 +83,14 @@
   opacity: 0.72;
 }
 
+.tenant-nav-error {
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
 .tenant-menu {
   position: absolute;
   z-index: 1100;
