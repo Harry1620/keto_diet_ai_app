@@ -16,6 +16,7 @@
 
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { useAccount, useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
 import BottomNav from '../components/BottomNav';
@@ -253,6 +254,7 @@ function App() {
       </main>
 
       {!hideBottomNav && <BottomNav />}
+      <Analytics />
     </div>
   );
 }
