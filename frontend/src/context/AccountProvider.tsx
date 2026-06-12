@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -37,12 +38,14 @@ const PERSONAL_CONTEXT_VALUE = '__personal__';
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [account, setAccount] = useState<Account | null>(null);
+  const accountRef = useRef<Account | null>(null);
   const [activeOrganizationId, setActiveOrganizationId] = useState('');
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>('');
   const [loading, setLoading] = useState(authLoading || Boolean(user));
   const [error, setError] = useState('');
 
   const applyAccount = useCallback((nextAccount: Account) => {
+    accountRef.current = nextAccount;
     setAccount(nextAccount);
     setActiveOrganizationId((currentOrganizationId) => {
       const storedOrganizationId =
@@ -122,6 +125,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
 
     if (!user) {
+      accountRef.current = null;
       setAccount(null);
       setActiveOrganizationId('');
       setActiveWorkspaceId('');
@@ -179,9 +183,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const selectOrganization = useCallback(
     (organizationId: string) => {
       const organization =
-        account?.organizations.find(
+        accountRef.current?.organizations.find(
           (item) => item.organization.id === organizationId,
         ) ?? null;
+
+      if (!organization) return;
 
       setActiveOrganizationId(organizationId);
       const workspaceId = getDefaultWorkspace(organization)?.id ?? '';
@@ -197,7 +203,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       );
       setActiveWorkspaceId(workspaceId);
     },
-    [account],
+    [],
   );
 
   const selectPersonal = useCallback(() => {
@@ -211,9 +217,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const selectWorkspace = useCallback(
     (workspaceId: string) => {
-      const workspace = activeOrganization?.workspaces.find(
-        (item) => item.id === workspaceId,
-      );
+      const workspace = accountRef.current?.organizations
+        .flatMap((organization) => organization.workspaces)
+        .find((item) => item.id === workspaceId);
+
+      if (!workspace) return;
+
       sessionStorage.setItem(WORKSPACE_STORAGE_KEY, workspaceId);
       sessionStorage.setItem(
         WORKSPACE_NAME_STORAGE_KEY,
@@ -221,7 +230,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       );
       setActiveWorkspaceId(workspaceId);
     },
-    [activeOrganization],
+    [],
   );
 
   const selectAllOffices = useCallback(() => {

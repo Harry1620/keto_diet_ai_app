@@ -74,6 +74,9 @@ export default function TenantNavItem() {
           </small>
         </span>
         <span className="tenant-chevron">&#8964;</span>
+        <span className="tenant-mobile-label">
+          {personalContextActive ? 'Personal' : 'Organization'}
+        </span>
       </summary>
 
       <div className="tenant-menu">
@@ -121,6 +124,7 @@ export default function TenantNavItem() {
                   type="button"
                   onClick={() => {
                     selectOrganization(tenant.organization.id);
+                    navigate('/');
                     closeMenu();
                   }}
                 >

@@ -149,6 +149,54 @@ async function isPractitionerAssignedToWorkspace(
   return role === 'practitioner' && Boolean(assignmentResult.data);
 }
 
+async function enrichClients<T extends {
+  workspace_id: string;
+  assigned_practitioner_id: string | null;
+}>(clients: T[]) {
+  const workspaceIds = [...new Set(clients.map((client) => client.workspace_id))];
+  const practitionerIds = [
+    ...new Set(
+      clients
+        .map((client) => client.assigned_practitioner_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  const [workspaceResult, practitionerResult] = await Promise.all([
+    workspaceIds.length
+      ? supabaseAdmin.from('workspaces').select('id, name').in('id', workspaceIds)
+      : Promise.resolve({ data: [], error: null }),
+    practitionerIds.length
+      ? supabaseAdmin
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', practitionerIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (workspaceResult.error || practitionerResult.error) {
+    throw workspaceResult.error ?? practitionerResult.error;
+  }
+
+  const workspaces = new Map(
+    (workspaceResult.data ?? []).map((workspace) => [workspace.id, workspace]),
+  );
+  const practitioners = new Map(
+    (practitionerResult.data ?? []).map((practitioner) => [
+      practitioner.id,
+      practitioner,
+    ]),
+  );
+
+  return clients.map((client) => ({
+    ...client,
+    workspaces: workspaces.get(client.workspace_id) ?? null,
+    assigned_practitioner: client.assigned_practitioner_id
+      ? practitioners.get(client.assigned_practitioner_id) ?? null
+      : null,
+  }));
+}
+
 function invitationStatus(invitation: {
   accepted_at: string | null;
   revoked_at: string | null;
@@ -652,12 +700,7 @@ router.get('/clients', requireAuth, async (req, res) => {
       weight_kg,
       medical_notes,
       status,
-      created_at,
-      workspaces!clients_workspace_organization_fkey (id, name),
-      assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
-        id,
-        full_name
-      )
+      created_at
     `)
     .eq('organization_id', organizationId)
     .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
@@ -679,7 +722,12 @@ router.get('/clients', requireAuth, async (req, res) => {
     return;
   }
 
-  res.json(data ?? []);
+  try {
+    res.json(await enrichClients(data ?? []));
+  } catch (relationError) {
+    console.error('Client relationship loading failed:', relationError);
+    res.status(500).json({ error: 'Unable to load client details' });
+  }
 });
 
 router.get('/clients/:clientId', requireAuth, async (req, res) => {
@@ -700,12 +748,7 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
       weight_kg,
       medical_notes,
       status,
-      created_at,
-      workspaces!clients_workspace_organization_fkey (id, name),
-      assigned_practitioner:profiles!clients_assigned_practitioner_id_fkey (
-        id,
-        full_name
-      )
+      created_at
     `)
     .eq('id', req.params.clientId)
     .single();
@@ -744,7 +787,13 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
     return;
   }
 
-  res.json(client);
+  try {
+    const [enrichedClient] = await enrichClients([client]);
+    res.json(enrichedClient);
+  } catch (relationError) {
+    console.error('Client relationship loading failed:', relationError);
+    res.status(500).json({ error: 'Unable to load client details' });
+  }
 });
 
 router.patch('/clients/:clientId', requireAuth, async (req, res) => {
@@ -1119,25 +1168,56 @@ router.post('/invitations', requireAuth, async (req, res) => {
 router.get('/invitations/:token', async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('invitations')
-    .select(`
-      id,
-      email,
-      full_name,
-      expires_at,
-      accepted_at,
-      revoked_at,
-      organizations (id, name),
-      workspaces (id, name)
-    `)
+    .select(
+      'id, email, full_name, organization_id, workspace_id, expires_at, accepted_at, revoked_at',
+    )
     .eq('token_hash', hashInvitationToken(req.params.token))
     .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    console.error('Invitation lookup failed:', error);
+    res.status(500).json({ error: 'Unable to load invitation' });
+    return;
+  }
+
+  if (!data) {
     res.status(404).json({ error: 'Invitation not found' });
     return;
   }
 
-  res.json({ ...data, status: invitationStatus(data) });
+  const [organizationResult, workspaceResult] = await Promise.all([
+    supabaseAdmin
+      .from('organizations')
+      .select('id, name')
+      .eq('id', data.organization_id)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('workspaces')
+      .select('id, name')
+      .eq('id', data.workspace_id)
+      .maybeSingle(),
+  ]);
+
+  if (organizationResult.error || workspaceResult.error) {
+    console.error(
+      'Invitation context lookup failed:',
+      organizationResult.error ?? workspaceResult.error,
+    );
+    res.status(500).json({ error: 'Unable to load invitation details' });
+    return;
+  }
+
+  res.json({
+    id: data.id,
+    email: data.email,
+    full_name: data.full_name,
+    expires_at: data.expires_at,
+    accepted_at: data.accepted_at,
+    revoked_at: data.revoked_at,
+    organizations: organizationResult.data,
+    workspaces: workspaceResult.data,
+    status: invitationStatus(data),
+  });
 });
 
 router.post('/invitations/:token/accept', requireAuth, async (req, res) => {

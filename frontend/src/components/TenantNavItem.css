@@ -74,6 +74,10 @@
   font-size: 12px;
 }
 
+.tenant-mobile-label {
+  display: none;
+}
+
 .tenant-nav-loading {
   cursor: default;
   opacity: 0.72;
@@ -230,8 +234,10 @@
   .tenant-nav-item > summary,
   .tenant-nav-loading {
     min-width: 0;
-    width: clamp(48px, 16vw, 68px);
+    width: clamp(58px, 18vw, 76px);
     height: 44px;
+    flex-direction: column;
+    gap: 1px;
     justify-content: center;
     padding: 2px 5px;
     border-radius: 8px;
@@ -243,8 +249,19 @@
   }
 
   .tenant-nav-icon {
-    width: 25px;
-    height: 25px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .tenant-mobile-label {
+    display: block;
+    max-width: 70px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tenant-menu {
@@ -255,9 +272,16 @@
     left: 9px;
     width: auto;
     max-height: calc(100dvh - 78px);
+    border-radius: 20px 20px 14px 14px;
   }
 
   .tenant-menu-scroll {
     max-height: calc(100dvh - 260px);
+  }
+
+  .tenant-organization-row,
+  .tenant-office-list button,
+  .tenant-menu-actions button {
+    min-height: 44px;
   }
 }
