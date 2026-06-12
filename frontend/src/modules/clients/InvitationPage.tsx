@@ -57,7 +57,18 @@ export default function InvitationPage() {
         organization_id: string;
         workspace_id: string;
       }>(`/api/invitations/${token}/accept`, { method: 'POST' });
-      await refreshAccount();
+      const nextAccount = await refreshAccount();
+      const acceptedOrganization = nextAccount?.organizations.find(
+        (organization) =>
+          organization.organization.id === accepted.organization_id,
+      );
+
+      if (!acceptedOrganization) {
+        throw new Error(
+          'Invitation was accepted, but the organization could not be loaded. Please refresh and try again.',
+        );
+      }
+
       selectOrganization(accepted.organization_id);
       selectWorkspace(accepted.workspace_id);
       navigate(`/clients/${accepted.client_id}`, { replace: true });
@@ -104,11 +115,31 @@ export default function InvitationPage() {
                 {new Date(invitation.expires_at).toLocaleDateString()}
               </strong>
             </div>
+            {user?.email && (
+              <p className="invitation-signed-in">
+                Signed in as <strong>{user.email}</strong>
+              </p>
+            )}
+            {user?.email &&
+              user.email.toLowerCase() !== invitation.email.toLowerCase() && (
+                <p className="clients-alert">
+                  This invitation belongs to {invitation.email}. Sign in with
+                  that email address to accept it.
+                </p>
+              )}
             {error && <p className="clients-alert">{error}</p>}
             {invitation.status === 'pending' && (
               <button
                 type="button"
-                disabled={authLoading || accepting}
+                disabled={
+                  authLoading ||
+                  accepting ||
+                  Boolean(
+                    user?.email &&
+                      user.email.toLowerCase() !==
+                        invitation.email.toLowerCase(),
+                  )
+                }
                 onClick={() => void acceptInvitation()}
               >
                 {accepting
@@ -116,6 +147,11 @@ export default function InvitationPage() {
                   : user
                     ? 'Accept invitation'
                     : 'Sign in to accept'}
+              </button>
+            )}
+            {invitation.status !== 'pending' && (
+              <button type="button" onClick={() => navigate('/welcome')}>
+                Continue to Nourish
               </button>
             )}
           </>

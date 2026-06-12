@@ -8,6 +8,7 @@ export default function AuthCallback() {
   const {
     account,
     loading: accountLoading,
+    selectOrganization,
     selectPersonal,
   } = useAccount();
   const navigate = useNavigate();
@@ -28,7 +29,9 @@ export default function AuthCallback() {
       return;
     }
 
-    if (intent?.type === 'individual') {
+    if (intent?.type === 'organization' && account.organizations.length) {
+      selectOrganization(account.organizations[0].organization.id);
+    } else if (intent?.type === 'individual') {
       selectPersonal();
     }
 
@@ -40,6 +43,7 @@ export default function AuthCallback() {
     accountLoading,
     loading,
     navigate,
+    selectOrganization,
     selectPersonal,
     user,
   ]);

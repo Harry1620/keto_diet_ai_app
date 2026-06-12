@@ -55,18 +55,23 @@ export default function ClientListPage() {
     if (search.trim()) params.set('search', search.trim());
 
     try {
-      const clientData = await apiRequest<ClientRecord[]>(
-        `/api/clients?${params.toString()}`,
-      );
-      setClients(clientData);
+      const [clientResult, invitationResult] = await Promise.allSettled([
+        apiRequest<ClientRecord[]>(`/api/clients?${params.toString()}`),
+        canInvite
+          ? apiRequest<InvitationRecord[]>(
+              `/api/invitations?${params.toString()}`,
+            )
+          : Promise.resolve([]),
+      ]);
 
-      if (canInvite) {
-        const invitationData = await apiRequest<InvitationRecord[]>(
-          `/api/invitations?${params.toString()}`,
-        );
-        setInvitations(invitationData);
+      if (clientResult.status === 'rejected') throw clientResult.reason;
+      setClients(clientResult.value);
+
+      if (invitationResult.status === 'fulfilled') {
+        setInvitations(invitationResult.value);
       } else {
         setInvitations([]);
+        setError('Clients loaded, but pending invitations are unavailable.');
       }
     } catch (caughtError) {
       setError(
