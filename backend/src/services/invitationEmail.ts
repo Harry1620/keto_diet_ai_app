@@ -12,6 +12,8 @@ interface InvitationEmailResult {
   error?: string;
 }
 
+const DEFAULT_FRONTEND_URL = 'https://keto-diet-ai-app.vercel.app';
+
 function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,
@@ -27,10 +29,19 @@ function escapeHtml(value: string): string {
 }
 
 function getFrontendUrl(): string {
-  const candidates = [
-    process.env.FRONTEND_URL ?? '',
-    process.env.FRONTEND_URLS ?? '',
-  ]
+  const configuredFrontendUrl = process.env.FRONTEND_URL?.trim();
+  if (configuredFrontendUrl) {
+    try {
+      const url = new URL(configuredFrontendUrl);
+      if (['http:', 'https:'].includes(url.protocol)) {
+        return `${url.protocol}//${url.host}`;
+      }
+    } catch {
+      // Fall back to the stable production URL below.
+    }
+  }
+
+  const candidates = [DEFAULT_FRONTEND_URL, process.env.FRONTEND_URLS ?? '']
     .join(',')
     .split(',')
     .map((url) => url.trim())
