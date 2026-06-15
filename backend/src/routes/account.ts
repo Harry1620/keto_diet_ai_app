@@ -210,6 +210,11 @@ function invitationStatus(invitation: {
 
 router.get('/me', requireAuth, async (req, res) => {
   const userId = req.user!.id;
+  const fallbackFullName =
+    getText(req.user?.user_metadata?.full_name) ||
+    getText(req.user?.user_metadata?.name) ||
+    req.user!.email?.split('@')[0] ||
+    'Member';
 
   const [
     { data: profile, error: profileError },
@@ -221,7 +226,7 @@ router.get('/me', requireAuth, async (req, res) => {
       .from('profiles')
       .select('id, full_name, phone, practitioner_type')
       .eq('id', userId)
-      .single(),
+      .maybeSingle(),
     supabaseAdmin
       .from('organization_memberships')
       .select('id, role, organization_id')
@@ -238,6 +243,32 @@ router.get('/me', requireAuth, async (req, res) => {
   ]);
 
   if (profileError) {
+    res.status(500).json({ error: 'Unable to load profile' });
+    return;
+  }
+
+  const profileProvisionResult = profile
+    ? { data: profile, error: null }
+    : await supabaseAdmin
+        .from('profiles')
+        .upsert(
+          {
+            id: userId,
+            full_name: fallbackFullName,
+          },
+          { onConflict: 'id' },
+        )
+        .select('id, full_name, phone, practitioner_type')
+        .single();
+
+  if (profileProvisionResult.error) {
+    res.status(500).json({ error: 'Unable to provision profile' });
+    return;
+  }
+
+  const resolvedProfile = profileProvisionResult.data;
+
+  if (!resolvedProfile) {
     res.status(500).json({ error: 'Unable to load profile' });
     return;
   }
@@ -338,7 +369,7 @@ router.get('/me', requireAuth, async (req, res) => {
       id: req.user!.id,
       email: req.user!.email,
     },
-    profile,
+    profile: resolvedProfile,
     organizations,
   });
 });
