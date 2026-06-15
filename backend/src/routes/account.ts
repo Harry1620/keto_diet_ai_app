@@ -278,9 +278,48 @@ router.get('/me', requireAuth, async (req, res) => {
     return;
   }
 
+  let resolvedMemberships = memberships ?? [];
+  const membershipOrganizationIds = new Set(
+    resolvedMemberships.map((membership) => membership.organization_id),
+  );
+  const missingClientOrganizationIds = [
+    ...new Set(
+      (clientHomes ?? [])
+        .map((client) => client.organization_id)
+        .filter(
+          (organizationId) => !membershipOrganizationIds.has(organizationId),
+        ),
+    ),
+  ];
+
+  if (missingClientOrganizationIds.length) {
+    const { data: repairedMemberships, error: repairError } =
+      await supabaseAdmin
+        .from('organization_memberships')
+        .upsert(
+          missingClientOrganizationIds.map((organizationId) => ({
+            organization_id: organizationId,
+            user_id: userId,
+            role: 'client',
+          })),
+          { onConflict: 'organization_id,user_id' },
+        )
+        .select('id, role, organization_id');
+
+    if (repairError) {
+      res.status(500).json({ error: 'Unable to repair tenant access' });
+      return;
+    }
+
+    resolvedMemberships = [
+      ...resolvedMemberships,
+      ...(repairedMemberships ?? []),
+    ];
+  }
+
   const organizationIds = [
     ...new Set(
-      (memberships ?? []).map((membership) => membership.organization_id),
+      resolvedMemberships.map((membership) => membership.organization_id),
     ),
   ];
 
@@ -317,7 +356,7 @@ router.get('/me', requireAuth, async (req, res) => {
   );
   const workspaces = workspaceResult.data ?? [];
 
-  const organizations = (memberships ?? []).map((membership) => {
+  const organizations = resolvedMemberships.map((membership) => {
     const role = membership.role as OrganizationRole;
     const organization = organizationById.get(membership.organization_id);
     const accessibleWorkspaceIds = new Set<string>();
