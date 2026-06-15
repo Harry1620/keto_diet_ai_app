@@ -210,6 +210,7 @@ function invitationStatus(invitation: {
 
 router.get('/me', requireAuth, async (req, res) => {
   const userId = req.user!.id;
+  const userEmail = req.user!.email?.trim().toLowerCase() ?? '';
   const fallbackFullName =
     getText(req.user?.user_metadata?.full_name) ||
     getText(req.user?.user_metadata?.name) ||
@@ -238,8 +239,12 @@ router.get('/me', requireAuth, async (req, res) => {
       .eq('user_id', userId),
     supabaseAdmin
       .from('clients')
-      .select('organization_id, workspace_id')
-      .eq('user_id', userId),
+      .select('id, organization_id, workspace_id, user_id, email')
+      .or(
+        userEmail
+          ? `user_id.eq.${userId},email.eq.${userEmail}`
+          : `user_id.eq.${userId}`,
+      ),
   ]);
 
   if (profileError) {
@@ -278,13 +283,35 @@ router.get('/me', requireAuth, async (req, res) => {
     return;
   }
 
+  const clientHomesWithUser = clientHomes ?? [];
+  const unlinkedClientIds = clientHomesWithUser
+    .filter(
+      (client) =>
+        !client.user_id &&
+        userEmail &&
+        client.email?.trim().toLowerCase() === userEmail,
+    )
+    .map((client) => client.id);
+
+  if (unlinkedClientIds.length) {
+    const { error: linkClientError } = await supabaseAdmin
+      .from('clients')
+      .update({ user_id: userId })
+      .in('id', unlinkedClientIds);
+
+    if (linkClientError) {
+      res.status(500).json({ error: 'Unable to link client account' });
+      return;
+    }
+  }
+
   let resolvedMemberships = memberships ?? [];
   const membershipOrganizationIds = new Set(
     resolvedMemberships.map((membership) => membership.organization_id),
   );
   const missingClientOrganizationIds = [
     ...new Set(
-      (clientHomes ?? [])
+      clientHomesWithUser
         .map((client) => client.organization_id)
         .filter(
           (organizationId) => !membershipOrganizationIds.has(organizationId),
