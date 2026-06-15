@@ -60,6 +60,11 @@ export default function TenantNavItem() {
   const canManage =
     activeOrganization?.role === 'owner' ||
     activeOrganization?.role === 'admin';
+  const personalContext = account.personal ?? {
+    available: true,
+    label: 'Personal',
+    workspaceLabel: 'Wellness',
+  };
 
   function closeMenu() {
     detailsRef.current?.removeAttribute('open');
@@ -80,12 +85,12 @@ export default function TenantNavItem() {
         <span className="tenant-nav-copy">
           <strong>
             {personalContextActive
-              ? 'Personal'
+              ? personalContext.label
               : activeOrganization?.organization.name}
           </strong>
           <small>
             {personalContextActive
-              ? 'Wellness'
+              ? personalContext.workspaceLabel
               : allOfficesSelected
                 ? 'All offices'
                 : activeWorkspace?.name || 'Choose office'}
@@ -118,8 +123,8 @@ export default function TenantNavItem() {
             >
               <span className="tenant-avatar">P</span>
               <span>
-                <strong>Personal</strong>
-                <small>Your wellness dashboard</small>
+                <strong>{personalContext.label}</strong>
+                <small>{personalContext.workspaceLabel}</small>
               </span>
             </button>
           </section>

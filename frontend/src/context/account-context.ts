@@ -25,6 +25,12 @@ export interface TenantOrganization {
   workspaces: TenantWorkspace[];
 }
 
+export interface PersonalAccountContext {
+  available: boolean;
+  label: string;
+  workspaceLabel: string;
+}
+
 export interface Account {
   user: {
     id: string;
@@ -36,6 +42,7 @@ export interface Account {
     phone: string | null;
     practitioner_type: string | null;
   };
+  personal?: PersonalAccountContext;
   organizations: TenantOrganization[];
 }
 

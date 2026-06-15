@@ -436,6 +436,11 @@ router.get('/me', requireAuth, async (req, res) => {
       email: req.user!.email,
     },
     profile: resolvedProfile,
+    personal: {
+      available: true,
+      label: 'Personal',
+      workspaceLabel: 'Wellness',
+    },
     organizations,
   });
 });
