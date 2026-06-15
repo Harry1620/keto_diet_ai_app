@@ -34,6 +34,11 @@ const ORGANIZATION_NAME_STORAGE_KEY = 'nourish.activeOrganizationName';
 const WORKSPACE_NAME_STORAGE_KEY = 'nourish.activeWorkspaceName';
 const ALL_OFFICES_VALUE = '__all__';
 const PERSONAL_CONTEXT_VALUE = '__personal__';
+const DEFAULT_PERSONAL_CONTEXT = {
+  available: true,
+  label: 'Personal',
+  workspaceLabel: 'Wellness',
+};
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
@@ -45,6 +50,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
 
   const applyAccount = useCallback((nextAccount: Account) => {
+    const personalContext = nextAccount.personal ?? DEFAULT_PERSONAL_CONTEXT;
     accountRef.current = nextAccount;
     setAccount(nextAccount);
     setActiveOrganizationId((currentOrganizationId) => {
@@ -61,6 +67,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const nextOrganization = personalContextSelected
         ? null
         : currentOrganization ?? nextAccount.organizations[0] ?? null;
+      const nextContextIsPersonal =
+        !nextOrganization && personalContext.available;
 
       setActiveWorkspaceId((currentWorkspaceId) => {
         if (!nextOrganization) return '';
@@ -106,13 +114,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           ORGANIZATION_NAME_STORAGE_KEY,
           nextOrganization.organization.name,
         );
-      } else {
+      } else if (nextContextIsPersonal) {
         sessionStorage.setItem(
           ORGANIZATION_STORAGE_KEY,
           PERSONAL_CONTEXT_VALUE,
         );
-        sessionStorage.setItem(ORGANIZATION_NAME_STORAGE_KEY, 'Personal');
-        sessionStorage.setItem(WORKSPACE_NAME_STORAGE_KEY, 'Wellness');
+        sessionStorage.setItem(
+          ORGANIZATION_NAME_STORAGE_KEY,
+          personalContext.label,
+        );
+        sessionStorage.setItem(
+          WORKSPACE_NAME_STORAGE_KEY,
+          personalContext.workspaceLabel,
+        );
       }
       return nextOrganization?.organization.id ?? PERSONAL_CONTEXT_VALUE;
     });
@@ -170,7 +184,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const personalContextActive =
     activeOrganizationId === PERSONAL_CONTEXT_VALUE ||
-    Boolean(account && !account.organizations.length);
+    Boolean(
+      (account?.personal ?? DEFAULT_PERSONAL_CONTEXT).available &&
+        !activeOrganization,
+    );
 
   const activeWorkspace = useMemo(
     () =>
@@ -207,10 +224,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   );
 
   const selectPersonal = useCallback(() => {
+    const personalContext =
+      accountRef.current?.personal ?? DEFAULT_PERSONAL_CONTEXT;
+    if (!personalContext.available) return;
+
     sessionStorage.setItem(ORGANIZATION_STORAGE_KEY, PERSONAL_CONTEXT_VALUE);
     sessionStorage.removeItem(WORKSPACE_STORAGE_KEY);
-    sessionStorage.setItem(ORGANIZATION_NAME_STORAGE_KEY, 'Personal');
-    sessionStorage.setItem(WORKSPACE_NAME_STORAGE_KEY, 'Wellness');
+    sessionStorage.setItem(ORGANIZATION_NAME_STORAGE_KEY, personalContext.label);
+    sessionStorage.setItem(
+      WORKSPACE_NAME_STORAGE_KEY,
+      personalContext.workspaceLabel,
+    );
     setActiveOrganizationId(PERSONAL_CONTEXT_VALUE);
     setActiveWorkspaceId('');
   }, []);
