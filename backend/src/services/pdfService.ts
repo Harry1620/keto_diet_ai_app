@@ -10,14 +10,196 @@
  * ==============================================================================
  */
 
-// @ts-ignore - pdf-parse doesn't have proper type definitions
+// @ts-expect-error - pdf-parse doesn't have proper type definitions
 import pdf from 'pdf-parse';
 import PDFDocument from 'pdfkit';
-import { LabResults, DayMeal } from '../types';
+import {
+  BloodReportValidation,
+  DayMeal,
+  LabResults,
+  ParsedBloodReport,
+} from '../types';
 
 // ============================================
 // PDF PARSING - BLOOD REPORTS
 // ============================================
+
+const NOT_BLOOD_REPORT_MESSAGE =
+  'This is not a blood report. Please upload a blood report PDF to generate your meal plan.';
+
+const REPORT_TEXT_NOT_READABLE_MESSAGE =
+  'We could not read this PDF as a blood report. Please upload a clear digital blood report PDF.';
+
+const NO_SUPPORTED_BLOOD_MARKERS_MESSAGE =
+  'This blood report does not include supported readable markers. Please upload a blood report with Vitamin D, B12, blood sugar, cholesterol, or protein values.';
+
+const BLOOD_SIGNAL_TERMS = [
+  'blood report',
+  'blood test',
+  'complete blood count',
+  'cbc',
+  'hemogram',
+  'hematology',
+  'haematology',
+  'biochemistry',
+  'serum',
+  'plasma',
+  'fasting blood sugar',
+  'post prandial blood sugar',
+  'random blood sugar',
+  'lipid profile',
+  'liver function test',
+  'kidney function test',
+  'thyroid profile',
+  'pathology report',
+];
+
+const SUPPORTED_BLOOD_MARKER_TERMS = [
+  'Vitamin D',
+  '25-OH Vitamin D',
+  'Vitamin B12',
+  'B12',
+  'Cobalamin',
+  'Glucose',
+  'Blood Sugar',
+  'FBS',
+  'PPBS',
+  'Random Sugar',
+  'Total Cholesterol',
+  'Cholesterol',
+  'Lipid Profile',
+  'Total Protein',
+  'Albumin',
+  'Serum Protein',
+];
+
+const EXCLUDED_REPORT_TERMS = [
+  'prescription',
+  'discharge summary',
+  'consultation',
+  'clinical notes',
+  'x-ray',
+  'xray',
+  'mri',
+  'ct scan',
+  'ultrasound',
+  'sonography',
+  'radiology',
+  'ecg',
+  'ekg',
+  'urine report',
+  'urinalysis',
+  'stool report',
+  'semen analysis',
+];
+
+function emptyLabResults(): LabResults {
+  return {
+    vitaminD: null,
+    vitaminB12: null,
+    glucose: null,
+    cholesterol: null,
+    protein: null,
+  };
+}
+
+function hasAnyExtractedLabValue(results: LabResults): boolean {
+  return Object.values(results).some((value) => value !== null);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesTerm(text: string, term: string): boolean {
+  const pattern = term.split(/\s+/).map(escapeRegExp).join('\\s+');
+  const startsWithWord = /^[a-z0-9]/i.test(term) ? '\\b' : '';
+  const endsWithWord = /[a-z0-9]$/i.test(term) ? '\\b' : '';
+  return new RegExp(`${startsWithWord}${pattern}${endsWithWord}`, 'i').test(text);
+}
+
+function detectTerms(text: string, terms: string[]): string[] {
+  return terms.filter((term) => matchesTerm(text, term));
+}
+
+function detectBloodSignals(text: string): string[] {
+  return detectTerms(text, BLOOD_SIGNAL_TERMS);
+}
+
+function detectSupportedBloodMarkers(text: string): string[] {
+  return detectTerms(text, SUPPORTED_BLOOD_MARKER_TERMS);
+}
+
+function detectExcludedReportTypes(text: string): string[] {
+  return detectTerms(text, EXCLUDED_REPORT_TERMS);
+}
+
+function validateBloodReportText(
+  text: string,
+  labResults: LabResults,
+): BloodReportValidation {
+  const trimmedText = text.trim();
+  const detectedBloodSignals = detectBloodSignals(trimmedText);
+  const detectedSupportedMarkers = detectSupportedBloodMarkers(trimmedText);
+  const detectedExcludedReportTypes = detectExcludedReportTypes(trimmedText);
+
+  if (trimmedText.length < 50) {
+    return {
+      isBloodReport: false,
+      code: 'REPORT_TEXT_NOT_READABLE',
+      detectedBloodSignals,
+      detectedSupportedMarkers,
+      detectedExcludedReportTypes,
+      message: REPORT_TEXT_NOT_READABLE_MESSAGE,
+    };
+  }
+
+  if (detectedBloodSignals.length === 0) {
+    return {
+      isBloodReport: false,
+      code: 'NOT_BLOOD_REPORT',
+      detectedBloodSignals,
+      detectedSupportedMarkers,
+      detectedExcludedReportTypes,
+      message: NOT_BLOOD_REPORT_MESSAGE,
+    };
+  }
+
+  if (
+    detectedExcludedReportTypes.length > 0 &&
+    detectedSupportedMarkers.length === 0
+  ) {
+    return {
+      isBloodReport: false,
+      code: 'NOT_BLOOD_REPORT',
+      detectedBloodSignals,
+      detectedSupportedMarkers,
+      detectedExcludedReportTypes,
+      message: NOT_BLOOD_REPORT_MESSAGE,
+    };
+  }
+
+  if (
+    detectedSupportedMarkers.length === 0 ||
+    !hasAnyExtractedLabValue(labResults)
+  ) {
+    return {
+      isBloodReport: false,
+      code: 'NO_SUPPORTED_BLOOD_MARKERS',
+      detectedBloodSignals,
+      detectedSupportedMarkers,
+      detectedExcludedReportTypes,
+      message: NO_SUPPORTED_BLOOD_MARKERS_MESSAGE,
+    };
+  }
+
+  return {
+    isBloodReport: true,
+    detectedBloodSignals,
+    detectedSupportedMarkers,
+    detectedExcludedReportTypes,
+  };
+}
 
 /**
  * Extract a numeric value from text using regex.
@@ -38,10 +220,10 @@ function extractValue(text: string, pattern: RegExp): number | null {
 /**
  * Parse a blood report PDF and extract lab values.
  */
-export async function parseBloodReport(buffer: Buffer): Promise<LabResults> {
+export async function parseBloodReport(buffer: Buffer): Promise<ParsedBloodReport> {
   try {
     const data = await pdf(buffer);
-    const text = data.text;
+    const text = data.text || '';
     
     console.log('[DEBUG] PDF Extracted Text Length:', text.length);
     // Log more text context for troubleshooting if parsing fails
@@ -49,21 +231,31 @@ export async function parseBloodReport(buffer: Buffer): Promise<LabResults> {
       console.warn('[WARN] PDF text extraction yielded very little content. PDF might be an image/scan.');
     }
 
-    return {
+    const labResults: LabResults = {
       vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,3}(?:\.\d+)?)/i),
       vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12|Vit\s*B12)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,4}(?:\.\d+)?)/i),
       glucose: extractValue(text, /(?:Glucose|Blood\s*Sugar|FBS|PPBS|FASTING\s*SUGAR|POST\s*PRANDIAL\s*SUGAR|Random\s*Sugar)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
       cholesterol: extractValue(text, /(?:Total\s*Cholesterol|Cholesterol|Lipid\s*Total|CHOL\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
       protein: extractValue(text, /(?:Total\s*Protein|Albumin|Serum\s*Protein|PROT\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,2}(?:\.\d+)?)/i),
     };
+
+    return {
+      labResults,
+      validation: validateBloodReportText(text, labResults),
+    };
   } catch (error) {
     console.error('PDF parsing error:', error);
+    const labResults = emptyLabResults();
     return {
-      vitaminD: null,
-      vitaminB12: null,
-      glucose: null,
-      cholesterol: null,
-      protein: null,
+      labResults,
+      validation: {
+        isBloodReport: false,
+        code: 'REPORT_TEXT_NOT_READABLE',
+        detectedBloodSignals: [],
+        detectedSupportedMarkers: [],
+        detectedExcludedReportTypes: [],
+        message: REPORT_TEXT_NOT_READABLE_MESSAGE,
+      },
     };
   }
 }

@@ -24,7 +24,7 @@ import {
   analyzeAndSummarize,
   getAIStatus
 } from '../services';
-import { DayMeal, DayPreferences, FoodPreference, Goal, LabResults } from '../types';
+import { DayMeal, DayPreferences, FoodPreference, Goal } from '../types';
 
 const router = Router();
 
@@ -65,17 +65,39 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
       // Invalid JSON, use empty object
     }
 
-    // Parse blood report (if provided)
-    let labResults: LabResults = { vitaminD: null, vitaminB12: null, glucose: null, cholesterol: null, protein: null };
-    if (files && files.length > 0) {
-      labResults = await parseBloodReport(files[0].buffer);
+    if (!files || files.length === 0) {
+      res.status(400).json({
+        error: 'Please upload a blood report PDF first.',
+        code: 'REPORT_REQUIRED',
+      });
+      return;
     }
+
+    const parsedReport = await parseBloodReport(files[0].buffer);
+
+    if (!parsedReport.validation.isBloodReport) {
+      res.status(422).json({
+        error:
+          parsedReport.validation.message ||
+          'This is not a blood report. Please upload a blood report PDF to generate your meal plan.',
+        code: parsedReport.validation.code || 'NOT_BLOOD_REPORT',
+        validation: parsedReport.validation,
+      });
+      return;
+    }
+
+    const { labResults } = parsedReport;
 
     // Generate summary and plan
     const summary = await analyzeAndSummarize(labResults);
     const plan = generateMealPlan(foodPref, dayPreferences, labResults, goal);
 
-    res.json({ summary, plan, labResults });
+    res.json({
+      summary,
+      plan,
+      labResults,
+      bloodReportValidation: parsedReport.validation,
+    });
   } catch (error) {
     console.error('Analyze error:', error);
     res.status(500).json({ error: 'Failed to analyze report' });
