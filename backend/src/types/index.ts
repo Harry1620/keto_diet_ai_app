@@ -37,6 +37,26 @@ export interface LabResults {
    */
 }
 
+export type BloodReportValidationCode =
+  | 'REPORT_REQUIRED'
+  | 'REPORT_TEXT_NOT_READABLE'
+  | 'NOT_BLOOD_REPORT'
+  | 'NO_SUPPORTED_BLOOD_MARKERS';
+
+export interface BloodReportValidation {
+  isBloodReport: boolean;
+  code?: BloodReportValidationCode;
+  detectedBloodSignals: string[];
+  detectedSupportedMarkers: string[];
+  detectedExcludedReportTypes: string[];
+  message?: string;
+}
+
+export interface ParsedBloodReport {
+  labResults: LabResults;
+  validation: BloodReportValidation;
+}
+
 // ============================================
 // MEAL PLAN
 // ============================================

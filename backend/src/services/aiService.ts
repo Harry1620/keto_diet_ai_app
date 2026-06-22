@@ -121,8 +121,7 @@ export async function analyzeBloodReport(results: LabResults): Promise<string[]>
 
   // If no report was uploaded or no data found
   if (results.vitaminD === null && results.vitaminB12 === null && results.glucose === null && results.cholesterol === null && results.protein === null) {
-    summary.push('We have generated a **Premium Indian Keto Plan** for you. Since no blood markers were detected in this specific file, we used standard balanced health ratios.');
-    summary.push('Tip: Try uploading a clear, digital PDF of your report to see personalized Vitamin/Sugar/Protein graphics.');
+    summary.push('No supported blood markers were available for analysis.');
   } else if (summary.length === 0) {
     summary.push('Your blood report indicators are within stable baseline ranges.');
   }

@@ -45,16 +45,19 @@ const pdfCacheOrder: string[] = [];
 export class PlannerApiError extends Error {
   statusCode?: number;
   endpoint?: string;
+  code?: string;
 
   constructor(
     message: string,
     statusCode?: number,
-    endpoint?: string
+    endpoint?: string,
+    code?: string,
   ) {
     super(message);
     this.name = 'PlannerApiError';
     this.statusCode = statusCode;
     this.endpoint = endpoint;
+    this.code = code;
   }
 }
 
@@ -168,10 +171,13 @@ export async function analyzeReports(
     });
 
     if (!response.ok) {
+      const errorBody = await response.json().catch(() => null);
+
       throw new PlannerApiError(
-        `Analysis failed: ${response.statusText}`,
+        errorBody?.error || `Analysis failed: ${response.statusText}`,
         response.status,
-        '/analyze'
+        '/analyze',
+        errorBody?.code,
       );
     }
 

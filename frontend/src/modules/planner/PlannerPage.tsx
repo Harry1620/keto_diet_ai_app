@@ -131,6 +131,7 @@ function PlannerPage() {
   const [showDayPopup, setShowDayPopup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [popupMessage, setPopupMessage] = useState<string | null>(null);
 
   const RING_RADIUS = 46;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
@@ -206,6 +207,7 @@ function PlannerPage() {
    */
   const handleAnalyze = async () => {
     setSuccessMessage(null);
+    setPopupMessage(null);
 
     // Validate: must have at least one file
     if (!files || files.length === 0) {
@@ -218,6 +220,9 @@ function PlannerPage() {
     setLoading(true);
     setLoadingMessage('Uploading & Parsing PDF...');
     setError(null);
+    setSummary([]);
+    setPlan([]);
+    setLabResults(null);
 
     let intervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -253,7 +258,11 @@ function PlannerPage() {
       // Show user-friendly error message
       const errorMsg = getErrorMessage(err);
       setError(errorMsg);
+      setPopupMessage(errorMsg);
       setSuccessMessage(null);
+      setSummary([]);
+      setPlan([]);
+      setLabResults(null);
       console.error('Analysis error:', err);
     } finally {
       if (intervalId) {
@@ -478,7 +487,7 @@ function PlannerPage() {
             onChange={(e) => setFiles(e.target.files)}
           />
           <div className="form-hint">
-            Routine blood tests only (Vitamin D, B12, sugar)
+            Blood report PDF only: Vitamin D, B12, blood sugar, cholesterol, or protein.
           </div>
         </div>
 
@@ -681,6 +690,24 @@ function PlannerPage() {
           >
             Download Full Guide (PDF)
           </button>
+        </div>
+      )}
+
+      {/* Invalid report popup */}
+      {popupMessage && (
+        <div className="modal-overlay" onClick={() => setPopupMessage(null)}>
+          <div className="modal-card" onClick={(event) => event.stopPropagation()}>
+            <h3>Invalid Report</h3>
+            <p>{popupMessage}</p>
+            <div className="modal-actions">
+              <button
+                className="modal-btn modal-btn-primary"
+                onClick={() => setPopupMessage(null)}
+              >
+                OK
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
