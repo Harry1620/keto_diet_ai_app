@@ -19,6 +19,8 @@ import {
   LabResults,
   ParsedBloodReport,
 } from '../types';
+import type { CanonicalBloodMarkers } from '../types/ketoPlanning';
+import type { StoredGeneratedPlan } from './plannerPersistenceService';
 
 // ============================================
 // PDF PARSING - BLOOD REPORTS
@@ -453,6 +455,254 @@ export async function generateMealPlanPDF(options: PDFGenerationOptions): Promis
           'This plan supports general wellness and is not a medical prescription.',
           0, 780,
           { align: 'center', width: 595 }
+        );
+
+      doc.end();
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+interface KetoPlanPDFOptions {
+  storedPlan: StoredGeneratedPlan;
+  markers: CanonicalBloodMarkers | null;
+}
+
+function formatMarkerValue(value: number | null): string {
+  return value === null ? 'Not available' : String(value);
+}
+
+function writeKeyValue(
+  doc: PDFKit.PDFDocument,
+  label: string,
+  value: string,
+  x: number,
+  y: number,
+  width: number,
+): number {
+  doc.font('Helvetica-Bold').fontSize(9).fillColor('#374151').text(label, x, y, {
+    width,
+    continued: true,
+  });
+  doc.font('Helvetica').fillColor('#111827').text(` ${value}`, {
+    width,
+  });
+  return doc.y + 4;
+}
+
+export async function generateKetoPlanReportPDF(
+  options: KetoPlanPDFOptions,
+): Promise<Buffer> {
+  const { storedPlan, markers } = options;
+
+  return new Promise((resolve, reject) => {
+    try {
+      const doc = new PDFDocument({ size: 'A4', margin: 42 });
+      const chunks: Buffer[] = [];
+      const green = '#2f7d57';
+      const text = '#111827';
+      const muted = '#6b7280';
+      const pageWidth = doc.page.width - 84;
+
+      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', reject);
+
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(26).text(
+        'Personalized Keto Nutrition Report',
+        42,
+        42,
+        { width: pageWidth },
+      );
+      doc
+        .fillColor(muted)
+        .font('Helvetica')
+        .fontSize(10)
+        .text(`Generated: ${new Date(storedPlan.created_at).toDateString()}`, {
+          width: pageWidth,
+        });
+
+      let y = 105;
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(14).text('Profile', 42, y);
+      y += 22;
+      y = writeKeyValue(doc, 'Goal:', storedPlan.goal, 42, y, pageWidth);
+      y = writeKeyValue(doc, 'Diet:', storedPlan.diet_type, 42, y, pageWidth);
+      y = writeKeyValue(
+        doc,
+        'Profile:',
+        `${storedPlan.profile.age} yrs, ${storedPlan.profile.gender}, ${storedPlan.profile.heightCm} cm, ${storedPlan.profile.weightKg} kg`,
+        42,
+        y,
+        pageWidth,
+      );
+
+      y += 12;
+      doc
+        .fillColor(green)
+        .font('Helvetica-Bold')
+        .fontSize(14)
+        .text('Blood Marker Summary', 42, y);
+      y += 22;
+      const markerRows: Array<[string, string]> = [
+        ['Vitamin D', formatMarkerValue(markers?.vitamin_d ?? null)],
+        ['Vitamin B12', formatMarkerValue(markers?.vitamin_b12 ?? null)],
+        ['HbA1c', formatMarkerValue(markers?.hba1c ?? null)],
+        ['Fasting Glucose', formatMarkerValue(markers?.fasting_glucose ?? null)],
+        ['HDL', formatMarkerValue(markers?.hdl ?? null)],
+        ['LDL', formatMarkerValue(markers?.ldl ?? null)],
+        ['Triglycerides', formatMarkerValue(markers?.triglycerides ?? null)],
+        ['Hemoglobin', formatMarkerValue(markers?.hemoglobin ?? null)],
+        ['Ferritin', formatMarkerValue(markers?.ferritin ?? null)],
+        ['CRP', formatMarkerValue(markers?.crp ?? null)],
+      ];
+      markerRows.forEach(([label, value], index) => {
+        const columnX = index % 2 === 0 ? 42 : 300;
+        const rowY = y + Math.floor(index / 2) * 18;
+        writeKeyValue(doc, `${label}:`, value, columnX, rowY, 230);
+      });
+      y += 98;
+
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(14).text('Detected Conditions', 42, y);
+      y += 20;
+      doc
+        .fillColor(text)
+        .font('Helvetica')
+        .fontSize(10)
+        .text(
+          storedPlan.conditions.length
+            ? storedPlan.conditions.join(', ')
+            : 'No supported deficiency conditions detected.',
+          42,
+          y,
+          { width: pageWidth },
+        );
+      y = doc.y + 14;
+
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(14).text('Keto Targets', 42, y);
+      y += 22;
+      y = writeKeyValue(doc, 'Calories:', String(storedPlan.targets.calories), 42, y, pageWidth);
+      y = writeKeyValue(
+        doc,
+        'Protein:',
+        `${storedPlan.targets.proteinGrams}g`,
+        42,
+        y,
+        pageWidth,
+      );
+      y = writeKeyValue(
+        doc,
+        'Net carbs:',
+        `${storedPlan.targets.netCarbsRange[0]}-${storedPlan.targets.netCarbsRange[1]}g/day`,
+        42,
+        y,
+        pageWidth,
+      );
+      y = writeKeyValue(doc, 'Fat:', `${storedPlan.targets.fatGrams}g`, 42, y, pageWidth);
+
+      doc.addPage();
+      y = 42;
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(18).text('7-Day Keto Meal Plan', 42, y);
+      y += 32;
+
+      storedPlan.plan.forEach((day) => {
+        const requiredHeight = 104;
+        if (y + requiredHeight > doc.page.height - 70) {
+          doc.addPage();
+          y = 42;
+        }
+
+        doc
+          .strokeColor('#d1d5db')
+          .rect(42, y, pageWidth, requiredHeight)
+          .stroke();
+        doc
+          .fillColor(green)
+          .font('Helvetica-Bold')
+          .fontSize(12)
+          .text(day.day.toUpperCase(), 54, y + 10, { width: pageWidth - 24 });
+
+        let mealY = y + 30;
+        for (const [mealType, meal] of Object.entries(day.meals)) {
+          doc
+            .fillColor(text)
+            .font('Helvetica-Bold')
+            .fontSize(9)
+            .text(`${mealType}:`, 54, mealY, { continued: true });
+          doc.font('Helvetica').text(` ${meal.title}`, {
+            width: pageWidth - 24,
+          });
+          mealY = doc.y + 3;
+        }
+
+        doc
+          .fillColor(muted)
+          .fontSize(8)
+          .text(
+            `Totals: ${day.totals.calories} kcal, Protein ${day.totals.protein}g, Fat ${day.totals.fat}g, Net carbs ${day.totals.netCarbs}g`,
+            54,
+            y + requiredHeight - 18,
+            { width: pageWidth - 24 },
+          );
+        y += requiredHeight + 12;
+      });
+
+      doc.addPage();
+      y = 42;
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(18).text('Keto Compliance Summary', 42, y);
+      y += 30;
+      y = writeKeyValue(
+        doc,
+        'Keto compliant:',
+        storedPlan.validation.keto_compliant ? 'Yes' : 'No',
+        42,
+        y,
+        pageWidth,
+      );
+      y = writeKeyValue(
+        doc,
+        'Net carb range:',
+        `${storedPlan.validation.daily_net_carbs_range_g[0]}-${storedPlan.validation.daily_net_carbs_range_g[1]}g/day`,
+        42,
+        y,
+        pageWidth,
+      );
+      y += 8;
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(14).text('Recommended Foods', 42, y);
+      y += 20;
+      doc
+        .fillColor(text)
+        .font('Helvetica')
+        .fontSize(10)
+        .text(
+          'Leafy vegetables, paneer or tofu, mushrooms, nuts, seeds, avocado, coconut, olive oil, ghee, eggs or seafood only when compatible with the selected diet.',
+          42,
+          y,
+          { width: pageWidth },
+        );
+      y = doc.y + 18;
+      doc.fillColor(green).font('Helvetica-Bold').fontSize(14).text('Foods to Avoid', 42, y);
+      y += 20;
+      doc
+        .fillColor(text)
+        .font('Helvetica')
+        .fontSize(10)
+        .text(
+          'Rice, wheat, sugar, jaggery, maida, potato, banana, mango, grapes, high-carb flour, and processed foods.',
+          42,
+          y,
+          { width: pageWidth },
+        );
+
+      doc
+        .fillColor(muted)
+        .font('Helvetica')
+        .fontSize(8)
+        .text(
+          'This report supports general wellness and nutrition planning. It is not a medical prescription. Review abnormal biomarkers with a qualified clinician.',
+          42,
+          doc.page.height - 70,
+          { width: pageWidth, align: 'center' },
         );
 
       doc.end();

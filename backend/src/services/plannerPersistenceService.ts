@@ -52,6 +52,12 @@ export interface StoredGeneratedPlan {
   created_at: string;
 }
 
+export interface PdfExportRecord {
+  persisted: boolean;
+  exportId: string | null;
+  skippedReason?: string;
+}
+
 function hasSupabaseEnvironment(): boolean {
   return Boolean(
     process.env.SUPABASE_URL?.trim() &&
@@ -217,4 +223,60 @@ export async function fetchGeneratedKetoPlan(
   }
 
   return data as StoredGeneratedPlan;
+}
+
+export async function fetchMarkersForGeneratedPlan(
+  markerResultId: string | null,
+): Promise<CanonicalBloodMarkers | null> {
+  if (!markerResultId || !hasSupabaseEnvironment()) {
+    return null;
+  }
+
+  const { supabaseAdmin } = await import('../config/supabase');
+  const { data, error } = await supabaseAdmin
+    .from('blood_marker_results')
+    .select('markers')
+    .eq('id', markerResultId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data?.markers as CanonicalBloodMarkers | undefined) ?? null;
+}
+
+export async function recordPdfExport(input: {
+  storedPlan: StoredGeneratedPlan;
+  filename: string;
+  metadata?: Record<string, unknown>;
+}): Promise<PdfExportRecord> {
+  if (!hasSupabaseEnvironment()) {
+    return {
+      persisted: false,
+      exportId: null,
+      skippedReason:
+        'Supabase environment variables are missing; PDF export metadata was not persisted.',
+    };
+  }
+
+  const { supabaseAdmin } = await import('../config/supabase');
+  const { data, error } = await supabaseAdmin
+    .from('pdf_exports')
+    .insert({
+      generated_plan_id: input.storedPlan.id,
+      user_id: input.storedPlan.user_id,
+      organization_id: nullable(input.storedPlan.organization_id),
+      workspace_id: nullable(input.storedPlan.workspace_id),
+      client_id: nullable(input.storedPlan.client_id),
+      filename: input.filename,
+      status: 'generated',
+      metadata: input.metadata ?? {},
+    })
+    .select('id')
+    .single();
+
+  if (error) throw error;
+
+  return {
+    persisted: true,
+    exportId: data.id,
+  };
 }

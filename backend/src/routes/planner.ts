@@ -27,6 +27,9 @@ import {
   extractCanonicalBloodMarkersFromPdf,
   persistKetoPlanResult,
   fetchGeneratedKetoPlan,
+  fetchMarkersForGeneratedPlan,
+  generateKetoPlanReportPDF,
+  recordPdfExport,
 } from '../services';
 import { DayMeal, DayPreferences, FoodPreference, Goal } from '../types';
 import { requireAuth } from '../middleware/auth';
@@ -308,6 +311,48 @@ router.get('/plans/:planId', requireAuth, async (req: Request, res: Response) =>
   } catch (error) {
     console.error('Generated plan lookup error:', error);
     res.status(500).json({ error: 'Failed to load generated plan' });
+  }
+});
+
+router.post('/plans/:planId/pdf', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const storedPlan = await fetchGeneratedKetoPlan(
+      req.params.planId,
+      req.user!.id,
+    );
+
+    if (!storedPlan) {
+      res.status(404).json({ error: 'Generated plan not found' });
+      return;
+    }
+
+    const markers = await fetchMarkersForGeneratedPlan(
+      storedPlan.marker_result_id,
+    );
+    const pdfBuffer = await generateKetoPlanReportPDF({
+      storedPlan,
+      markers,
+    });
+    const filename = `keto-plan-${storedPlan.id}.pdf`;
+    const exportRecord = await recordPdfExport({
+      storedPlan,
+      filename,
+      metadata: {
+        byteLength: pdfBuffer.byteLength,
+        source: 'api',
+      },
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('X-PDF-Export-Persisted', String(exportRecord.persisted));
+    if (exportRecord.exportId) {
+      res.setHeader('X-PDF-Export-Id', exportRecord.exportId);
+    }
+    res.send(pdfBuffer);
+  } catch (error) {
+    console.error('Keto PDF export error:', error);
+    res.status(500).json({ error: 'Failed to generate keto plan PDF' });
   }
 });
 
