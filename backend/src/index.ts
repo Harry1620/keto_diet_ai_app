@@ -21,7 +21,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { plannerRoutes, mentalRoutes, sportsRoutes, accountRoutes } from './routes';
+import { plannerRoutes, mentalRoutes, sportsRoutes, accountRoutes, knowledgeRoutes } from './routes';
 import { isAllowedOrigin } from './config/cors';
 
 // Load environment variables
@@ -79,6 +79,9 @@ app.use('/api/mental', mentalRoutes);
 
 // Sports routes
 app.use('/api/sports', sportsRoutes);
+
+// Knowledge graph routes
+app.use('/api/knowledge', knowledgeRoutes);
 
 // Authenticated account and tenant context
 app.use('/api', accountRoutes);

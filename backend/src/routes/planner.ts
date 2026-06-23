@@ -22,18 +22,294 @@ import {
   generateMealPlanPDF,
   generateMealPlan,
   analyzeAndSummarize,
-  getAIStatus
+  getAIStatus,
+  generateDeterministicKetoPlan,
+  extractCanonicalBloodMarkersFromPdf,
+  persistKetoPlanResult,
+  fetchGeneratedKetoPlan,
 } from '../services';
 import { DayMeal, DayPreferences, FoodPreference, Goal } from '../types';
+import { requireAuth } from '../middleware/auth';
+import {
+  CanonicalBloodMarkers,
+  CanonicalDietType,
+  CanonicalGoal,
+  KetoUserProfile,
+  Weekday,
+} from '../types/ketoPlanning';
 
 const router = Router();
 
 // Multer config for file uploads (memory storage)
 const upload = multer({ storage: multer.memoryStorage() });
 
+const VALID_CANONICAL_GOALS = new Set<CanonicalGoal>([
+  'weight_loss',
+  'weight_gain',
+  'maintenance',
+]);
+
+const VALID_CANONICAL_DIETS = new Set<CanonicalDietType>([
+  'keto_vegetarian',
+  'keto_vegan',
+  'keto_non_vegetarian',
+]);
+
+const VALID_WEEKDAYS = new Set<Weekday>([
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+]);
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function parseCanonicalMarkers(value: unknown): CanonicalBloodMarkers {
+  const source =
+    value && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : {};
+
+  return {
+    vitamin_d: numberOrNull(source.vitamin_d),
+    vitamin_b12: numberOrNull(source.vitamin_b12),
+    hba1c: numberOrNull(source.hba1c),
+    fasting_glucose: numberOrNull(source.fasting_glucose),
+    hdl: numberOrNull(source.hdl),
+    ldl: numberOrNull(source.ldl),
+    triglycerides: numberOrNull(source.triglycerides),
+    hemoglobin: numberOrNull(source.hemoglobin),
+    ferritin: numberOrNull(source.ferritin),
+    crp: numberOrNull(source.crp),
+  };
+}
+
+function parseProfile(value: unknown): KetoUserProfile | null {
+  if (!value || typeof value !== 'object') return null;
+  const source = value as Record<string, unknown>;
+  const gender = source.gender;
+  const profile = {
+    age: numberOrNull(source.age),
+    gender:
+      gender === 'male' || gender === 'female' || gender === 'other'
+        ? gender
+        : null,
+    heightCm: numberOrNull(source.heightCm),
+    weightKg: numberOrNull(source.weightKg),
+  };
+
+  if (
+    profile.age === null ||
+    profile.gender === null ||
+    profile.heightCm === null ||
+    profile.weightKg === null
+  ) {
+    return null;
+  }
+
+  return profile as KetoUserProfile;
+}
+
+function parseNonVegDays(value: unknown): Weekday[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((day): day is Weekday => VALID_WEEKDAYS.has(day));
+}
+
+function parseJsonFormField(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function parseSnakeDietType(value: unknown): CanonicalDietType | null {
+  if (typeof value !== 'string') return null;
+  if (VALID_CANONICAL_DIETS.has(value as CanonicalDietType)) {
+    return value as CanonicalDietType;
+  }
+  return null;
+}
+
+function getOptionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
 // ============================================
 // POST /analyze
 // ============================================
+
+router.post('/generate-keto-plan', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const goal = req.body.goal as CanonicalGoal;
+    const dietType = req.body.dietType as CanonicalDietType;
+    const profile = parseProfile(req.body.profile);
+
+    if (!VALID_CANONICAL_GOALS.has(goal)) {
+      res.status(400).json({ error: 'Invalid canonical goal' });
+      return;
+    }
+
+    if (!VALID_CANONICAL_DIETS.has(dietType)) {
+      res.status(400).json({ error: 'Invalid canonical diet type' });
+      return;
+    }
+
+    if (!profile) {
+      res.status(400).json({
+        error:
+          'Profile must include numeric age, heightCm, weightKg and gender male/female/other',
+      });
+      return;
+    }
+
+    const generatedPlan = await generateDeterministicKetoPlan({
+      profile,
+      goal,
+      dietType,
+      nonVegDays: parseNonVegDays(req.body.nonVegDays),
+      markers: parseCanonicalMarkers(req.body.markers),
+    });
+
+    res.json(generatedPlan);
+  } catch (error) {
+    console.error('Canonical keto plan generation error:', error);
+    res.status(500).json({ error: 'Failed to generate keto plan' });
+  }
+});
+
+router.post(
+  '/analyze-keto',
+  requireAuth,
+  upload.single('file'),
+  async (req: Request, res: Response) => {
+    try {
+      const file = req.file;
+      if (!file) {
+        res.status(400).json({ error: 'A digital blood report PDF is required.' });
+        return;
+      }
+
+      const profile = parseProfile(parseJsonFormField(req.body.profile));
+      const goal = req.body.goal as CanonicalGoal;
+      const dietType = parseSnakeDietType(req.body.diet_type);
+      const nonVegDays = parseNonVegDays(
+        parseJsonFormField(req.body.non_veg_days),
+      );
+
+      if (!VALID_CANONICAL_GOALS.has(goal)) {
+        res.status(400).json({ error: 'Invalid canonical goal' });
+        return;
+      }
+
+      if (!dietType) {
+        res.status(400).json({ error: 'Invalid canonical diet type' });
+        return;
+      }
+
+      if (!profile) {
+        res.status(400).json({
+          error:
+            'Profile must include numeric age, heightCm, weightKg and gender male/female/other',
+        });
+        return;
+      }
+
+      const extraction = await extractCanonicalBloodMarkersFromPdf(file.buffer);
+      if (!extraction.validation.readable) {
+        res.status(422).json({
+          error:
+            extraction.validation.message ||
+            'Unable to extract supported blood markers from this report.',
+          code: extraction.validation.code,
+          validation: extraction.validation,
+        });
+        return;
+      }
+
+      const generatedPlan = await generateDeterministicKetoPlan({
+        profile,
+        goal,
+        dietType,
+        nonVegDays,
+        markers: extraction.markers,
+      });
+
+      const persistence = await persistKetoPlanResult({
+        ownership: {
+          userId: req.user!.id,
+          organizationId: getOptionalText(req.body.organization_id),
+          workspaceId: getOptionalText(req.body.workspace_id),
+          clientId: getOptionalText(req.body.client_id),
+        },
+        reportHash: extraction.reportHash,
+        markers: extraction.markers,
+        markerValidation: extraction.validation,
+        profile,
+        goal,
+        dietType,
+        nonVegDays,
+        generatedPlan,
+      });
+
+      res.json({
+        marker_result_id: persistence.markerResultId,
+        generated_plan_id: persistence.generatedPlanId,
+        persistence: {
+          persisted: persistence.persisted,
+          skipped_reason: persistence.skippedReason,
+        },
+        markers: extraction.markers,
+        report_hash: extraction.reportHash,
+        conditions: generatedPlan.conditions,
+        targets: generatedPlan.targets,
+        plan: generatedPlan.plan,
+        validation: generatedPlan.validation,
+        blood_report_validation: extraction.validation,
+      });
+    } catch (error) {
+      console.error('Canonical keto analysis error:', error);
+      res.status(500).json({ error: 'Failed to analyze keto report' });
+    }
+  },
+);
+
+router.get('/plans/:planId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const storedPlan = await fetchGeneratedKetoPlan(
+      req.params.planId,
+      req.user!.id,
+    );
+
+    if (!storedPlan) {
+      res.status(404).json({ error: 'Generated plan not found' });
+      return;
+    }
+
+    res.json({
+      generated_plan_id: storedPlan.id,
+      marker_result_id: storedPlan.marker_result_id,
+      profile: storedPlan.profile,
+      goal: storedPlan.goal,
+      diet_type: storedPlan.diet_type,
+      non_veg_days: storedPlan.non_veg_days,
+      targets: storedPlan.targets,
+      conditions: storedPlan.conditions,
+      plan: storedPlan.plan,
+      validation: storedPlan.validation,
+      created_at: storedPlan.created_at,
+    });
+  } catch (error) {
+    console.error('Generated plan lookup error:', error);
+    res.status(500).json({ error: 'Failed to load generated plan' });
+  }
+});
 
 /**
  * Analyze blood report and generate a 7-day meal plan.
