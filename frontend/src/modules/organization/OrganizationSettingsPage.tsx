@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAccount, type TenantWorkspace } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import './organization-settings.css';
@@ -196,6 +196,9 @@ export default function OrganizationSettingsPage() {
           Offices separate clients and assigned practitioners while owners and
           admins retain organization-wide access.
         </p>
+        <Link className="organization-knowledge-link" to="/knowledge">
+          Manage knowledge base
+        </Link>
       </header>
 
       <section className="office-create-panel">

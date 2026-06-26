@@ -2,6 +2,10 @@
 
 
 
+## Keto AI Setup
+
+For Supabase connection, migrations, knowledge ingestion, worker setup, OpenAI configuration, and production deployment, use [docs/multi-tenant-knowledge-setup.md](docs/multi-tenant-knowledge-setup.md).
+
 A modern, mobile-first wellness planning application built with React + TypeScript (frontend) and Node.js + Express + TypeScript (backend).
 
 

@@ -21,7 +21,14 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { plannerRoutes, mentalRoutes, sportsRoutes, accountRoutes } from './routes';
+import {
+  plannerRoutes,
+  mentalRoutes,
+  sportsRoutes,
+  accountRoutes,
+  knowledgeRoutes,
+  organizationKnowledgeRoutes,
+} from './routes';
 import { isAllowedOrigin } from './config/cors';
 
 // Load environment variables
@@ -80,12 +87,12 @@ app.use('/api/mental', mentalRoutes);
 // Sports routes
 app.use('/api/sports', sportsRoutes);
 
+// Knowledge graph routes
+app.use('/api/knowledge', knowledgeRoutes);
+
 // Authenticated account and tenant context
 app.use('/api', accountRoutes);
-
-// Legacy routes (for backwards compatibility with Python backend)
-// The frontend calls /analyze directly, not /api/planner/analyze
-app.use('/', plannerRoutes);
+app.use('/api', organizationKnowledgeRoutes);
 
 // ============================================
 // ERROR HANDLING

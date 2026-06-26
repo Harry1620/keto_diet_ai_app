@@ -1,0 +1,162 @@
+.knowledge-page {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 96px;
+  color: #1f2925;
+}
+
+.knowledge-header {
+  display: grid;
+  grid-template-columns: 180px 1fr 180px;
+  align-items: end;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid #cbd3cf;
+}
+
+.knowledge-header > div { text-align: center; }
+.knowledge-header span,
+.knowledge-section-heading p,
+.knowledge-source-main span,
+.knowledge-review span {
+  color: #66736d;
+  font-size: 13px;
+}
+.knowledge-header h1 {
+  margin: 4px 0;
+  font-family: Georgia, serif;
+  font-size: clamp(34px, 6vw, 58px);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.knowledge-header p { margin: 0; }
+.knowledge-header button,
+.knowledge-import-band button,
+.knowledge-review button {
+  min-height: 42px;
+  border: 1px solid #aeb9b4;
+  background: #fff;
+  color: #24352e;
+  cursor: pointer;
+}
+.knowledge-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.knowledge-header-actions {
+  display: grid;
+  gap: 8px;
+}
+.knowledge-header-actions select {
+  min-height: 38px;
+  border: 1px solid #aeb9b4;
+  background: #fff;
+  color: #24352e;
+}
+
+.knowledge-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid #cbd3cf;
+}
+.knowledge-metrics div {
+  padding: 26px 20px;
+  border-right: 1px solid #cbd3cf;
+}
+.knowledge-metrics div:last-child { border-right: 0; }
+.knowledge-metrics strong { display: block; font-size: 28px; }
+.knowledge-metrics span { color: #66736d; font-size: 13px; }
+.knowledge-alert {
+  padding: 12px 16px;
+  border-left: 4px solid #a94442;
+  background: #fff3f1;
+}
+
+.knowledge-import-band {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-bottom: 1px solid #cbd3cf;
+}
+.knowledge-import-band form {
+  display: grid;
+  gap: 12px;
+  padding: 28px;
+}
+.knowledge-import-band form:first-child { border-right: 1px solid #cbd3cf; }
+.knowledge-import-band input,
+.knowledge-import-band select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #aeb9b4;
+  background: #fff;
+  color: #1f2925;
+}
+.knowledge-import-band button {
+  background: #274f3d;
+  color: white;
+  border-color: #274f3d;
+}
+
+.knowledge-section { padding: 32px 0; border-bottom: 1px solid #cbd3cf; }
+.knowledge-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.knowledge-section-heading h2 { margin: 0 0 3px; font-size: 19px; }
+.knowledge-section-heading p { margin: 0; }
+.knowledge-source-table article,
+.knowledge-review article {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 76px;
+  padding: 12px 0;
+  border-top: 1px solid #e0e5e2;
+}
+.knowledge-status {
+  width: fit-content;
+  padding: 5px 8px;
+  border: 1px solid #b9c3be;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.status-ready { border-color: #5f8a73; color: #2d684a; }
+.status-failed { border-color: #b86a60; color: #8c3029; }
+.status-processing, .status-queued { border-color: #b89a51; color: #725b1f; }
+.knowledge-source-main { display: grid; gap: 4px; }
+.knowledge-source-main small { color: #8c3029; }
+.knowledge-source-actions { display: flex; gap: 6px; }
+.knowledge-source-actions button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #c6cfca;
+  background: transparent;
+  cursor: pointer;
+}
+.knowledge-empty { color: #66736d; }
+.knowledge-review article { grid-template-columns: 1fr auto; }
+.knowledge-review article > div { display: grid; gap: 4px; }
+.knowledge-review button { padding: 0 18px; }
+
+@media (max-width: 760px) {
+  .knowledge-header { grid-template-columns: 1fr auto; align-items: center; }
+  .knowledge-header > div { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+  .knowledge-header > button:first-child { grid-row: 2; }
+  .knowledge-header-actions { grid-row: 2; }
+  .knowledge-metrics { grid-template-columns: 1fr 1fr; }
+  .knowledge-metrics div:nth-child(2) { border-right: 0; }
+  .knowledge-metrics div:nth-child(-n+2) { border-bottom: 1px solid #cbd3cf; }
+  .knowledge-import-band { grid-template-columns: 1fr; }
+  .knowledge-import-band form:first-child { border-right: 0; border-bottom: 1px solid #cbd3cf; }
+  .knowledge-source-table article { grid-template-columns: 1fr auto; }
+  .knowledge-status { grid-column: 1; }
+  .knowledge-source-main { grid-column: 1; }
+  .knowledge-source-actions { grid-column: 2; grid-row: 1 / 3; }
+}

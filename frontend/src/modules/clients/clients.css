@@ -984,3 +984,15 @@
     grid-template-columns: 1fr;
   }
 }
+.client-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.client-plan-link {
+  padding: 9px 13px;
+  border: 1px solid currentColor;
+  color: inherit;
+  text-decoration: none;
+}
