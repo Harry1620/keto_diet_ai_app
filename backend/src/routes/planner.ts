@@ -30,6 +30,7 @@ import {
   fetchMarkersForGeneratedPlan,
   generateKetoPlanReportPDF,
   recordPdfExport,
+  fetchPdfExport,
 } from '../services';
 import { DayMeal, DayPreferences, FoodPreference, Goal } from '../types';
 import { requireAuth } from '../middleware/auth';
@@ -40,6 +41,18 @@ import {
   KetoUserProfile,
   Weekday,
 } from '../types/ketoPlanning';
+import { assertPlannerOwnership } from '../services/tenantAccessService';
+import { getOrganizationRole } from '../services/tenantAccessService';
+import {
+  editPlanDraft,
+  listPlansForContext,
+  regeneratePlanDraft,
+  releasePlan,
+  savePlanMealAsRecipe,
+} from '../services/planWorkflowService';
+import type { PlannedKetoDay } from '../types/ketoPlanning';
+import { listValidatedRecipes } from '../services/recipeRepository';
+import { isRecipeAllowedForDiet } from '../services/mealPlanGenerator';
 
 const router = Router();
 
@@ -153,6 +166,7 @@ router.post('/generate-keto-plan', requireAuth, async (req: Request, res: Respon
     const goal = req.body.goal as CanonicalGoal;
     const dietType = req.body.dietType as CanonicalDietType;
     const profile = parseProfile(req.body.profile);
+    const organizationId = getOptionalText(req.body.organizationId);
 
     if (!VALID_CANONICAL_GOALS.has(goal)) {
       res.status(400).json({ error: 'Invalid canonical goal' });
@@ -171,8 +185,16 @@ router.post('/generate-keto-plan', requireAuth, async (req: Request, res: Respon
       });
       return;
     }
+    if (
+      organizationId &&
+      !(await getOrganizationRole(organizationId, req.user!.id))
+    ) {
+      res.status(403).json({ error: 'Organization access denied.' });
+      return;
+    }
 
     const generatedPlan = await generateDeterministicKetoPlan({
+      organizationId,
       profile,
       goal,
       dietType,
@@ -205,6 +227,16 @@ router.post(
       const nonVegDays = parseNonVegDays(
         parseJsonFormField(req.body.non_veg_days),
       );
+      const organizationId = getOptionalText(req.body.organization_id);
+      const workspaceId = getOptionalText(req.body.workspace_id);
+      const clientId = getOptionalText(req.body.client_id);
+
+      await assertPlannerOwnership({
+        organizationId,
+        workspaceId,
+        clientId,
+        userId: req.user!.id,
+      });
 
       if (!VALID_CANONICAL_GOALS.has(goal)) {
         res.status(400).json({ error: 'Invalid canonical goal' });
@@ -235,8 +267,27 @@ router.post(
         });
         return;
       }
+      const markersConfirmed =
+        req.body.markers_confirmed === 'true' ||
+        req.body.markers_confirmed === true;
+      if (
+        extraction.validation.requiresConfirmation &&
+        !markersConfirmed
+      ) {
+        res.status(409).json({
+          error:
+            'Review and confirm the extracted blood markers before generating this plan.',
+          code: 'MARKER_CONFIRMATION_REQUIRED',
+          requires_confirmation: true,
+          markers: extraction.markers,
+          report_hash: extraction.reportHash,
+          blood_report_validation: extraction.validation,
+        });
+        return;
+      }
 
       const generatedPlan = await generateDeterministicKetoPlan({
+        organizationId,
         profile,
         goal,
         dietType,
@@ -247,9 +298,9 @@ router.post(
       const persistence = await persistKetoPlanResult({
         ownership: {
           userId: req.user!.id,
-          organizationId: getOptionalText(req.body.organization_id),
-          workspaceId: getOptionalText(req.body.workspace_id),
-          clientId: getOptionalText(req.body.client_id),
+          organizationId,
+          workspaceId,
+          clientId,
         },
         reportHash: extraction.reportHash,
         markers: extraction.markers,
@@ -306,11 +357,134 @@ router.get('/plans/:planId', requireAuth, async (req: Request, res: Response) =>
       conditions: storedPlan.conditions,
       plan: storedPlan.plan,
       validation: storedPlan.validation,
+      status: storedPlan.status,
+      version: storedPlan.version,
+      recommendations: storedPlan.recommendations,
+      recommended_foods: storedPlan.recommended_foods,
+      foods_to_avoid: storedPlan.foods_to_avoid,
+      override_reason: storedPlan.override_reason,
+      released_at: storedPlan.released_at,
       created_at: storedPlan.created_at,
     });
   } catch (error) {
     console.error('Generated plan lookup error:', error);
     res.status(500).json({ error: 'Failed to load generated plan' });
+  }
+});
+
+router.get('/plans', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const plans = await listPlansForContext({
+      userId: req.user!.id,
+      organizationId: getOptionalText(req.query.organization_id),
+      clientId: getOptionalText(req.query.client_id),
+    });
+    res.json(plans);
+  } catch (error) {
+    res.status(403).json({
+      error: error instanceof Error ? error.message : 'Unable to load plans.',
+    });
+  }
+});
+
+router.get('/recipes', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const organizationId = getOptionalText(req.query.organization_id);
+    const dietType = parseSnakeDietType(req.query.diet_type);
+    const day = req.query.day as Weekday;
+    const nonVegDays = parseNonVegDays(
+      parseJsonFormField(req.query.non_veg_days),
+    );
+    if (!dietType || !VALID_WEEKDAYS.has(day)) {
+      res.status(400).json({ error: 'Valid diet_type and day are required.' });
+      return;
+    }
+    if (
+      organizationId &&
+      !(await getOrganizationRole(organizationId, req.user!.id))
+    ) {
+      res.status(403).json({ error: 'Organization access denied.' });
+      return;
+    }
+    const recipes = (await listValidatedRecipes(organizationId)).filter(
+      (recipe) =>
+        isRecipeAllowedForDiet(recipe, dietType, day, nonVegDays),
+    );
+    res.json(recipes);
+  } catch (error) {
+    console.error('Planner recipe lookup failed:', error);
+    res.status(500).json({ error: 'Unable to load replacement recipes.' });
+  }
+});
+
+router.patch('/plans/:planId/draft', requireAuth, async (req, res) => {
+  try {
+    const plan = await editPlanDraft({
+      planId: req.params.planId,
+      userId: req.user!.id,
+      plan: req.body.plan as PlannedKetoDay[],
+      recommendations: String(req.body.recommendations ?? ''),
+      recommendedFoods: Array.isArray(req.body.recommended_foods)
+        ? req.body.recommended_foods
+        : [],
+      foodsToAvoid: Array.isArray(req.body.foods_to_avoid)
+        ? req.body.foods_to_avoid
+        : [],
+    });
+    res.status(201).json(plan);
+  } catch (error) {
+    res.status(400).json({
+      error: error instanceof Error ? error.message : 'Unable to edit plan.',
+    });
+  }
+});
+
+router.post('/plans/:planId/regenerate', requireAuth, async (req, res) => {
+  try {
+    const plan = await regeneratePlanDraft(req.params.planId, req.user!.id);
+    res.status(201).json(plan);
+  } catch (error) {
+    res.status(400).json({
+      error:
+        error instanceof Error ? error.message : 'Unable to regenerate plan.',
+    });
+  }
+});
+
+router.post('/plans/:planId/release', requireAuth, async (req, res) => {
+  try {
+    const plan = await releasePlan({
+      planId: req.params.planId,
+      userId: req.user!.id,
+      overrideReason: getOptionalText(req.body.override_reason),
+    });
+    res.json(plan);
+  } catch (error) {
+    res.status(400).json({
+      error: error instanceof Error ? error.message : 'Unable to release plan.',
+    });
+  }
+});
+
+router.post('/plans/:planId/save-meal-as-recipe', requireAuth, async (req, res) => {
+  try {
+    const mealType = req.body.meal_type;
+    if (!['breakfast', 'lunch', 'snack', 'dinner'].includes(mealType)) {
+      res.status(400).json({ error: 'Invalid meal type.' });
+      return;
+    }
+    const recipeId = await savePlanMealAsRecipe({
+      planId: req.params.planId,
+      userId: req.user!.id,
+      day: String(req.body.day),
+      mealType,
+    });
+    res.status(201).json({ recipe_id: recipeId });
+  } catch (error) {
+    res.status(400).json({
+      error:
+        error instanceof Error ? error.message : 'Unable to save plan meal.',
+    });
   }
 });
 
@@ -337,12 +511,22 @@ router.post('/plans/:planId/pdf', requireAuth, async (req: Request, res: Respons
     const exportRecord = await recordPdfExport({
       storedPlan,
       filename,
+      pdfBuffer,
       metadata: {
         byteLength: pdfBuffer.byteLength,
         source: 'api',
       },
     });
 
+    if (req.query.delivery === 'signed') {
+      res.json({
+        export_id: exportRecord.exportId,
+        filename,
+        signed_url: exportRecord.signedUrl ?? null,
+        expires_in_seconds: exportRecord.signedUrl ? 900 : null,
+      });
+      return;
+    }
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('X-PDF-Export-Persisted', String(exportRecord.persisted));
@@ -355,6 +539,33 @@ router.post('/plans/:planId/pdf', requireAuth, async (req: Request, res: Respons
     res.status(500).json({ error: 'Failed to generate keto plan PDF' });
   }
 });
+
+router.get(
+  '/plans/:planId/pdf/:exportId',
+  requireAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const exported = await fetchPdfExport({
+        planId: req.params.planId,
+        exportId: req.params.exportId,
+        userId: req.user!.id,
+      });
+      if (!exported) {
+        res.status(404).json({ error: 'PDF export not found' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${exported.filename}"`,
+      );
+      res.send(exported.buffer);
+    } catch (error) {
+      console.error('Stored PDF export download failed:', error);
+      res.status(500).json({ error: 'Failed to download PDF export' });
+    }
+  },
+);
 
 /**
  * Analyze blood report and generate a 7-day meal plan.
@@ -371,7 +582,7 @@ router.post('/plans/:planId/pdf', requireAuth, async (req: Request, res: Respons
  *   plan: DayMeal[]
  * }
  */
-router.post('/analyze', upload.array('files'), async (req: Request, res: Response) => {
+router.post('/analyze', requireAuth, upload.array('files'), async (req: Request, res: Response) => {
   try {
     const files = req.files as Express.Multer.File[];
     const goal = (req.body.goal || 'Lose weight') as Goal;
@@ -440,7 +651,7 @@ router.post('/analyze', upload.array('files'), async (req: Request, res: Respons
  * 
  * Response: PDF file stream
  */
-router.post('/download-meal-plan', upload.none(), async (req: Request, res: Response) => {
+router.post('/download-meal-plan', requireAuth, upload.none(), async (req: Request, res: Response) => {
   try {
     const goal = req.body.goal || 'Lose weight';
     const foodPref = (req.body.food_pref || 'Mostly vegetarian') as FoodPreference;

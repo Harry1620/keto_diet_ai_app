@@ -162,9 +162,14 @@ export default function ClientProfilePage() {
           <h1>{client.full_name || client.email}</h1>
           <p>{client.email}</p>
         </div>
-        <span className={`status-pill status-${client.status}`}>
-          {client.status}
-        </span>
+        <div className="client-profile-actions">
+          <Link className="client-plan-link" to={`/clients/${client.id}/plans`}>
+            Care plans
+          </Link>
+          <span className={`status-pill status-${client.status}`}>
+            {client.status}
+          </span>
+        </div>
       </header>
 
       {error && <p className="clients-alert">{error}</p>}

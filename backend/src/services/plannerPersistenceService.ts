@@ -49,12 +49,23 @@ export interface StoredGeneratedPlan {
   conditions: KetoCondition[];
   plan: GeneratedKetoPlan['plan'];
   validation: GeneratedKetoPlan['validation'];
+  status: 'generating' | 'draft' | 'released' | 'superseded';
+  version: number;
+  parent_plan_id: string | null;
+  recommendations: string;
+  recommended_foods: string[];
+  foods_to_avoid: string[];
+  override_reason: string | null;
+  released_at: string | null;
+  released_by: string | null;
   created_at: string;
 }
 
 export interface PdfExportRecord {
   persisted: boolean;
   exportId: string | null;
+  storagePath?: string | null;
+  signedUrl?: string | null;
   skippedReason?: string;
 }
 
@@ -118,11 +129,22 @@ export async function persistKetoPlanResult(
       conditions: input.generatedPlan.conditions,
       plan: input.generatedPlan.plan,
       validation: input.generatedPlan.validation,
+      status: 'draft',
+      updated_by: input.ownership.userId,
     })
     .select('id')
     .single();
 
   if (planError) throw planError;
+
+  await supabaseAdmin.from('plan_events').insert({
+    generated_plan_id: generatedPlan.id,
+    organization_id: ownershipRow.organization_id,
+    client_id: ownershipRow.client_id,
+    actor_user_id: input.ownership.userId,
+    event_type: 'generated',
+    details: { validation: input.generatedPlan.validation },
+  });
 
   return {
     persisted: true,
@@ -158,6 +180,15 @@ export async function fetchGeneratedKetoPlan(
       conditions,
       plan,
       validation,
+      status,
+      version,
+      parent_plan_id,
+      recommendations,
+      recommended_foods,
+      foods_to_avoid,
+      override_reason,
+      released_at,
+      released_by,
       created_at
     `,
     )
@@ -167,10 +198,9 @@ export async function fetchGeneratedKetoPlan(
   if (error) throw error;
   if (!data) return null;
 
-  if (data.user_id !== userId) {
-    const organizationId = nullable(data.organization_id);
-    const workspaceId = nullable(data.workspace_id);
-    if (!organizationId || !workspaceId) return null;
+  const organizationId = nullable(data.organization_id);
+  const workspaceId = nullable(data.workspace_id);
+  if (organizationId && workspaceId) {
 
     const [
       organizationMembershipResult,
@@ -215,11 +245,14 @@ export async function fetchGeneratedKetoPlan(
     const isOrganizationAdmin =
       organizationRole === 'owner' || organizationRole === 'admin';
     const hasWorkspaceAccess = Boolean(workspaceMembershipResult.data);
-    const isLinkedClient = Boolean(clientResult.data);
+    const isLinkedClient =
+      Boolean(clientResult.data) && data.status === 'released';
 
     if (!isOrganizationAdmin && !hasWorkspaceAccess && !isLinkedClient) {
       return null;
     }
+  } else if (data.user_id !== userId) {
+    return null;
   }
 
   return data as StoredGeneratedPlan;
@@ -246,6 +279,7 @@ export async function fetchMarkersForGeneratedPlan(
 export async function recordPdfExport(input: {
   storedPlan: StoredGeneratedPlan;
   filename: string;
+  pdfBuffer: Buffer;
   metadata?: Record<string, unknown>;
 }): Promise<PdfExportRecord> {
   if (!hasSupabaseEnvironment()) {
@@ -267,7 +301,7 @@ export async function recordPdfExport(input: {
       workspace_id: nullable(input.storedPlan.workspace_id),
       client_id: nullable(input.storedPlan.client_id),
       filename: input.filename,
-      status: 'generated',
+      status: 'pending',
       metadata: input.metadata ?? {},
     })
     .select('id')
@@ -275,8 +309,69 @@ export async function recordPdfExport(input: {
 
   if (error) throw error;
 
+  const scope = input.storedPlan.organization_id ?? input.storedPlan.user_id;
+  const storagePath = `${scope}/${input.storedPlan.id}/${data.id}.pdf`;
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('plan-exports')
+    .upload(storagePath, input.pdfBuffer, {
+      contentType: 'application/pdf',
+      upsert: false,
+    });
+  if (uploadError) {
+    await supabaseAdmin
+      .from('pdf_exports')
+      .update({ status: 'failed', metadata: { error: uploadError.message } })
+      .eq('id', data.id);
+    throw uploadError;
+  }
+
+  const { error: updateError } = await supabaseAdmin
+    .from('pdf_exports')
+    .update({
+      status: 'generated',
+      storage_path: storagePath,
+      metadata: input.metadata ?? {},
+    })
+    .eq('id', data.id);
+  if (updateError) throw updateError;
+
+  const { data: signedData, error: signedError } = await supabaseAdmin.storage
+    .from('plan-exports')
+    .createSignedUrl(storagePath, 60 * 15);
+  if (signedError) throw signedError;
+
   return {
     persisted: true,
     exportId: data.id,
+    storagePath,
+    signedUrl: signedData.signedUrl,
+  };
+}
+
+export async function fetchPdfExport(input: {
+  planId: string;
+  exportId: string;
+  userId: string;
+}): Promise<{ buffer: Buffer; filename: string } | null> {
+  const plan = await fetchGeneratedKetoPlan(input.planId, input.userId);
+  if (!plan) return null;
+  const { supabaseAdmin } = await import('../config/supabase');
+
+  const { data, error } = await supabaseAdmin
+    .from('pdf_exports')
+    .select('filename, storage_bucket, storage_path, status')
+    .eq('id', input.exportId)
+    .eq('generated_plan_id', input.planId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.storage_path || data.status !== 'generated') return null;
+
+  const { data: file, error: downloadError } = await supabaseAdmin.storage
+    .from(data.storage_bucket)
+    .download(data.storage_path);
+  if (downloadError) throw downloadError;
+  return {
+    buffer: Buffer.from(await file.arrayBuffer()),
+    filename: data.filename,
   };
 }

@@ -50,6 +50,7 @@ function getStringArray(value: unknown): string[] {
 
 function toKnowledgeNoteUpsert(note: ScannedKnowledgeNote) {
   return {
+    organization_id: null,
     source_path: note.relativePath,
     content_hash: note.contentHash,
     note_type: note.noteType,
@@ -62,6 +63,7 @@ function toKnowledgeNoteUpsert(note: ScannedKnowledgeNote) {
 
 function toRecipeUpsert(note: ScannedKnowledgeNote, noteId: string) {
   return {
+    organization_id: null,
     knowledge_note_id: noteId,
     title: getString(note.frontmatter.title),
     meal_type: getString(note.frontmatter.meal_type),
@@ -91,6 +93,7 @@ function toRecipeUpsert(note: ScannedKnowledgeNote, noteId: string) {
 
 function toValidationFailureUpsert(note: ScannedKnowledgeNote, noteId?: string) {
   return {
+    organization_id: null,
     knowledge_note_id: noteId ?? null,
     source_path: note.relativePath,
     title: getString(note.frontmatter.title) || null,
@@ -114,7 +117,7 @@ async function persistScanResult(
   const noteRows = scanResult.notes.map(toKnowledgeNoteUpsert);
   const { data: persistedNotes, error: noteError } = await supabaseAdmin
     .from('knowledge_notes')
-    .upsert(noteRows, { onConflict: 'source_path' })
+    .upsert(noteRows, { onConflict: 'organization_id,source_path' })
     .select('id, source_path');
 
   if (noteError) throw noteError;
@@ -156,7 +159,9 @@ async function persistScanResult(
   if (validRecipeRows.length > 0) {
     const { error: recipeError } = await supabaseAdmin
       .from('recipes')
-      .upsert(validRecipeRows, { onConflict: 'source_path' });
+      .upsert(validRecipeRows, {
+        onConflict: 'organization_id,source_path',
+      });
     if (recipeError) throw recipeError;
   }
 
@@ -169,7 +174,9 @@ async function persistScanResult(
   if (invalidRecipeRows.length > 0) {
     const { error: failureError } = await supabaseAdmin
       .from('recipe_validation_failures')
-      .upsert(invalidRecipeRows, { onConflict: 'source_path' });
+      .upsert(invalidRecipeRows, {
+        onConflict: 'organization_id,source_path',
+      });
     if (failureError) throw failureError;
   }
 

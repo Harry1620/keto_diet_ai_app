@@ -46,6 +46,12 @@ const ClientProfilePage = lazy(
 const InvitationPage = lazy(
   () => import('../modules/clients/InvitationPage'),
 );
+const KnowledgeBasePage = lazy(
+  () => import('../modules/knowledge/KnowledgeBasePage'),
+);
+const PlanStudioPage = lazy(
+  () => import('../modules/plans/PlanStudioPage'),
+);
 
 function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -144,6 +150,9 @@ function App() {
     isInvitationRoute ||
     isInitialOnboarding ||
     location.pathname.startsWith('/organizations/');
+  const isFocusedWorkflow =
+    location.pathname === '/knowledge' ||
+    location.pathname.endsWith('/plans');
 
   return (
     <div className="app-container">
@@ -201,6 +210,26 @@ function App() {
               }
             />
             <Route
+              path="/clients/:clientId/plans"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <PlanStudioPage />
+                  </TenantRoute>
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/knowledge"
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <KnowledgeBasePage />
+                  </TenantRoute>
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
               path="/"
               element={
                 <AuthenticatedRoute>
@@ -253,7 +282,7 @@ function App() {
         </Suspense>
       </main>
 
-      {!hideBottomNav && <BottomNav />}
+      {!hideBottomNav && !isFocusedWorkflow && <BottomNav />}
       <Analytics />
     </div>
   );

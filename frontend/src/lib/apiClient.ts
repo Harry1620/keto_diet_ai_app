@@ -4,6 +4,22 @@ const API_BASE = (
   import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com'
 ).trim();
 
+export class ApiRequestError extends Error {
+  status: number;
+  body: Record<string, unknown> | null;
+
+  constructor(
+    message: string,
+    status: number,
+    body: Record<string, unknown> | null,
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.body = body;
+  }
+}
+
 async function readResponse<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => null)) as
     | { error?: string }
@@ -18,7 +34,13 @@ async function readResponse<T>(response: Response): Promise<T> {
       typeof body.error === 'string'
         ? body.error
         : null;
-    throw new Error(errorMessage || 'Request failed');
+    throw new ApiRequestError(
+      errorMessage || 'Request failed',
+      response.status,
+      body && typeof body === 'object'
+        ? (body as Record<string, unknown>)
+        : null,
+    );
   }
 
   return body as T;
@@ -60,4 +82,51 @@ export async function publicApiRequest<T>(
     },
   });
   return readResponse<T>(response);
+}
+
+export async function apiFormRequest<T>(
+  path: string,
+  formData: FormData,
+  options: Omit<RequestInit, 'body'> = {},
+): Promise<T> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw new Error('Authentication required');
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    method: options.method ?? 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      ...options.headers,
+    },
+    body: formData,
+  });
+  return readResponse<T>(response);
+}
+
+export async function apiBlobRequest(
+  path: string,
+  options: RequestInit = {},
+): Promise<Blob> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) throw new Error('Authentication required');
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      ...options.headers,
+    },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(body?.error || 'Request failed');
+  }
+  return response.blob();
 }

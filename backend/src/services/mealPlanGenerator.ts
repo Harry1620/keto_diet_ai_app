@@ -13,7 +13,7 @@ import {
 } from '../types/ketoPlanning';
 import { detectKetoConditions } from './deficiencyService';
 import { validateGeneratedKetoPlan } from './ketoValidationService';
-import { listValidatedVaultRecipes } from './recipeRepository';
+import { listValidatedRecipes } from './recipeRepository';
 
 const DAYS: Weekday[] = [
   'monday',
@@ -88,7 +88,7 @@ function calculateTargets(input: KetoMealPlanInput): NutritionTargets {
   };
 }
 
-function isRecipeAllowedForDiet(
+export function isRecipeAllowedForDiet(
   recipe: KetoRecipe,
   dietType: CanonicalDietType,
   day: Weekday,
@@ -152,6 +152,7 @@ function scoreRecipe(
   score += Math.max(0, 12 - recipe.netCarbs);
   score += Math.min(recipe.protein / 5, 8);
   score -= recipeUseCount * 10;
+  if (recipe.organizationId) score += 100;
 
   return score;
 }
@@ -174,6 +175,10 @@ function toPlannedMeal(recipe: KetoRecipe): PlannedKetoMeal {
     calories: recipe.calories,
     supports: recipe.supports,
     conditions: recipe.conditions,
+    foods: recipe.foods ?? [],
+    ingredients: recipe.ingredients ?? [],
+    instructions: recipe.instructions ?? [],
+    portionText: recipe.portionText ?? null,
   };
 }
 
@@ -247,8 +252,10 @@ function chooseRecipe(input: {
 
 export async function generateDeterministicKetoPlan(
   input: KetoMealPlanInput,
+  recipePool?: KetoRecipe[],
 ): Promise<GeneratedKetoPlan> {
-  const recipes = await listValidatedVaultRecipes();
+  const recipes =
+    recipePool ?? (await listValidatedRecipes(input.organizationId));
   const conditions = detectKetoConditions(input.markers, input.profile);
   const targets = calculateTargets(input);
   const useCounts = new Map<string, number>();

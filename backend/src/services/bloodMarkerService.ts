@@ -1,4 +1,3 @@
-// @ts-expect-error - pdf-parse doesn't have proper type definitions
 import pdf from 'pdf-parse';
 import { createHash } from 'crypto';
 import { CanonicalBloodMarkers } from '../types/ketoPlanning';
@@ -15,6 +14,14 @@ export interface CanonicalBloodReportExtraction {
     code?: BloodMarkerExtractionCode;
     detectedMarkers: string[];
     message?: string;
+    extractionMethod?: 'digital_pdf' | 'google_document_ai';
+    confidence: number;
+    unresolvedMarkers: string[];
+    conflicts: Array<{
+      marker: keyof CanonicalBloodMarkers;
+      values: number[];
+    }>;
+    requiresConfirmation: boolean;
   };
 }
 
@@ -112,27 +119,43 @@ function emptyMarkers(): CanonicalBloodMarkers {
   };
 }
 
-function extractCandidateNumber(
+function normalizeMarkerValue(
+  marker: (typeof MARKER_DEFINITIONS)[number],
+  value: number,
+  context: string,
+): number {
+  if (!/\bmmol\s*\/\s*l\b/i.test(context)) return value;
+  if (marker.key === 'fasting_glucose') return Number((value * 18).toFixed(1));
+  if (marker.key === 'triglycerides') return Number((value * 88.57).toFixed(1));
+  if (marker.key === 'hdl' || marker.key === 'ldl') {
+    return Number((value * 38.67).toFixed(1));
+  }
+  return value;
+}
+
+function extractCandidateNumbers(
   text: string,
   marker: (typeof MARKER_DEFINITIONS)[number],
-): number | null {
+): number[] {
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
+  const candidates: number[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     if (!marker.pattern.test(lines[index])) continue;
 
-    const context = lines.slice(index, index + 4).join(' ');
+    const context = lines.slice(index, index + 2).join(' ');
     const numbers = [...context.matchAll(/(?<![A-Za-z])(\d{1,4}(?:\.\d+)?)/g)]
       .map((match) => Number(match[1]))
+      .map((value) => normalizeMarkerValue(marker, value, context))
       .filter((value) => value >= marker.min && value <= marker.max);
 
-    if (numbers.length > 0) return numbers[0];
+    if (numbers.length > 0) candidates.push(numbers[0]);
   }
 
-  return null;
+  return [...new Set(candidates)];
 }
 
 function detectedMarkerLabels(markers: CanonicalBloodMarkers): string[] {
@@ -156,15 +179,27 @@ export function extractCanonicalBloodMarkersFromText(
         detectedMarkers: [],
         message:
           'We could not read this PDF as a digital blood report. Please upload a selectable-text PDF.',
+        confidence: 0,
+        unresolvedMarkers: MARKER_DEFINITIONS.map((marker) => marker.label),
+        conflicts: [],
+        requiresConfirmation: false,
       },
     };
   }
 
+  const conflicts: CanonicalBloodReportExtraction['validation']['conflicts'] = [];
   for (const marker of MARKER_DEFINITIONS) {
-    markers[marker.key] = extractCandidateNumber(trimmedText, marker);
+    const candidates = extractCandidateNumbers(trimmedText, marker);
+    markers[marker.key] = candidates[0] ?? null;
+    if (candidates.length > 1) {
+      conflicts.push({ marker: marker.key, values: candidates });
+    }
   }
 
   const detectedMarkers = detectedMarkerLabels(markers);
+  const unresolvedMarkers = MARKER_DEFINITIONS.filter(
+    (marker) => markers[marker.key] === null,
+  ).map((marker) => marker.label);
   if (detectedMarkers.length === 0) {
     return {
       markers,
@@ -174,6 +209,10 @@ export function extractCanonicalBloodMarkersFromText(
         detectedMarkers,
         message:
           'This report does not include supported readable markers for keto planning.',
+        confidence: 0,
+        unresolvedMarkers,
+        conflicts,
+        requiresConfirmation: false,
       },
     };
   }
@@ -183,6 +222,12 @@ export function extractCanonicalBloodMarkersFromText(
     validation: {
       readable: true,
       detectedMarkers,
+      confidence:
+        conflicts.length > 0 ? 0.55 : detectedMarkers.length === 1 ? 0.7 : 0.95,
+      unresolvedMarkers,
+      conflicts,
+      requiresConfirmation:
+        conflicts.length > 0 || detectedMarkers.length === 1,
     },
   };
 }
@@ -196,12 +241,26 @@ export async function extractCanonicalBloodMarkersFromPdf(
     const data = await pdf(buffer);
     const text = data.text || '';
     const extraction = extractCanonicalBloodMarkersFromText(text);
+    if (extraction.validation.readable) {
+      return {
+        markers: extraction.markers,
+        reportHash,
+        validation: {
+          ...extraction.validation,
+          extractionMethod: 'digital_pdf',
+        },
+      };
+    }
 
-    return {
-      markers: extraction.markers,
-      reportHash,
-      validation: extraction.validation,
-    };
+    const ocrExtraction = await extractWithGoogleDocumentAi(buffer);
+    if (ocrExtraction) {
+      return {
+        markers: ocrExtraction.markers,
+        reportHash,
+        validation: ocrExtraction.validation,
+      };
+    }
+    return { markers: extraction.markers, reportHash, validation: extraction.validation };
   } catch (error) {
     console.error('Canonical blood marker extraction failed:', error);
     return {
@@ -213,7 +272,66 @@ export async function extractCanonicalBloodMarkersFromPdf(
         detectedMarkers: [],
         message:
           'We could not read this PDF as a digital blood report. Please upload a selectable-text PDF.',
+        confidence: 0,
+        unresolvedMarkers: MARKER_DEFINITIONS.map((marker) => marker.label),
+        conflicts: [],
+        requiresConfirmation: false,
       },
     };
+  }
+}
+
+async function extractWithGoogleDocumentAi(
+  buffer: Buffer,
+): Promise<Pick<CanonicalBloodReportExtraction, 'markers' | 'validation'> | null> {
+  const projectId = process.env.GOOGLE_DOCUMENT_AI_PROJECT_ID?.trim();
+  const location = process.env.GOOGLE_DOCUMENT_AI_LOCATION?.trim();
+  const processorId = process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID?.trim();
+  if (!projectId || !location || !processorId) return null;
+
+  try {
+    const { DocumentProcessorServiceClient } = await import(
+      '@google-cloud/documentai'
+    );
+    const serviceAccountJson =
+      process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+    const credentials = serviceAccountJson
+      ? (JSON.parse(serviceAccountJson) as {
+          client_email: string;
+          private_key: string;
+        })
+      : undefined;
+    const client = new DocumentProcessorServiceClient({
+      apiEndpoint: `${location}-documentai.googleapis.com`,
+      credentials,
+    });
+    const name = client.processorPath(projectId, location, processorId);
+    const [result] = await client.processDocument({
+      name,
+      rawDocument: {
+        content: buffer.toString('base64'),
+        mimeType: 'application/pdf',
+      },
+    });
+    const extraction = extractCanonicalBloodMarkersFromText(
+      result.document?.text ?? '',
+    );
+    return {
+      markers: extraction.markers,
+      validation: {
+        ...extraction.validation,
+        extractionMethod: 'google_document_ai',
+        confidence: extraction.validation.readable
+          ? Math.min(extraction.validation.confidence, 0.8)
+          : 0,
+        requiresConfirmation: extraction.validation.readable,
+        message: extraction.validation.readable
+          ? undefined
+          : extraction.validation.message,
+      },
+    };
+  } catch (error) {
+    console.error('Google Document AI blood report OCR failed:', error);
+    return null;
   }
 }

@@ -21,12 +21,12 @@
  */
 
 import type { AnalyzeResponse, DayPreferences, WeeklyMealPlan } from './types';
+import { apiBlobRequest, apiFormRequest } from '../../lib/apiClient';
 
 /**
  * Base URL for API calls
  * Uses environment variable if available, otherwise defaults to hosted Production URL
  */
-const API_BASE = (import.meta.env.VITE_API_URL || '').trim();
 const PDF_CACHE_TTL_MS = 15 * 60 * 1000;
 const PDF_CACHE_MAX_ENTRIES = 6;
 
@@ -165,23 +165,10 @@ export async function analyzeReports(
   formData.append('day_preferences', JSON.stringify(dayPreferences));
 
   try {
-    const response = await fetch(`${API_BASE}/api/planner/analyze`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => null);
-
-      throw new PlannerApiError(
-        errorBody?.error || `Analysis failed: ${response.statusText}`,
-        response.status,
-        '/analyze',
-        errorBody?.code,
-      );
-    }
-
-    return response.json();
+    return await apiFormRequest<AnalyzeResponse>(
+      '/api/planner/analyze',
+      formData,
+    );
   } catch (error) {
     if (error instanceof PlannerApiError) {
       throw error;
@@ -244,24 +231,13 @@ export async function downloadMealPlan(
   };
 
   try {
-    const response = await fetch(`${API_BASE}/api/planner/download-meal-plan`, {
+    const blob = await apiBlobRequest('/api/planner/download-meal-plan', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
     });
-
-    if (!response.ok) {
-      throw new PlannerApiError(
-        `Download failed: ${response.statusText}`,
-        response.status,
-        '/download-meal-plan'
-      );
-    }
-
-    // Convert response to downloadable blob
-    const blob = await response.blob();
     setCachedPdf(cacheKey, blob);
     triggerPdfDownload(blob, filename);
   } catch (error) {

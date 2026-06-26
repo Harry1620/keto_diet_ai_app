@@ -1,0 +1,356 @@
+import { createHash } from 'crypto';
+import { supabaseAdmin } from '../config/supabase';
+import { validateRecipeNote } from './knowledgeGraphService';
+import { extractKnowledgeSource } from './knowledgeExtractionService';
+import { structureKnowledgeDocument } from './knowledgeAiService';
+import { embedKnowledgeChunks } from './knowledgeEmbeddingService';
+import type { KnowledgeSourceRecord } from './knowledgeSourceService';
+
+interface IngestionJobRecord {
+  id: string;
+  organization_id: string;
+  source_id: string;
+  attempt_count: number;
+  max_attempts: number;
+}
+
+async function updateJob(
+  jobId: string,
+  values: Record<string, unknown>,
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('ingestion_jobs')
+    .update(values)
+    .eq('id', jobId);
+  if (error) throw error;
+}
+
+async function addEvent(
+  job: IngestionJobRecord,
+  stage: string,
+  message: string,
+  level: 'info' | 'warning' | 'error' = 'info',
+  details: Record<string, unknown> = {},
+): Promise<void> {
+  const { error } = await supabaseAdmin.from('ingestion_job_events').insert({
+    job_id: job.id,
+    organization_id: job.organization_id,
+    level,
+    stage,
+    message,
+    details,
+  });
+  if (error) throw error;
+}
+
+function buildRecipeMarkdown(recipe: {
+  title: string;
+  ingredients: Array<{ item: string; quantity: string }>;
+  instructions: string[];
+}): string {
+  return [
+    `# ${recipe.title}`,
+    '',
+    '## Ingredients',
+    ...recipe.ingredients.map(
+      (ingredient) => `- ${ingredient.quantity} ${ingredient.item}`.trim(),
+    ),
+    '',
+    '## Instructions',
+    ...recipe.instructions.map((instruction, index) => `${index + 1}. ${instruction}`),
+  ].join('\n');
+}
+
+async function persistDocument(input: {
+  job: IngestionJobRecord;
+  source: KnowledgeSourceRecord;
+  documentIndex: number;
+  document: Awaited<ReturnType<typeof structureKnowledgeDocument>>['document'];
+  sourcePath: string;
+  sourceUrl: string | null;
+  rawText: string;
+}): Promise<{
+  recipes: number;
+  quarantined: number;
+  embeddingTokens: number;
+}> {
+  const contentHash = createHash('sha256')
+    .update(input.rawText)
+    .digest('hex');
+  const notePath = `${input.source.id}/${input.documentIndex}-${input.sourcePath}`;
+  const noteStatus =
+    input.document.confidence >= 0.85 ? 'published' : 'quarantined';
+  const { data: note, error: noteError } = await supabaseAdmin
+    .from('knowledge_notes')
+    .upsert(
+      {
+        organization_id: input.job.organization_id,
+        source_id: input.source.id,
+        source_path: notePath,
+        content_hash: contentHash,
+        note_type: input.document.type,
+        title: input.document.title,
+        frontmatter: {
+          type: input.document.type,
+          topics: input.document.topics,
+          supports: input.document.supports,
+        },
+        body: `# ${input.document.title}\n\n${input.document.summary}`,
+        validation_errors: [],
+        publication_status: noteStatus,
+        extraction_confidence: input.document.confidence,
+        provenance: { sourceUrl: input.sourceUrl },
+      },
+      { onConflict: 'organization_id,source_path' },
+    )
+    .select('id')
+    .single();
+  if (noteError) throw noteError;
+
+  const chunkContents =
+    input.document.summary
+      .match(/[\s\S]{1,1800}(?:\s|$)/g)
+      ?.map((content) => content.trim()) ?? [];
+  const embeddingResult = await embedKnowledgeChunks(chunkContents);
+  const chunks = chunkContents.map((content, chunkIndex) => ({
+      organization_id: input.job.organization_id,
+      note_id: note.id,
+      chunk_index: chunkIndex,
+      content,
+      token_count: Math.ceil(content.length / 4),
+      embedding: embeddingResult.embeddings[chunkIndex] ?? [],
+      metadata: { source_id: input.source.id },
+    }));
+  if (chunks.length > 0) {
+    const { error } = await supabaseAdmin
+      .from('knowledge_chunks')
+      .upsert(chunks, { onConflict: 'note_id,chunk_index' });
+    if (error) throw error;
+  }
+
+  let publishedRecipes = 0;
+  let quarantinedRecipes = 0;
+  for (const [recipeIndex, recipe] of input.document.recipes.entries()) {
+    const recipeBody = buildRecipeMarkdown(recipe);
+    const parsed = {
+      absolutePath: '',
+      relativePath: `${notePath}/recipe-${recipeIndex}`,
+      contentHash: createHash('sha256').update(recipeBody).digest('hex'),
+      frontmatter: {
+        type: 'recipe',
+        ...recipe,
+      } as unknown as Record<string, unknown>,
+      body: recipeBody,
+      wikilinks: [],
+    };
+    const validation = validateRecipeNote(parsed);
+    const publish =
+      validation.valid && recipe.confidence >= 0.85 && recipe.keto_safe;
+    const sourcePath = `${notePath}/recipe-${recipeIndex}`;
+
+    if (publish) {
+      const { error } = await supabaseAdmin.from('recipes').upsert(
+        {
+          knowledge_note_id: note.id,
+          organization_id: input.job.organization_id,
+          source_id: input.source.id,
+          title: recipe.title,
+          meal_type: recipe.meal_type,
+          diet: recipe.diet,
+          supports: recipe.supports,
+          conditions: recipe.conditions,
+          protein: recipe.protein,
+          fat: recipe.fat,
+          net_carbs: recipe.net_carbs,
+          calories: recipe.calories,
+          vegetarian: recipe.vegetarian,
+          vegan: recipe.vegan,
+          non_veg: recipe.non_veg,
+          contains_dairy: recipe.contains_dairy,
+          contains_eggs: recipe.contains_eggs,
+          contains_meat: recipe.contains_meat,
+          contains_seafood: recipe.contains_seafood,
+          keto_safe: recipe.keto_safe,
+          servings: recipe.servings,
+          source_path: sourcePath,
+          content_hash: parsed.contentHash,
+          publication_status: 'published',
+          extraction_confidence: recipe.confidence,
+          foods: recipe.foods,
+          ingredients: recipe.ingredients,
+          instructions: recipe.instructions,
+          provenance: { sourceUrl: input.sourceUrl },
+        },
+        { onConflict: 'organization_id,source_path' },
+      );
+      if (error) throw error;
+      publishedRecipes += 1;
+    } else {
+      const errors = validation.errors.length
+        ? validation.errors
+        : ['Recipe extraction confidence is below 0.85.'];
+      const { error } = await supabaseAdmin
+        .from('recipe_validation_failures')
+        .upsert(
+          {
+            knowledge_note_id: note.id,
+            organization_id: input.job.organization_id,
+            source_id: input.source.id,
+            source_path: sourcePath,
+            title: recipe.title,
+            errors,
+            content_hash: parsed.contentHash,
+            candidate: recipe,
+          },
+          { onConflict: 'organization_id,source_path' },
+        );
+      if (error) throw error;
+      quarantinedRecipes += 1;
+    }
+  }
+  const edgeTargets = [
+    ...input.document.topics,
+    ...input.document.supports,
+  ].filter(Boolean);
+  if (edgeTargets.length > 0) {
+    const { error } = await supabaseAdmin.from('knowledge_edges').upsert(
+      [...new Set(edgeTargets)].map((targetTitle) => ({
+        organization_id: input.job.organization_id,
+        source_note_id: note.id,
+        target_title: targetTitle,
+        edge_type: 'semantic_topic',
+      })),
+      { onConflict: 'source_note_id,target_title,edge_type' },
+    );
+    if (error) throw error;
+  }
+
+  return {
+    recipes: publishedRecipes,
+    quarantined: quarantinedRecipes,
+    embeddingTokens: embeddingResult.usage.totalTokens,
+  };
+}
+
+export async function processKnowledgeJob(job: IngestionJobRecord): Promise<void> {
+  const { data: source, error: sourceError } = await supabaseAdmin
+    .from('knowledge_sources')
+    .select('*')
+    .eq('id', job.source_id)
+    .eq('organization_id', job.organization_id)
+    .single();
+  if (sourceError) throw sourceError;
+
+  await supabaseAdmin
+    .from('knowledge_sources')
+    .update({ status: 'processing', error_message: null })
+    .eq('id', source.id);
+  await addEvent(job, 'extracting', 'Extracting source content.');
+  await updateJob(job.id, { stage: 'extracting', progress: 10 });
+
+  const documents = await extractKnowledgeSource(source as KnowledgeSourceRecord);
+  if (documents.length === 0) throw new Error('No usable content was extracted.');
+
+  let recipes = 0;
+  let quarantined = 0;
+  let aiInputTokens = 0;
+  let aiOutputTokens = 0;
+  let embeddingTokens = 0;
+  for (const [index, document] of documents.entries()) {
+    await updateJob(job.id, {
+      stage: 'structuring',
+      progress: 10 + Math.round((index / documents.length) * 80),
+    });
+    const structured = await structureKnowledgeDocument(document);
+    aiInputTokens += structured.usage.inputTokens;
+    aiOutputTokens += structured.usage.outputTokens;
+    const counts = await persistDocument({
+      job,
+      source: source as KnowledgeSourceRecord,
+      documentIndex: index,
+      document: structured.document,
+      sourcePath: document.sourcePath,
+      sourceUrl: document.sourceUrl,
+      rawText: document.text,
+    });
+    recipes += counts.recipes;
+    quarantined += counts.quarantined;
+    embeddingTokens += counts.embeddingTokens;
+  }
+
+  const status = quarantined > 0 ? 'partial' : 'ready';
+  await supabaseAdmin
+    .from('knowledge_sources')
+    .update({
+      status,
+      last_ingested_at: new Date().toISOString(),
+      extraction_metadata: {
+        documents: documents.length,
+        publishedRecipes: recipes,
+        quarantinedRecipes: quarantined,
+        usage: {
+          aiInputTokens,
+          aiOutputTokens,
+          embeddingTokens,
+        },
+      },
+    })
+    .eq('id', source.id);
+  await updateJob(job.id, {
+    status: 'completed',
+    stage: 'completed',
+    progress: 100,
+    completed_at: new Date().toISOString(),
+    result: { documents: documents.length, recipes, quarantined },
+    usage_metadata: {
+      aiInputTokens,
+      aiOutputTokens,
+      embeddingTokens,
+    },
+  });
+  await addEvent(job, 'completed', 'Knowledge source ingestion completed.', 'info', {
+    documents: documents.length,
+    recipes,
+    quarantined,
+    aiInputTokens,
+    aiOutputTokens,
+    embeddingTokens,
+  });
+}
+
+export async function failKnowledgeJob(
+  job: IngestionJobRecord,
+  error: unknown,
+): Promise<void> {
+  const message = error instanceof Error ? error.message : 'Unknown ingestion error';
+  const retry = job.attempt_count < job.max_attempts;
+  await updateJob(job.id, {
+    status: retry ? 'queued' : 'failed',
+    stage: retry ? 'retry_scheduled' : 'failed',
+    error_message: message,
+    available_at: retry
+      ? new Date(Date.now() + 30_000 * 2 ** Math.max(0, job.attempt_count - 1)).toISOString()
+      : new Date().toISOString(),
+    completed_at: retry ? null : new Date().toISOString(),
+  });
+  await supabaseAdmin
+    .from('knowledge_sources')
+    .update({ status: retry ? 'queued' : 'failed', error_message: message })
+    .eq('id', job.source_id);
+  await addEvent(
+    job,
+    retry ? 'retry_scheduled' : 'failed',
+    message,
+    'error',
+  );
+}
+
+export async function claimKnowledgeJob(
+  workerName: string,
+): Promise<IngestionJobRecord | null> {
+  const { data, error } = await supabaseAdmin.rpc('claim_ingestion_job', {
+    worker_name: workerName,
+  });
+  if (error) throw error;
+  return (data as IngestionJobRecord | null) ?? null;
+}

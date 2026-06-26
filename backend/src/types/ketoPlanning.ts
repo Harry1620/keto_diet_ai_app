@@ -52,6 +52,7 @@ export type CanonicalMealType = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 
 export interface KetoRecipe {
   id: string;
+  organizationId?: string | null;
   sourcePath: string;
   title: string;
   mealType: CanonicalMealType;
@@ -71,9 +72,14 @@ export interface KetoRecipe {
   containsMeat: boolean;
   containsSeafood: boolean;
   ketoSafe: boolean;
+  foods?: string[];
+  ingredients?: Array<{ item: string; quantity: string }>;
+  instructions?: string[];
+  portionText?: string | null;
 }
 
 export interface KetoMealPlanInput {
+  organizationId?: string | null;
   profile: KetoUserProfile;
   goal: CanonicalGoal;
   dietType: CanonicalDietType;
@@ -105,6 +111,10 @@ export interface PlannedKetoMeal {
   calories: number;
   supports: string[];
   conditions: string[];
+  foods?: string[];
+  ingredients?: Array<{ item: string; quantity: string }>;
+  instructions?: string[];
+  portionText?: string | null;
 }
 
 export interface PlannedKetoDay {

@@ -10,7 +10,6 @@
  * ==============================================================================
  */
 
-// @ts-expect-error - pdf-parse doesn't have proper type definitions
 import pdf from 'pdf-parse';
 import PDFDocument from 'pdfkit';
 import {
@@ -530,6 +529,14 @@ export async function generateKetoPlanReportPDF(
       y = writeKeyValue(doc, 'Diet:', storedPlan.diet_type, 42, y, pageWidth);
       y = writeKeyValue(
         doc,
+        'Plan:',
+        `${storedPlan.status}, version ${storedPlan.version}`,
+        42,
+        y,
+        pageWidth,
+      );
+      y = writeKeyValue(
+        doc,
         'Profile:',
         `${storedPlan.profile.age} yrs, ${storedPlan.profile.gender}, ${storedPlan.profile.heightCm} cm, ${storedPlan.profile.weightKg} kg`,
         42,
@@ -675,7 +682,9 @@ export async function generateKetoPlanReportPDF(
         .font('Helvetica')
         .fontSize(10)
         .text(
-          'Leafy vegetables, paneer or tofu, mushrooms, nuts, seeds, avocado, coconut, olive oil, ghee, eggs or seafood only when compatible with the selected diet.',
+          storedPlan.recommended_foods.length
+            ? storedPlan.recommended_foods.join(', ')
+            : 'Leafy vegetables, paneer or tofu, mushrooms, nuts, seeds, avocado, coconut, olive oil, ghee, eggs or seafood only when compatible with the selected diet.',
           42,
           y,
           { width: pageWidth },
@@ -688,11 +697,45 @@ export async function generateKetoPlanReportPDF(
         .font('Helvetica')
         .fontSize(10)
         .text(
-          'Rice, wheat, sugar, jaggery, maida, potato, banana, mango, grapes, high-carb flour, and processed foods.',
+          storedPlan.foods_to_avoid.length
+            ? storedPlan.foods_to_avoid.join(', ')
+            : 'Rice, wheat, sugar, jaggery, maida, potato, banana, mango, grapes, high-carb flour, and processed foods.',
           42,
           y,
           { width: pageWidth },
         );
+
+      if (storedPlan.recommendations.trim()) {
+        y = doc.y + 18;
+        doc
+          .fillColor(green)
+          .font('Helvetica-Bold')
+          .fontSize(14)
+          .text('Dietitian Recommendations', 42, y);
+        doc
+          .fillColor(text)
+          .font('Helvetica')
+          .fontSize(10)
+          .text(storedPlan.recommendations, 42, doc.y + 6, {
+            width: pageWidth,
+          });
+      }
+
+      if (storedPlan.override_reason) {
+        y = doc.y + 18;
+        doc
+          .fillColor('#8a5a18')
+          .font('Helvetica-Bold')
+          .fontSize(11)
+          .text('Clinical override recorded', 42, y);
+        doc
+          .fillColor(text)
+          .font('Helvetica')
+          .fontSize(9)
+          .text(storedPlan.override_reason, 42, doc.y + 4, {
+            width: pageWidth,
+          });
+      }
 
       doc
         .fillColor(muted)
