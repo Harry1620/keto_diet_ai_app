@@ -8,7 +8,7 @@ services:
     region: oregon
     plan: free
     rootDir: backend
-    buildCommand: rm -rf node_modules && npm install && npm run build
+    buildCommand: rm -rf node_modules && npm install --include=dev && npm run build && npm prune --omit=dev
     startCommand: npm start
     healthCheckPath: /health
     envVars:
@@ -49,8 +49,8 @@ services:
     region: oregon
     plan: starter
     rootDir: backend
-    buildCommand: rm -rf node_modules && npm install && npm run build
-    startCommand: npm run worker:knowledge
+    buildCommand: rm -rf node_modules && npm install --include=dev && npm run build && npm prune --omit=dev
+    startCommand: node dist/scripts/runKnowledgeWorker.js
     envVars:
       - key: NODE_ENV
         value: production
