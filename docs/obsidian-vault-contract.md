@@ -18,11 +18,13 @@ Run these from `backend/`.
 npm run ingest:knowledge
 npm run validate:recipes
 npm run ingest:knowledge:persist
+npm run ingest:knowledge -- --organization-id ORGANIZATION_UUID --persist
 ```
 
 - `ingest:knowledge` scans the configured vault and prints valid/invalid recipes without database writes.
 - `validate:recipes` exits non-zero when any recipe is invalid.
 - `ingest:knowledge:persist` scans and attempts Supabase upserts when Supabase env vars are configured.
+- `ingest:knowledge -- --organization-id ... --persist` persists the configured vault as custom knowledge for one organization.
 
 The sample fixture intentionally contains one invalid recipe, so `validate:recipes` is expected to fail against the fixture.
 
@@ -38,10 +40,10 @@ POST /api/knowledge/ingest
 `POST /api/knowledge/ingest` accepts:
 
 ```json
-{ "persist": true }
+{ "persist": true, "organizationId": "ORGANIZATION_UUID" }
 ```
 
-When `persist` is omitted or false, the endpoint only scans and reports the vault.
+When `persist` is omitted or false, the endpoint only scans and reports the vault. When `organizationId` is omitted, persisted rows remain in the default/global knowledge library. When `organizationId` is provided, the authenticated user must be an owner, admin, or practitioner in that organization.
 
 ## Folder Structure
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { scanKnowledgeVault } from '../services/knowledgeGraphService';
 import { ingestKnowledgeVault } from '../services/knowledgeIngestionService';
+import { getOrganizationRole } from '../services/tenantAccessService';
 
 const router = Router();
 
@@ -34,7 +35,21 @@ router.get('/ingest/status', requireAuth, async (_req, res) => {
 router.post('/ingest', requireAuth, async (req, res) => {
   try {
     const shouldPersist = req.body?.persist === true;
-    const summary = await ingestKnowledgeVault({ persist: shouldPersist });
+    const organizationId =
+      typeof req.body?.organizationId === 'string'
+        ? req.body.organizationId.trim()
+        : null;
+    if (organizationId) {
+      const role = await getOrganizationRole(organizationId, req.user!.id);
+      if (!['owner', 'admin', 'practitioner'].includes(role ?? '')) {
+        res.status(403).json({ error: 'Organization knowledge access required.' });
+        return;
+      }
+    }
+    const summary = await ingestKnowledgeVault({
+      persist: shouldPersist,
+      organizationId,
+    });
     res.status(shouldPersist && summary.persisted ? 201 : 200).json(summary);
   } catch (error) {
     console.error('Knowledge ingest failed:', error);

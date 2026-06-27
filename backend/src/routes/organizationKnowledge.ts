@@ -11,6 +11,11 @@ import {
 import { canManageOrganizationKnowledge } from '../services/tenantAccessService';
 import { supabaseAdmin } from '../config/supabase';
 import { validateRecipeNote } from '../services/knowledgeGraphService';
+import {
+  decodeTimestampCursor,
+  pageFromRows,
+  parsePaginationLimit,
+} from '../services/cursorPagination';
 
 const router = Router();
 const upload = multer({
@@ -83,7 +88,12 @@ router.get(
         res.status(403).json({ error: 'Knowledge management access required.' });
         return;
       }
-      res.json(await listKnowledgeSources(req.params.organizationId));
+      res.json(
+        await listKnowledgeSources(req.params.organizationId, {
+          limit: req.query.limit,
+          cursor: req.query.cursor,
+        }),
+      );
     } catch (error) {
       console.error('Knowledge source list failed:', error);
       res.status(500).json({ error: 'Unable to load knowledge sources.' });
@@ -147,6 +157,22 @@ router.get(
         res.status(403).json({ error: 'Knowledge management access required.' });
         return;
       }
+      const jobsLimit = parsePaginationLimit(req.query.limit);
+      const jobsCursor = decodeTimestampCursor(req.query.cursor);
+      let jobsQuery = supabaseAdmin
+        .from('ingestion_jobs')
+        .select('*')
+        .eq('source_id', req.params.sourceId)
+        .eq('organization_id', req.params.organizationId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(jobsLimit + 1);
+      if (jobsCursor) {
+        jobsQuery = jobsQuery.or(
+          `created_at.lt.${jobsCursor.timestamp},and(created_at.eq.${jobsCursor.timestamp},id.lt.${jobsCursor.id})`,
+        );
+      }
+
       const [sourceResult, jobsResult] = await Promise.all([
         supabaseAdmin
           .from('knowledge_sources')
@@ -154,12 +180,7 @@ router.get(
           .eq('id', req.params.sourceId)
           .eq('organization_id', req.params.organizationId)
           .maybeSingle(),
-        supabaseAdmin
-          .from('ingestion_jobs')
-          .select('*')
-          .eq('source_id', req.params.sourceId)
-          .eq('organization_id', req.params.organizationId)
-          .order('created_at', { ascending: false }),
+        jobsQuery,
       ]);
       if (sourceResult.error) throw sourceResult.error;
       if (jobsResult.error) throw jobsResult.error;
@@ -167,7 +188,14 @@ router.get(
         res.status(404).json({ error: 'Knowledge source not found.' });
         return;
       }
-      res.json({ ...sourceResult.data, jobs: jobsResult.data ?? [] });
+      res.json({
+        ...sourceResult.data,
+        jobs: pageFromRows(
+          (jobsResult.data ?? []) as Record<string, unknown>[],
+          jobsLimit,
+          'created_at',
+        ),
+      });
     } catch (error) {
       console.error('Knowledge source lookup failed:', error);
       res.status(500).json({ error: 'Unable to load knowledge source.' });
@@ -229,6 +257,22 @@ router.get(
         res.status(403).json({ error: 'Knowledge management access required.' });
         return;
       }
+      const eventsLimit = parsePaginationLimit(req.query.limit);
+      const eventsCursor = decodeTimestampCursor(req.query.cursor);
+      let eventsQuery = supabaseAdmin
+        .from('ingestion_job_events')
+        .select('*')
+        .eq('job_id', req.params.jobId)
+        .eq('organization_id', req.params.organizationId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(eventsLimit + 1);
+      if (eventsCursor) {
+        eventsQuery = eventsQuery.or(
+          `created_at.gt.${eventsCursor.timestamp},and(created_at.eq.${eventsCursor.timestamp},id.gt.${eventsCursor.id})`,
+        );
+      }
+
       const [jobResult, eventsResult] = await Promise.all([
         supabaseAdmin
           .from('ingestion_jobs')
@@ -236,12 +280,7 @@ router.get(
           .eq('id', req.params.jobId)
           .eq('organization_id', req.params.organizationId)
           .maybeSingle(),
-        supabaseAdmin
-          .from('ingestion_job_events')
-          .select('*')
-          .eq('job_id', req.params.jobId)
-          .eq('organization_id', req.params.organizationId)
-          .order('created_at'),
+        eventsQuery,
       ]);
       if (jobResult.error) throw jobResult.error;
       if (eventsResult.error) throw eventsResult.error;
@@ -249,7 +288,14 @@ router.get(
         res.status(404).json({ error: 'Ingestion job not found.' });
         return;
       }
-      res.json({ ...jobResult.data, events: eventsResult.data ?? [] });
+      res.json({
+        ...jobResult.data,
+        events: pageFromRows(
+          (eventsResult.data ?? []) as Record<string, unknown>[],
+          eventsLimit,
+          'created_at',
+        ),
+      });
     } catch (_error) {
       res.status(500).json({ error: 'Unable to load ingestion job.' });
     }
@@ -265,6 +311,8 @@ router.get(
         res.status(403).json({ error: 'Knowledge management access required.' });
         return;
       }
+      const limit = parsePaginationLimit(req.query.limit);
+      const cursor = decodeTimestampCursor(req.query.cursor);
       let query = supabaseAdmin
         .from('knowledge_notes')
         .select(
@@ -272,13 +320,25 @@ router.get(
         )
         .eq('organization_id', req.params.organizationId)
         .order('updated_at', { ascending: false })
-        .limit(250);
+        .order('id', { ascending: false })
+        .limit(limit + 1);
       if (typeof req.query.status === 'string') {
         query = query.eq('publication_status', req.query.status);
       }
+      if (cursor) {
+        query = query.or(
+          `updated_at.lt.${cursor.timestamp},and(updated_at.eq.${cursor.timestamp},id.lt.${cursor.id})`,
+        );
+      }
       const { data, error } = await query;
       if (error) throw error;
-      res.json(data ?? []);
+      res.json(
+        pageFromRows(
+          (data ?? []) as Record<string, unknown>[],
+          limit,
+          'updated_at',
+        ),
+      );
     } catch (_error) {
       res.status(500).json({ error: 'Unable to load knowledge notes.' });
     }
@@ -294,7 +354,9 @@ router.get(
         res.status(403).json({ error: 'Knowledge management access required.' });
         return;
       }
-      const { data, error } = await supabaseAdmin
+      const limit = parsePaginationLimit(req.query.limit);
+      const cursor = decodeTimestampCursor(req.query.cursor);
+      let query = supabaseAdmin
         .from('recipe_validation_failures')
         .select(
           'id, knowledge_note_id, source_id, source_path, title, errors, candidate, created_at',
@@ -302,9 +364,22 @@ router.get(
         .eq('organization_id', req.params.organizationId)
         .is('resolved_at', null)
         .order('created_at', { ascending: false })
-        .limit(250);
+        .order('id', { ascending: false })
+        .limit(limit + 1);
+      if (cursor) {
+        query = query.or(
+          `created_at.lt.${cursor.timestamp},and(created_at.eq.${cursor.timestamp},id.lt.${cursor.id})`,
+        );
+      }
+      const { data, error } = await query;
       if (error) throw error;
-      res.json(data ?? []);
+      res.json(
+        pageFromRows(
+          (data ?? []) as Record<string, unknown>[],
+          limit,
+          'created_at',
+        ),
+      );
     } catch (_error) {
       res.status(500).json({ error: 'Unable to load recipe review queue.' });
     }

@@ -4,6 +4,10 @@ import { validateRecipeNote } from './knowledgeGraphService';
 import { extractKnowledgeSource } from './knowledgeExtractionService';
 import { structureKnowledgeDocument } from './knowledgeAiService';
 import { embedKnowledgeChunks } from './knowledgeEmbeddingService';
+import {
+  getMissingExtractionFields,
+  MEAL_PLANNING_EXTRACTION_PROFILE,
+} from './knowledgeExtractionParameters';
 import type { KnowledgeSourceRecord } from './knowledgeSourceService';
 
 interface IngestionJobRecord {
@@ -78,8 +82,19 @@ async function persistDocument(input: {
     .update(input.rawText)
     .digest('hex');
   const notePath = `${input.source.id}/${input.documentIndex}-${input.sourcePath}`;
+  const missingFields = getMissingExtractionFields(
+    input.document as unknown as Record<string, unknown>,
+    MEAL_PLANNING_EXTRACTION_PROFILE.requiredDocumentFields,
+  );
+  const extractedFields =
+    MEAL_PLANNING_EXTRACTION_PROFILE.requiredDocumentFields.filter(
+      (field) => !missingFields.includes(field),
+    );
   const noteStatus =
-    input.document.confidence >= 0.85 ? 'published' : 'quarantined';
+    input.document.confidence >=
+    MEAL_PLANNING_EXTRACTION_PROFILE.confidenceThresholds.autoPublishNote
+      ? 'published'
+      : 'quarantined';
   const { data: note, error: noteError } = await supabaseAdmin
     .from('knowledge_notes')
     .upsert(
@@ -96,10 +111,19 @@ async function persistDocument(input: {
           supports: input.document.supports,
         },
         body: `# ${input.document.title}\n\n${input.document.summary}`,
-        validation_errors: [],
+        validation_errors: missingFields.map(
+          (field) => `Missing extracted document field: ${field}`,
+        ),
         publication_status: noteStatus,
         extraction_confidence: input.document.confidence,
-        provenance: { sourceUrl: input.sourceUrl },
+        provenance: {
+          sourceUrl: input.sourceUrl,
+          extraction_profile_version:
+            MEAL_PLANNING_EXTRACTION_PROFILE.version,
+          extracted_fields: extractedFields,
+          missing_fields: missingFields,
+          confidence: input.document.confidence,
+        },
       },
       { onConflict: 'organization_id,source_path' },
     )
@@ -112,6 +136,7 @@ async function persistDocument(input: {
       .match(/[\s\S]{1,1800}(?:\s|$)/g)
       ?.map((content) => content.trim()) ?? [];
   const embeddingResult = await embedKnowledgeChunks(chunkContents);
+  await updateJob(input.job.id, { stage: 'embedding' });
   const chunks = chunkContents.map((content, chunkIndex) => ({
       organization_id: input.job.organization_id,
       note_id: note.id,
@@ -119,7 +144,11 @@ async function persistDocument(input: {
       content,
       token_count: Math.ceil(content.length / 4),
       embedding: embeddingResult.embeddings[chunkIndex] ?? [],
-      metadata: { source_id: input.source.id },
+      metadata: {
+        source_id: input.source.id,
+        extraction_profile_version:
+          MEAL_PLANNING_EXTRACTION_PROFILE.version,
+      },
     }));
   if (chunks.length > 0) {
     const { error } = await supabaseAdmin
@@ -130,6 +159,7 @@ async function persistDocument(input: {
 
   let publishedRecipes = 0;
   let quarantinedRecipes = 0;
+  await updateJob(input.job.id, { stage: 'persisting' });
   for (const [recipeIndex, recipe] of input.document.recipes.entries()) {
     const recipeBody = buildRecipeMarkdown(recipe);
     const parsed = {
@@ -145,7 +175,11 @@ async function persistDocument(input: {
     };
     const validation = validateRecipeNote(parsed);
     const publish =
-      validation.valid && recipe.confidence >= 0.85 && recipe.keto_safe;
+      validation.valid &&
+      recipe.confidence >=
+        MEAL_PLANNING_EXTRACTION_PROFILE.confidenceThresholds
+          .autoPublishRecipe &&
+      recipe.keto_safe;
     const sourcePath = `${notePath}/recipe-${recipeIndex}`;
 
     if (publish) {
@@ -179,7 +213,16 @@ async function persistDocument(input: {
           foods: recipe.foods,
           ingredients: recipe.ingredients,
           instructions: recipe.instructions,
-          provenance: { sourceUrl: input.sourceUrl },
+          provenance: {
+            sourceUrl: input.sourceUrl,
+            extraction_profile_version:
+              MEAL_PLANNING_EXTRACTION_PROFILE.version,
+            extracted_fields:
+              MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields,
+            missing_fields: [],
+            confidence: recipe.confidence,
+            validation_errors: [],
+          },
         },
         { onConflict: 'organization_id,source_path' },
       );
@@ -200,7 +243,16 @@ async function persistDocument(input: {
             title: recipe.title,
             errors,
             content_hash: parsed.contentHash,
-            candidate: recipe,
+            candidate: {
+              ...recipe,
+              extraction_profile_version:
+                MEAL_PLANNING_EXTRACTION_PROFILE.version,
+              extracted_fields:
+                MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields,
+              missing_fields: [],
+              confidence: recipe.confidence,
+              validation_errors: errors,
+            },
           },
           { onConflict: 'organization_id,source_path' },
         );
@@ -262,6 +314,8 @@ export async function processKnowledgeJob(job: IngestionJobRecord): Promise<void
       progress: 10 + Math.round((index / documents.length) * 80),
     });
     const structured = await structureKnowledgeDocument(document);
+    await updateJob(job.id, { stage: 'validating' });
+    await addEvent(job, 'validating', 'Validating extracted meal-planning fields.');
     aiInputTokens += structured.usage.inputTokens;
     aiOutputTokens += structured.usage.outputTokens;
     const counts = await persistDocument({
@@ -285,6 +339,13 @@ export async function processKnowledgeJob(job: IngestionJobRecord): Promise<void
       status,
       last_ingested_at: new Date().toISOString(),
       extraction_metadata: {
+        extraction_profile_version:
+          MEAL_PLANNING_EXTRACTION_PROFILE.version,
+        extracted_fields:
+          MEAL_PLANNING_EXTRACTION_PROFILE.requiredDocumentFields,
+        missing_fields: [],
+        confidence: null,
+        validation_errors: [],
         documents: documents.length,
         publishedRecipes: recipes,
         quarantinedRecipes: quarantined,
@@ -301,8 +362,16 @@ export async function processKnowledgeJob(job: IngestionJobRecord): Promise<void
     stage: 'completed',
     progress: 100,
     completed_at: new Date().toISOString(),
-    result: { documents: documents.length, recipes, quarantined },
+    result: {
+      documents: documents.length,
+      recipes,
+      quarantined,
+      extraction_profile_version:
+        MEAL_PLANNING_EXTRACTION_PROFILE.version,
+    },
     usage_metadata: {
+      extraction_profile_version:
+        MEAL_PLANNING_EXTRACTION_PROFILE.version,
       aiInputTokens,
       aiOutputTokens,
       embeddingTokens,

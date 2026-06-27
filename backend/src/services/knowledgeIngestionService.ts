@@ -3,6 +3,10 @@ import {
   ScannedKnowledgeNote,
   scanKnowledgeVault,
 } from './knowledgeGraphService';
+import {
+  getMissingExtractionFields,
+  MEAL_PLANNING_EXTRACTION_PROFILE,
+} from './knowledgeExtractionParameters';
 
 interface KnowledgeNoteRow {
   id: string;
@@ -48,22 +52,55 @@ function getStringArray(value: unknown): string[] {
     : [];
 }
 
-function toKnowledgeNoteUpsert(note: ScannedKnowledgeNote) {
+function toKnowledgeNoteUpsert(
+  note: ScannedKnowledgeNote,
+  organizationId: string | null,
+) {
+  const missingFields = getMissingExtractionFields(
+    note.frontmatter,
+    note.noteType === 'recipe'
+      ? MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields
+      : ['type', 'title'],
+  );
   return {
-    organization_id: null,
+    organization_id: organizationId,
     source_path: note.relativePath,
     content_hash: note.contentHash,
     note_type: note.noteType,
     title: getString(note.frontmatter.title) || null,
     frontmatter: note.frontmatter,
     body: note.body,
-    validation_errors: note.recipeValidation?.errors ?? [],
+    validation_errors: [
+      ...(note.recipeValidation?.errors ?? []),
+      ...missingFields.map((field) => `Missing extracted field: ${field}`),
+    ],
+    publication_status:
+      note.noteType === 'recipe' && !note.recipeValidation?.valid
+        ? 'quarantined'
+        : 'published',
+    extraction_confidence: 1,
+    provenance: {
+      source: 'obsidian_vault',
+      extraction_profile_version: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+      extracted_fields:
+        note.noteType === 'recipe'
+          ? MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields.filter(
+              (field) => !missingFields.includes(field),
+            )
+          : Object.keys(note.frontmatter),
+      missing_fields: missingFields,
+      confidence: 1,
+    },
   };
 }
 
-function toRecipeUpsert(note: ScannedKnowledgeNote, noteId: string) {
+function toRecipeUpsert(
+  note: ScannedKnowledgeNote,
+  noteId: string,
+  organizationId: string | null,
+) {
   return {
-    organization_id: null,
+    organization_id: organizationId,
     knowledge_note_id: noteId,
     title: getString(note.frontmatter.title),
     meal_type: getString(note.frontmatter.meal_type),
@@ -88,22 +125,48 @@ function toRecipeUpsert(note: ScannedKnowledgeNote, noteId: string) {
     cook_minutes: getNumber(note.frontmatter.cook_minutes),
     source_path: note.relativePath,
     content_hash: note.contentHash,
+    publication_status: 'published',
+    extraction_confidence: 1,
+    provenance: {
+      source: 'obsidian_vault',
+      extraction_profile_version: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+      extracted_fields: MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields,
+      missing_fields: [],
+      confidence: 1,
+      validation_errors: [],
+    },
   };
 }
 
-function toValidationFailureUpsert(note: ScannedKnowledgeNote, noteId?: string) {
+function toValidationFailureUpsert(
+  note: ScannedKnowledgeNote,
+  organizationId: string | null,
+  noteId?: string,
+) {
   return {
-    organization_id: null,
+    organization_id: organizationId,
     knowledge_note_id: noteId ?? null,
     source_path: note.relativePath,
     title: getString(note.frontmatter.title) || null,
     errors: note.recipeValidation?.errors ?? [],
     content_hash: note.contentHash,
+    candidate: {
+      ...note.frontmatter,
+      extraction_profile_version: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+      extracted_fields: Object.keys(note.frontmatter),
+      missing_fields: getMissingExtractionFields(
+        note.frontmatter,
+        MEAL_PLANNING_EXTRACTION_PROFILE.recipeFields,
+      ),
+      confidence: 1,
+      validation_errors: note.recipeValidation?.errors ?? [],
+    },
   };
 }
 
 async function persistScanResult(
   scanResult: KnowledgeGraphScanResult,
+  organizationId: string | null,
 ): Promise<Omit<
   KnowledgeIngestionSummary,
   | 'vaultPath'
@@ -114,7 +177,9 @@ async function persistScanResult(
   | 'persisted'
 >> {
   const { supabaseAdmin } = await import('../config/supabase');
-  const noteRows = scanResult.notes.map(toKnowledgeNoteUpsert);
+  const noteRows = scanResult.notes.map((note) =>
+    toKnowledgeNoteUpsert(note, organizationId),
+  );
   const { data: persistedNotes, error: noteError } = await supabaseAdmin
     .from('knowledge_notes')
     .upsert(noteRows, { onConflict: 'organization_id,source_path' })
@@ -134,6 +199,7 @@ async function persistScanResult(
     if (!sourceNoteId) return [];
 
     return note.wikilinks.map((wikilink) => ({
+      organization_id: organizationId,
       source_note_id: sourceNoteId,
       target_title: wikilink,
       edge_type: 'wikilink',
@@ -152,7 +218,7 @@ async function persistScanResult(
     .map((note) => {
       const noteId = noteIdByPath.get(note.relativePath);
       if (!noteId) return null;
-      return toRecipeUpsert(note, noteId);
+      return toRecipeUpsert(note, noteId, organizationId);
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row));
 
@@ -168,7 +234,11 @@ async function persistScanResult(
   const invalidRecipeRows = scanResult.notes
     .filter((note) => note.noteType === 'recipe' && !note.recipeValidation?.valid)
     .map((note) =>
-      toValidationFailureUpsert(note, noteIdByPath.get(note.relativePath)),
+      toValidationFailureUpsert(
+        note,
+        organizationId,
+        noteIdByPath.get(note.relativePath),
+      ),
     );
 
   if (invalidRecipeRows.length > 0) {
@@ -190,6 +260,7 @@ async function persistScanResult(
 export async function ingestKnowledgeVault(options: {
   persist?: boolean;
   vaultPath?: string;
+  organizationId?: string | null;
 } = {}): Promise<KnowledgeIngestionSummary> {
   const scanResult = await scanKnowledgeVault(options.vaultPath);
   const baseSummary = {
@@ -223,7 +294,10 @@ export async function ingestKnowledgeVault(options: {
     };
   }
 
-  const persistedCounts = await persistScanResult(scanResult);
+  const persistedCounts = await persistScanResult(
+    scanResult,
+    options.organizationId?.trim() || null,
+  );
   return {
     ...baseSummary,
     persisted: true,

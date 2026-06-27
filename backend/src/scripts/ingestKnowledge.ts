@@ -2,6 +2,12 @@ import 'dotenv/config';
 import { ingestKnowledgeVault } from '../services/knowledgeIngestionService';
 import { scanKnowledgeVault } from '../services/knowledgeGraphService';
 
+function getArgValue(name: string): string | null {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return null;
+  return process.argv[index + 1]?.trim() || null;
+}
+
 async function main(): Promise<void> {
   const result = await scanKnowledgeVault();
   const recipeNotes = result.notes.filter((note) => note.noteType === 'recipe');
@@ -47,7 +53,11 @@ async function main(): Promise<void> {
   );
 
   const shouldPersist = process.argv.includes('--persist');
-  const ingestionSummary = await ingestKnowledgeVault({ persist: shouldPersist });
+  const organizationId = getArgValue('--organization-id');
+  const ingestionSummary = await ingestKnowledgeVault({
+    persist: shouldPersist,
+    organizationId,
+  });
 
   console.log('\nIngestion summary:');
   console.log(JSON.stringify(ingestionSummary, null, 2));

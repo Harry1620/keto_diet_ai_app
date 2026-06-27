@@ -43,7 +43,6 @@ const Icons = {
 const featureIcons: Record<string, React.ReactNode> = {
   mealPlanner: Icons.meal,
   mentalHealth: Icons.mental,
-  recipeBook: Icons.meal,
   athleteModule: Icons.mental,
 };
 

@@ -8,6 +8,7 @@ import type {
   RecipeFailure,
   KnowledgeSource,
   KnowledgeSourceType,
+  CursorPage,
 } from './types';
 import './knowledge.css';
 
@@ -18,18 +19,28 @@ const URL_SOURCE_OPTIONS: Array<{ value: KnowledgeSourceType; label: string }> =
   { value: 'youtube_channel', label: 'YouTube channel' },
 ];
 
+function pageUrl(path: string, cursor?: string | null) {
+  const params = new URLSearchParams({ limit: '25' });
+  if (cursor) params.set('cursor', cursor);
+  return `${path}?${params.toString()}`;
+}
+
 export default function KnowledgeBasePage() {
   const navigate = useNavigate();
   const { activeOrganization } = useAccount();
   const [sources, setSources] = useState<KnowledgeSource[]>([]);
   const [notes, setNotes] = useState<KnowledgeNoteSummary[]>([]);
   const [recipeFailures, setRecipeFailures] = useState<RecipeFailure[]>([]);
+  const [sourceCursor, setSourceCursor] = useState<string | null>(null);
+  const [noteCursor, setNoteCursor] = useState<string | null>(null);
+  const [failureCursor, setFailureCursor] = useState<string | null>(null);
   const [sourceType, setSourceType] = useState<KnowledgeSourceType>('article');
   const [name, setName] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [uploadType, setUploadType] = useState<KnowledgeSourceType>('pdf');
   const [submitting, setSubmitting] = useState(false);
+  const [loadingMore, setLoadingMore] = useState('');
   const [knowledgeMode, setKnowledgeMode] = useState('custom_plus_default');
   const [error, setError] = useState('');
 
@@ -43,22 +54,27 @@ export default function KnowledgeBasePage() {
     if (!organizationId) return;
     try {
       const [sourceData, noteData, failureData, settings] = await Promise.all([
-        apiRequest<KnowledgeSource[]>(
-          `/api/organizations/${organizationId}/knowledge/sources`,
+        apiRequest<CursorPage<KnowledgeSource>>(
+          pageUrl(`/api/organizations/${organizationId}/knowledge/sources`),
         ),
-        apiRequest<KnowledgeNoteSummary[]>(
-          `/api/organizations/${organizationId}/knowledge/notes`,
+        apiRequest<CursorPage<KnowledgeNoteSummary>>(
+          pageUrl(`/api/organizations/${organizationId}/knowledge/notes`),
         ),
-        apiRequest<RecipeFailure[]>(
-          `/api/organizations/${organizationId}/knowledge/recipe-failures`,
+        apiRequest<CursorPage<RecipeFailure>>(
+          pageUrl(
+            `/api/organizations/${organizationId}/knowledge/recipe-failures`,
+          ),
         ),
         apiRequest<{ knowledge_mode: string }>(
           `/api/organizations/${organizationId}/knowledge/settings`,
         ),
       ]);
-      setSources(sourceData);
-      setNotes(noteData);
-      setRecipeFailures(failureData);
+      setSources(sourceData.items);
+      setNotes(noteData.items);
+      setRecipeFailures(failureData.items);
+      setSourceCursor(sourceData.nextCursor);
+      setNoteCursor(noteData.nextCursor);
+      setFailureCursor(failureData.nextCursor);
       setKnowledgeMode(settings.knowledge_mode);
       setError('');
     } catch (caughtError) {
@@ -69,6 +85,57 @@ export default function KnowledgeBasePage() {
       );
     }
   }, [organizationId]);
+
+  async function loadMoreSources() {
+    if (!organizationId || !sourceCursor) return;
+    setLoadingMore('sources');
+    try {
+      const page = await apiRequest<CursorPage<KnowledgeSource>>(
+        pageUrl(
+          `/api/organizations/${organizationId}/knowledge/sources`,
+          sourceCursor,
+        ),
+      );
+      setSources((current) => [...current, ...page.items]);
+      setSourceCursor(page.nextCursor);
+    } finally {
+      setLoadingMore('');
+    }
+  }
+
+  async function loadMoreNotes() {
+    if (!organizationId || !noteCursor) return;
+    setLoadingMore('notes');
+    try {
+      const page = await apiRequest<CursorPage<KnowledgeNoteSummary>>(
+        pageUrl(
+          `/api/organizations/${organizationId}/knowledge/notes`,
+          noteCursor,
+        ),
+      );
+      setNotes((current) => [...current, ...page.items]);
+      setNoteCursor(page.nextCursor);
+    } finally {
+      setLoadingMore('');
+    }
+  }
+
+  async function loadMoreFailures() {
+    if (!organizationId || !failureCursor) return;
+    setLoadingMore('failures');
+    try {
+      const page = await apiRequest<CursorPage<RecipeFailure>>(
+        pageUrl(
+          `/api/organizations/${organizationId}/knowledge/recipe-failures`,
+          failureCursor,
+        ),
+      );
+      setRecipeFailures((current) => [...current, ...page.items]);
+      setFailureCursor(page.nextCursor);
+    } finally {
+      setLoadingMore('');
+    }
+  }
 
   useEffect(() => {
     void load();
@@ -279,6 +346,16 @@ export default function KnowledgeBasePage() {
           ))}
           {sources.length === 0 && <p className="knowledge-empty">No custom sources yet. The default Keto AI library remains active.</p>}
         </div>
+        {sourceCursor && (
+          <button
+            type="button"
+            className="knowledge-load-more"
+            disabled={loadingMore === 'sources'}
+            onClick={() => void loadMoreSources()}
+          >
+            {loadingMore === 'sources' ? 'Loading...' : 'Load more sources'}
+          </button>
+        )}
       </section>
 
       {totals.review > 0 && (
@@ -307,6 +384,28 @@ export default function KnowledgeBasePage() {
               </button>
             </article>
           ))}
+          <div className="knowledge-pagination-actions">
+            {noteCursor && (
+              <button
+                type="button"
+                disabled={loadingMore === 'notes'}
+                onClick={() => void loadMoreNotes()}
+              >
+                {loadingMore === 'notes' ? 'Loading...' : 'Load more notes'}
+              </button>
+            )}
+            {failureCursor && (
+              <button
+                type="button"
+                disabled={loadingMore === 'failures'}
+                onClick={() => void loadMoreFailures()}
+              >
+                {loadingMore === 'failures'
+                  ? 'Loading...'
+                  : 'Load more recipe reviews'}
+              </button>
+            )}
+          </div>
         </section>
       )}
     </main>

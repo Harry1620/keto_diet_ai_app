@@ -42,4 +42,10 @@ export interface RecipeFailure {
     confidence?: number;
     net_carbs?: number;
   };
+  created_at: string;
+}
+
+export interface CursorPage<T> {
+  items: T[];
+  nextCursor: string | null;
 }

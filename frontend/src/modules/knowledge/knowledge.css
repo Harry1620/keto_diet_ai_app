@@ -144,6 +144,20 @@
 .knowledge-review article { grid-template-columns: 1fr auto; }
 .knowledge-review article > div { display: grid; gap: 4px; }
 .knowledge-review button { padding: 0 18px; }
+.knowledge-load-more,
+.knowledge-pagination-actions button {
+  margin-top: 14px;
+  min-height: 38px;
+  border: 1px solid #9daaa3;
+  background: transparent;
+  color: #1f2a24;
+  padding: 0 18px;
+}
+.knowledge-pagination-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
 @media (max-width: 760px) {
   .knowledge-header { grid-template-columns: 1fr auto; align-items: center; }

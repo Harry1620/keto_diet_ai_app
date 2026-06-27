@@ -15,8 +15,7 @@
  * FEATURE STATUS:
  * - planner: ACTIVE (fully implemented, core feature)
  * - mental: ACTIVE (interactive action-guidance system)
- * - recipes: PLACEHOLDER (paid feature, coming soon)
- * - athlete: PLACEHOLDER (coming soon)
+ * - athlete: ACTIVE
  * 
  * HOW TO ENABLE A FEATURE:
  * 1. Set isEnabled: true in /config/features.ts
@@ -30,6 +29,4 @@
 export * from './planner';
 export { MentalPage } from './mental';
 
-// Placeholder modules (export pages for routing, even if disabled)
-export { RecipesPage } from './recipes';
 export { AthletePage } from './athlete';

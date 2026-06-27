@@ -63,7 +63,7 @@ The app has evolved beyond a simple keto planner. The current codebase includes:
 - Planner
 - Mental wellness
 - Athlete module
-- Recipes module
+- Internal approved-recipe data for meal planning
 
 ### Frontend Hosting and Analytics
 

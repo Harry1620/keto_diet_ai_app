@@ -138,30 +138,6 @@ export const FEATURES: Record<string, FeatureConfig> = {
     showOnDashboard: true,
   },
 
-  /**
-   * RECIPE BOOK (PAID - PLACEHOLDER)
-   * Dietician-approved recipes organized by goal.
-   * NOT IMPLEMENTED - structure only.
-   * 
-   * BUSINESS MODEL: This is a PAID feature.
-   * Free users can see the card but cannot access.
-   * 
-   * TODO: Implement recipe categories (weight loss, gain, maintain)
-   * TODO: Connect recipes to meal planner suggestions
-   * TODO: Add search and filtering
-   * TODO: Implement payment integration
-   */
-  recipeBook: {
-    id: 'recipeBook',
-    name: 'Recipe Book',
-    description: 'Dietician-approved recipes for your health goals',
-    isEnabled: false, // Disabled - not implemented yet
-    path: '/recipes',
-    isPremium: true, // PAID FEATURE
-    status: 'coming-soon',
-    icon: '📖',
-    showOnDashboard: true, // Show as "coming soon" with premium badge
-  },
 };
 
 /**

@@ -1,4 +1,8 @@
 import type { ExtractedKnowledgeDocument } from './knowledgeExtractionService';
+import {
+  buildMealPlanningKnowledgeSchema,
+  MEAL_PLANNING_EXTRACTION_PROFILE,
+} from './knowledgeExtractionParameters';
 
 export interface StructuredKnowledgeRecipe {
   title: string;
@@ -44,101 +48,8 @@ export interface KnowledgeAiUsage {
 export interface StructuredKnowledgeResult {
   document: StructuredKnowledgeDocument;
   usage: KnowledgeAiUsage;
+  extractionProfileVersion: string;
 }
-
-const KNOWLEDGE_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: [
-    'type',
-    'title',
-    'summary',
-    'topics',
-    'supports',
-    'confidence',
-    'recipes',
-  ],
-  properties: {
-    type: {
-      type: 'string',
-      enum: ['recipe', 'clinical_note', 'research', 'blog', 'youtube_summary'],
-    },
-    title: { type: 'string' },
-    summary: { type: 'string' },
-    topics: { type: 'array', items: { type: 'string' } },
-    supports: { type: 'array', items: { type: 'string' } },
-    confidence: { type: 'number', minimum: 0, maximum: 1 },
-    recipes: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: [
-          'title',
-          'meal_type',
-          'diet',
-          'supports',
-          'conditions',
-          'foods',
-          'protein',
-          'fat',
-          'net_carbs',
-          'calories',
-          'vegetarian',
-          'vegan',
-          'non_veg',
-          'contains_dairy',
-          'contains_eggs',
-          'contains_meat',
-          'contains_seafood',
-          'keto_safe',
-          'servings',
-          'ingredients',
-          'instructions',
-          'confidence',
-        ],
-        properties: {
-          title: { type: 'string' },
-          meal_type: {
-            type: 'string',
-            enum: ['breakfast', 'lunch', 'snack', 'dinner'],
-          },
-          diet: { type: 'array', items: { type: 'string' } },
-          supports: { type: 'array', items: { type: 'string' } },
-          conditions: { type: 'array', items: { type: 'string' } },
-          foods: { type: 'array', items: { type: 'string' } },
-          protein: { type: 'number' },
-          fat: { type: 'number' },
-          net_carbs: { type: 'number' },
-          calories: { type: 'number' },
-          vegetarian: { type: 'boolean' },
-          vegan: { type: 'boolean' },
-          non_veg: { type: 'boolean' },
-          contains_dairy: { type: 'boolean' },
-          contains_eggs: { type: 'boolean' },
-          contains_meat: { type: 'boolean' },
-          contains_seafood: { type: 'boolean' },
-          keto_safe: { type: 'boolean' },
-          servings: { type: 'number' },
-          ingredients: {
-            type: 'array',
-            items: {
-              type: 'object',
-              additionalProperties: false,
-              required: ['item', 'quantity'],
-              properties: {
-                item: { type: 'string' },
-                quantity: { type: 'string' },
-              },
-            },
-          },
-          instructions: { type: 'array', items: { type: 'string' } },
-          confidence: { type: 'number', minimum: 0, maximum: 1 },
-        },
-      },
-    },
-  },
-} as const;
 
 function deterministicStructure(
   document: ExtractedKnowledgeDocument,
@@ -164,6 +75,7 @@ export async function structureKnowledgeDocument(
     return {
       document: deterministicStructure(document),
       usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
     };
   }
 
@@ -192,7 +104,7 @@ export async function structureKnowledgeDocument(
           type: 'json_schema',
           name: 'keto_knowledge_document',
           strict: true,
-          schema: KNOWLEDGE_SCHEMA,
+          schema: buildMealPlanningKnowledgeSchema(),
         },
       },
     }),
@@ -227,5 +139,6 @@ export async function structureKnowledgeDocument(
       outputTokens: payload.usage?.output_tokens ?? 0,
       totalTokens: payload.usage?.total_tokens ?? 0,
     },
+    extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
   };
 }

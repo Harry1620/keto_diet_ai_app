@@ -25,7 +25,6 @@ import '../App.css';
 
 const Dashboard = lazy(() => import('../components/Dashboard'));
 const PlannerPage = lazy(() => import('../modules/planner/PlannerPage'));
-const RecipesPage = lazy(() => import('../modules/recipes/RecipesPage'));
 const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
 const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
@@ -131,7 +130,6 @@ function ProtectedRoute({
 
 function getSkeletonPage(pathname: string): SkeletonPage {
   if (pathname.startsWith(FEATURES.mealPlanner.path)) return 'planner';
-  if (pathname.startsWith(FEATURES.recipeBook.path)) return 'recipes';
   if (pathname.startsWith(FEATURES.athleteModule.path)) return 'athlete';
   if (pathname.startsWith(FEATURES.mentalHealth.path)) return 'mental';
   return 'home';
@@ -243,16 +241,6 @@ function App() {
                 <AuthenticatedRoute>
                   <ProtectedRoute featureId="mealPlanner">
                     <PlannerPage />
-                  </ProtectedRoute>
-                </AuthenticatedRoute>
-              }
-            />
-            <Route
-              path={FEATURES.recipeBook.path}
-              element={
-                <AuthenticatedRoute>
-                  <ProtectedRoute featureId="recipeBook">
-                    <RecipesPage />
                   </ProtectedRoute>
                 </AuthenticatedRoute>
               }

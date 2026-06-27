@@ -1,6 +1,12 @@
 import { createHash, randomUUID } from 'crypto';
 import path from 'path';
 import { supabaseAdmin } from '../config/supabase';
+import {
+  CursorPage,
+  decodeTimestampCursor,
+  pageFromRows,
+  parsePaginationLimit,
+} from './cursorPagination';
 
 export type KnowledgeSourceType =
   | 'website'
@@ -126,15 +132,32 @@ export async function createKnowledgeSource(input: {
 
 export async function listKnowledgeSources(
   organizationId: string,
-): Promise<KnowledgeSourceRecord[]> {
-  const { data, error } = await supabaseAdmin
+  options: { limit?: unknown; cursor?: unknown } = {},
+): Promise<CursorPage<KnowledgeSourceRecord>> {
+  const limit = parsePaginationLimit(options.limit);
+  const cursor = decodeTimestampCursor(options.cursor);
+  let query = supabaseAdmin
     .from('knowledge_sources')
     .select('*')
     .eq('organization_id', organizationId)
     .neq('status', 'deleted')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(limit + 1);
+
+  if (cursor) {
+    query = query.or(
+      `created_at.lt.${cursor.timestamp},and(created_at.eq.${cursor.timestamp},id.lt.${cursor.id})`,
+    );
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
-  return (data ?? []) as KnowledgeSourceRecord[];
+  return pageFromRows(
+    ((data ?? []) as KnowledgeSourceRecord[]),
+    limit,
+    'created_at',
+  );
 }
 
 export async function queueKnowledgeSourceRetry(input: {
