@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { useAccount } from '../../context';
+import { canInvitePatients, useAccount } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import type { ClientRecord, InvitationRecord } from './types';
 import './clients.css';
@@ -36,10 +36,9 @@ export default function ClientListPage() {
   const [emailError, setEmailError] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
 
-  const canInvite =
-    activeOrganization?.role === 'owner' ||
-    activeOrganization?.role === 'admin' ||
-    activeOrganization?.role === 'practitioner';
+  const canInvite = Boolean(
+    activeOrganization && canInvitePatients(activeOrganization.role),
+  );
 
   const loadData = useCallback(async () => {
     if (!activeOrganization) return;

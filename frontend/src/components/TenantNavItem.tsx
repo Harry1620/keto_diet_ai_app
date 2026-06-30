@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAccount, useAuth } from '../context';
+import { canManageOrganization, canUseAllOffices, useAccount, useAuth } from '../context';
 import './TenantNavItem.css';
 
 export default function TenantNavItem() {
@@ -57,9 +57,9 @@ export default function TenantNavItem() {
     );
   }
 
-  const canManage =
-    activeOrganization?.role === 'owner' ||
-    activeOrganization?.role === 'admin';
+  const canManage = Boolean(
+    activeOrganization && canManageOrganization(activeOrganization.role),
+  );
   const personalContext = account.personal ?? {
     available: true,
     label: 'Personal',
@@ -132,8 +132,7 @@ export default function TenantNavItem() {
           {account.organizations.map((tenant) => {
             const isCurrentOrganization =
               tenant.organization.id === activeOrganization?.organization.id;
-            const tenantCanManage =
-              tenant.role === 'owner' || tenant.role === 'admin';
+            const tenantCanManage = canUseAllOffices(tenant.role);
 
             return (
               <section

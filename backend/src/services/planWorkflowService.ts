@@ -15,6 +15,8 @@ import {
 import {
   canAccessClient,
   getOrganizationRole,
+  hasTenantPermission,
+  isClinicalContributorRole,
 } from './tenantAccessService';
 
 function totalDay(day: PlannedKetoDay): PlannedKetoDay {
@@ -66,8 +68,12 @@ async function assertCanManagePlan(
     return;
   }
   const role = await getOrganizationRole(plan.organization_id, userId);
-  if (role === 'owner' || role === 'admin') return;
-  if (role !== 'practitioner' || !plan.workspace_id || !plan.client_id) {
+  if (role && hasTenantPermission(role, 'meal_plans:approve')) return;
+  if (
+    !isClinicalContributorRole(role) ||
+    !plan.workspace_id ||
+    !plan.client_id
+  ) {
     throw new Error('Dietitian access is required.');
   }
   if (
@@ -300,9 +306,12 @@ export async function listPlansForContext(input: {
     if (!role) throw new Error('Organization access denied.');
     query = query.eq('organization_id', input.organizationId);
     if (input.clientId) query = query.eq('client_id', input.clientId);
-    if (role === 'practitioner') {
+    if (
+      !hasTenantPermission(role, 'meal_plans:approve') &&
+      isClinicalContributorRole(role)
+    ) {
       if (!input.clientId) {
-        throw new Error('A patient is required for practitioner plan access.');
+        throw new Error('A patient is required for care team plan access.');
       }
       const { data: client, error: clientError } = await supabaseAdmin
         .from('clients')

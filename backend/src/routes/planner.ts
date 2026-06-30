@@ -42,7 +42,10 @@ import {
   Weekday,
 } from '../types/ketoPlanning';
 import { assertPlannerOwnership } from '../services/tenantAccessService';
-import { getOrganizationRole } from '../services/tenantAccessService';
+import {
+  getTenantContext,
+  hasTenantPermission,
+} from '../services/tenantAccessService';
 import {
   editPlanDraft,
   listPlansForContext,
@@ -185,12 +188,12 @@ router.post('/generate-keto-plan', requireAuth, async (req: Request, res: Respon
       });
       return;
     }
-    if (
-      organizationId &&
-      !(await getOrganizationRole(organizationId, req.user!.id))
-    ) {
-      res.status(403).json({ error: 'Organization access denied.' });
-      return;
+    if (organizationId) {
+      const tenant = await getTenantContext(organizationId, req.user!.id);
+      if (!tenant || !hasTenantPermission(tenant.role, 'ai:use')) {
+        res.status(403).json({ error: 'Organization AI access denied.' });
+        return;
+      }
     }
 
     const generatedPlan = await generateDeterministicKetoPlan({
@@ -399,12 +402,12 @@ router.get('/recipes', requireAuth, async (req: Request, res: Response) => {
       res.status(400).json({ error: 'Valid diet_type and day are required.' });
       return;
     }
-    if (
-      organizationId &&
-      !(await getOrganizationRole(organizationId, req.user!.id))
-    ) {
-      res.status(403).json({ error: 'Organization access denied.' });
-      return;
+    if (organizationId) {
+      const tenant = await getTenantContext(organizationId, req.user!.id);
+      if (!tenant || !hasTenantPermission(tenant.role, 'recipes:read')) {
+        res.status(403).json({ error: 'Organization recipe access denied.' });
+        return;
+      }
     }
     const recipes = (await listValidatedRecipes(organizationId)).filter(
       (recipe) =>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useAccount } from '../../context';
+import { canManageOrganization, useAccount } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import type { ClientRecord, PractitionerRecord } from './types';
 import './clients.css';
@@ -19,9 +19,9 @@ export default function ClientProfilePage() {
   const [error, setError] = useState('');
 
   const isClient = activeOrganization?.role === 'client';
-  const canTransfer =
-    activeOrganization?.role === 'owner' ||
-    activeOrganization?.role === 'admin';
+  const canTransfer = Boolean(
+    activeOrganization && canManageOrganization(activeOrganization.role),
+  );
 
   const loadClient = useCallback(async () => {
     setLoading(true);

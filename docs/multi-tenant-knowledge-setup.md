@@ -127,6 +127,7 @@ Create an API key at <https://platform.openai.com/api-keys> and ensure API billi
 Add to `backend/.env`:
 
 ```env
+AI_PROVIDER=openai
 OPENAI_API_KEY=YOUR_OPENAI_KEY
 OPENAI_MODEL=gpt-5-mini
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
@@ -140,6 +141,23 @@ This enables:
 - Embeddings
 
 Without this key, uploads can still receive deterministic fallback summaries, but automated recipe extraction is limited.
+
+### OpenRouter Alternative
+
+OpenRouter can be used for the automated upload extraction pipeline instead of direct OpenAI calls.
+
+Add to `backend/.env`:
+
+```env
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=YOUR_OPENROUTER_KEY
+OPENROUTER_MODEL=google/gemini-2.5-flash
+OPENROUTER_EMBEDDING_MODEL=openai/text-embedding-3-small
+OPENROUTER_SITE_URL=http://localhost:5173
+OPENROUTER_APP_NAME=Keto Diet AI
+```
+
+For production, set `OPENROUTER_SITE_URL` to the deployed frontend URL. If no AI key is configured, the worker keeps using deterministic fallback behavior.
 
 ## 6. Optional Integrations
 

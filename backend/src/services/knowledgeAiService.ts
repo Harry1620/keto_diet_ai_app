@@ -51,6 +51,11 @@ export interface StructuredKnowledgeResult {
   extractionProfileVersion: string;
 }
 
+type KnowledgeAiProvider = 'deterministic' | 'openai' | 'openrouter';
+
+const EXTRACTION_SYSTEM_PROMPT =
+  'Extract nutrition knowledge faithfully. Respond only with JSON that matches the provided schema. Never invent missing recipe macros. Use zero and lower confidence when nutrition values are absent. Mark keto_safe false when ingredients conflict with ketogenic constraints.';
+
 function deterministicStructure(
   document: ExtractedKnowledgeDocument,
 ): StructuredKnowledgeDocument {
@@ -67,17 +72,37 @@ function deterministicStructure(
   };
 }
 
-export async function structureKnowledgeDocument(
+function getKnowledgeAiProvider(): KnowledgeAiProvider {
+  const configuredProvider = process.env.AI_PROVIDER?.trim().toLowerCase();
+  if (configuredProvider === 'deterministic') return 'deterministic';
+  if (configuredProvider === 'openrouter') {
+    return process.env.OPENROUTER_API_KEY?.trim()
+      ? 'openrouter'
+      : 'deterministic';
+  }
+  if (configuredProvider === 'openai') {
+    return process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'deterministic';
+  }
+  if (process.env.OPENROUTER_API_KEY?.trim()) return 'openrouter';
+  if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
+  return 'deterministic';
+}
+
+function deterministicResult(
+  document: ExtractedKnowledgeDocument,
+): StructuredKnowledgeResult {
+  return {
+    document: deterministicStructure(document),
+    usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+    extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+  };
+}
+
+async function structureWithOpenAi(
   document: ExtractedKnowledgeDocument,
 ): Promise<StructuredKnowledgeResult> {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!apiKey) {
-    return {
-      document: deterministicStructure(document),
-      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
-      extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
-    };
-  }
+  if (!apiKey) return deterministicResult(document);
 
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -91,8 +116,7 @@ export async function structureKnowledgeDocument(
       input: [
         {
           role: 'system',
-          content:
-            'Extract nutrition knowledge faithfully. Never invent missing recipe macros. Use zero and lower confidence when nutrition values are absent. Mark keto_safe false when ingredients conflict with ketogenic constraints.',
+          content: EXTRACTION_SYSTEM_PROMPT,
         },
         {
           role: 'user',
@@ -141,4 +165,100 @@ export async function structureKnowledgeDocument(
     },
     extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
   };
+}
+
+async function structureWithOpenRouter(
+  document: ExtractedKnowledgeDocument,
+): Promise<StructuredKnowledgeResult> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey) return deterministicResult(document);
+
+  const response = await fetch(
+    'https://openrouter.ai/api/v1/chat/completions',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer':
+          process.env.OPENROUTER_SITE_URL?.trim() ||
+          process.env.FRONTEND_URL?.trim() ||
+          'http://localhost:5173',
+        'X-Title': process.env.OPENROUTER_APP_NAME?.trim() || 'Keto Diet AI',
+      },
+      body: JSON.stringify({
+        model:
+          process.env.OPENROUTER_MODEL?.trim() ||
+          'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'system',
+            content: EXTRACTION_SYSTEM_PROMPT,
+          },
+          {
+            role: 'user',
+            content: `${document.title}\n\n${document.text.slice(0, 120_000)}`,
+          },
+        ],
+        provider: {
+          require_parameters: true,
+        },
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'keto_knowledge_document',
+            strict: true,
+            schema: buildMealPlanningKnowledgeSchema(),
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `OpenRouter knowledge extraction returned ${response.status}.`,
+    );
+  }
+
+  const payload = (await response.json()) as {
+    choices?: Array<{
+      message?: {
+        content?: string | Array<{ type?: string; text?: string }>;
+      };
+    }>;
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+      total_tokens?: number;
+    };
+  };
+  const content = payload.choices?.[0]?.message?.content;
+  const outputText =
+    typeof content === 'string'
+      ? content
+      : content?.find((item) => item.type === 'text')?.text;
+  if (!outputText) {
+    throw new Error('OpenRouter returned no structured knowledge.');
+  }
+
+  return {
+    document: JSON.parse(outputText) as StructuredKnowledgeDocument,
+    usage: {
+      inputTokens: payload.usage?.prompt_tokens ?? 0,
+      outputTokens: payload.usage?.completion_tokens ?? 0,
+      totalTokens: payload.usage?.total_tokens ?? 0,
+    },
+    extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+  };
+}
+
+export async function structureKnowledgeDocument(
+  document: ExtractedKnowledgeDocument,
+): Promise<StructuredKnowledgeResult> {
+  const provider = getKnowledgeAiProvider();
+  if (provider === 'openrouter') return structureWithOpenRouter(document);
+  if (provider === 'openai') return structureWithOpenAi(document);
+  return deterministicResult(document);
 }

@@ -36,6 +36,9 @@ const OnboardingPage = lazy(
 const OrganizationSettingsPage = lazy(
   () => import('../modules/organization/OrganizationSettingsPage'),
 );
+const TeamInvitationPage = lazy(
+  () => import('../modules/organization/TeamInvitationPage'),
+);
 const ClientListPage = lazy(
   () => import('../modules/clients/ClientListPage'),
 );
@@ -141,11 +144,13 @@ function App() {
   const isAuthRoute = location.pathname.startsWith('/auth');
   const isWelcomeRoute = location.pathname === '/welcome';
   const isInvitationRoute = location.pathname.startsWith('/invite/');
+  const isTeamInvitationRoute = location.pathname.startsWith('/team-invite/');
   const isInitialOnboarding = location.pathname === '/onboarding';
   const hideBottomNav =
     isAuthRoute ||
     isWelcomeRoute ||
     isInvitationRoute ||
+    isTeamInvitationRoute ||
     isInitialOnboarding ||
     location.pathname.startsWith('/organizations/');
   const isFocusedWorkflow =
@@ -161,6 +166,7 @@ function App() {
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/invite/:token" element={<InvitationPage />} />
+            <Route path="/team-invite/:token" element={<TeamInvitationPage />} />
             <Route
               path="/onboarding"
               element={

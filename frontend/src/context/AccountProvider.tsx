@@ -10,6 +10,7 @@ import { apiRequest } from '../lib/apiClient';
 import { useAuth } from './useAuth';
 import {
   AccountContext,
+  canUseAllOffices,
   type Account,
   type TenantOrganization,
 } from './account-context';
@@ -80,8 +81,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (
           (currentWorkspaceId === null ||
             storedWorkspaceId === ALL_OFFICES_VALUE) &&
-          (nextOrganization.role === 'owner' ||
-            nextOrganization.role === 'admin')
+          canUseAllOffices(nextOrganization.role)
         ) {
           sessionStorage.setItem(WORKSPACE_NAME_STORAGE_KEY, 'All offices');
           return null;

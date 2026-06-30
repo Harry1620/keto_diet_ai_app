@@ -6,12 +6,24 @@ import {
   buildInvitationUrl,
   sendInvitationEmail,
 } from '../services/invitationEmail';
+import {
+  getOrganizationRole,
+  hasTenantPermission,
+  isClinicalContributorRole,
+  isOrganizationStaffRole,
+} from '../services/tenantAccessService';
+import type { OrganizationRole } from '../types/tenant';
 
 const router = Router();
 
-type OrganizationRole = 'owner' | 'admin' | 'practitioner' | 'client';
-
 const VALID_PLANS = new Set(['starter', 'professional', 'enterprise']);
+const INVITABLE_ORGANIZATION_ROLES = new Set<OrganizationRole>([
+  'admin',
+  'dietitian',
+  'nutritionist',
+  'assistant',
+  'viewer',
+]);
 const VALID_PRACTITIONER_TYPES = new Set([
   'coach',
   'doctor',
@@ -32,27 +44,14 @@ function makeSlug(value: string): string {
   return slug || 'office';
 }
 
-async function getOrganizationRole(
-  organizationId: string,
-  userId: string,
-): Promise<OrganizationRole | null> {
-  const { data, error } = await supabaseAdmin
-    .from('organization_memberships')
-    .select('role')
-    .eq('organization_id', organizationId)
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return (data?.role as OrganizationRole | undefined) ?? null;
-}
-
 async function requireOrganizationAdmin(
   organizationId: string,
   userId: string,
 ): Promise<boolean> {
   const role = await getOrganizationRole(organizationId, userId);
-  return role === 'owner' || role === 'admin';
+  return Boolean(
+    role && hasTenantPermission(role, 'organization:settings:update'),
+  );
 }
 
 function hashInvitationToken(token: string): string {
@@ -64,7 +63,7 @@ async function getAccessibleWorkspaceIds(
   userId: string,
   role: OrganizationRole,
 ): Promise<string[]> {
-  if (role === 'owner' || role === 'admin') {
+  if (hasTenantPermission(role, 'members:manage')) {
     const { data, error } = await supabaseAdmin
       .from('workspaces')
       .select('id')
@@ -74,7 +73,7 @@ async function getAccessibleWorkspaceIds(
     return (data ?? []).map((workspace) => workspace.id);
   }
 
-  if (role === 'practitioner') {
+  if (isOrganizationStaffRole(role)) {
     const { data, error } = await supabaseAdmin
       .from('workspace_memberships')
       .select('workspace_id')
@@ -146,7 +145,7 @@ async function isPractitionerAssignedToWorkspace(
   ]);
 
   if (assignmentResult.error) throw assignmentResult.error;
-  return role === 'practitioner' && Boolean(assignmentResult.data);
+  return isClinicalContributorRole(role) && Boolean(assignmentResult.data);
 }
 
 async function enrichClients<T extends {
@@ -230,8 +229,9 @@ router.get('/me', requireAuth, async (req, res) => {
       .maybeSingle(),
     supabaseAdmin
       .from('organization_memberships')
-      .select('id, role, organization_id')
+      .select('id, role, organization_id, status')
       .eq('user_id', userId)
+      .eq('status', 'active')
       .order('created_at'),
     supabaseAdmin
       .from('workspace_memberships')
@@ -331,7 +331,7 @@ router.get('/me', requireAuth, async (req, res) => {
           })),
           { onConflict: 'organization_id,user_id' },
         )
-        .select('id, role, organization_id');
+        .select('id, role, organization_id, status');
 
     if (repairError) {
       res.status(500).json({ error: 'Unable to repair tenant access' });
@@ -388,13 +388,13 @@ router.get('/me', requireAuth, async (req, res) => {
     const organization = organizationById.get(membership.organization_id);
     const accessibleWorkspaceIds = new Set<string>();
 
-    if (role === 'owner' || role === 'admin') {
+    if (hasTenantPermission(role, 'members:manage')) {
       for (const workspace of workspaces ?? []) {
         if (workspace.organization_id === membership.organization_id) {
           accessibleWorkspaceIds.add(workspace.id);
         }
       }
-    } else if (role === 'practitioner') {
+    } else if (isOrganizationStaffRole(role)) {
       for (const assignment of workspaceAssignments ?? []) {
         if (assignment.organization_id === membership.organization_id) {
           accessibleWorkspaceIds.add(assignment.workspace_id);
@@ -831,7 +831,7 @@ router.get('/clients', requireAuth, async (req, res) => {
     .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
     .order('full_name');
 
-  if (role === 'practitioner') {
+  if (isClinicalContributorRole(role)) {
     query = query.eq('assigned_practitioner_id', req.user!.id);
   } else if (role === 'client') {
     query = query.eq('user_id', req.user!.id);
@@ -901,17 +901,16 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
   );
   const isSelf = client.user_id === req.user!.id;
   const isAssignedPractitioner =
-    access.role === 'practitioner' &&
+    isClinicalContributorRole(access.role) &&
     client.assigned_practitioner_id === req.user!.id;
   if (
     !access.allowed ||
     (access.role === 'client' && !isSelf) ||
-    (access.role === 'practitioner' && !isAssignedPractitioner)
+    (isClinicalContributorRole(access.role) && !isAssignedPractitioner)
   ) {
     res.status(403).json({ error: 'Client access required' });
     return;
   }
-
   try {
     const [enrichedClient] = await enrichClients([client]);
     res.json(enrichedClient);
@@ -942,14 +941,21 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
   );
   const isSelf = client.user_id === req.user!.id;
   const isAssignedPractitioner =
-    access.role === 'practitioner' &&
+    isClinicalContributorRole(access.role) &&
     client.assigned_practitioner_id === req.user!.id;
   if (
     !access.allowed ||
     (access.role === 'client' && !isSelf) ||
-    (access.role === 'practitioner' && !isAssignedPractitioner)
+    (isClinicalContributorRole(access.role) && !isAssignedPractitioner)
   ) {
     res.status(403).json({ error: 'Client access required' });
+    return;
+  }
+  if (
+    access.role !== 'client' &&
+    (!access.role || !hasTenantPermission(access.role, 'patients:update'))
+  ) {
+    res.status(403).json({ error: 'Patient update access required' });
     return;
   }
 
@@ -995,7 +1001,7 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     }
   }
 
-  if (access.role !== 'client') {
+  if (access.role && hasTenantPermission(access.role, 'patients:update')) {
     if ('medical_notes' in req.body) {
       updates.medical_notes = getText(req.body.medical_notes) || null;
     }
@@ -1060,7 +1066,7 @@ router.get(
       req.params.organizationId,
       req.user!.id,
     );
-    if (!role || role === 'client') {
+    if (!role || !hasTenantPermission(role, 'patients:read')) {
       res.status(403).json({ error: 'Organization staff access required' });
       return;
     }
@@ -1108,7 +1114,7 @@ router.get(
       .from('organization_memberships')
       .select('user_id, profiles (id, full_name)')
       .eq('organization_id', req.params.organizationId)
-      .eq('role', 'practitioner')
+      .in('role', ['practitioner', 'dietitian', 'nutritionist'])
       .in('user_id', practitionerIds)
       .order('created_at');
 
@@ -1120,12 +1126,207 @@ router.get(
   },
 );
 
+router.get(
+  '/organizations/:organizationId/members',
+  requireAuth,
+  async (req, res) => {
+    const role = await getOrganizationRole(
+      req.params.organizationId,
+      req.user!.id,
+    );
+    if (!role || !hasTenantPermission(role, 'members:manage')) {
+      res.status(403).json({ error: 'Member management access required' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('organization_memberships')
+      .select(
+        'id, organization_id, user_id, role, status, joined_at, created_at, profiles (id, full_name)',
+      )
+      .eq('organization_id', req.params.organizationId)
+      .order('created_at');
+
+    if (error) {
+      res.status(500).json({ error: 'Unable to load members' });
+      return;
+    }
+
+    res.json(data ?? []);
+  },
+);
+
+router.get(
+  '/organizations/:organizationId/member-invitations',
+  requireAuth,
+  async (req, res) => {
+    const role = await getOrganizationRole(
+      req.params.organizationId,
+      req.user!.id,
+    );
+    if (!role || !hasTenantPermission(role, 'members:invite')) {
+      res.status(403).json({ error: 'Member invitation access required' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('organization_invitations')
+      .select(
+        'id, organization_id, email, role, expires_at, accepted_at, revoked_at, created_at',
+      )
+      .eq('organization_id', req.params.organizationId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      res.status(500).json({ error: 'Unable to load member invitations' });
+      return;
+    }
+
+    res.json(
+      (data ?? []).map((invitation) => ({
+        ...invitation,
+        status: invitationStatus(invitation),
+      })),
+    );
+  },
+);
+
+router.post(
+  '/organizations/:organizationId/member-invitations',
+  requireAuth,
+  async (req, res) => {
+    const actorRole = await getOrganizationRole(
+      req.params.organizationId,
+      req.user!.id,
+    );
+    if (!actorRole || !hasTenantPermission(actorRole, 'members:invite')) {
+      res.status(403).json({ error: 'Member invitation access required' });
+      return;
+    }
+
+    const email = getText(req.body.email).toLowerCase();
+    const role = getText(req.body.role) as OrganizationRole;
+
+    if (!email || !email.includes('@')) {
+      res.status(400).json({ error: 'A valid email is required' });
+      return;
+    }
+    if (!INVITABLE_ORGANIZATION_ROLES.has(role)) {
+      res.status(400).json({ error: 'Invalid organization role' });
+      return;
+    }
+
+    const { data: duplicateInvitation } = await supabaseAdmin
+      .from('organization_invitations')
+      .select('id')
+      .eq('organization_id', req.params.organizationId)
+      .ilike('email', email)
+      .is('accepted_at', null)
+      .is('revoked_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .maybeSingle();
+
+    if (duplicateInvitation) {
+      res.status(409).json({ error: 'An active invitation already exists' });
+      return;
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const { data, error } = await supabaseAdmin
+      .from('organization_invitations')
+      .insert({
+        organization_id: req.params.organizationId,
+        email,
+        role,
+        token_hash: hashInvitationToken(token),
+        invited_by: req.user!.id,
+        expires_at: expiresAt.toISOString(),
+      })
+      .select('id, email, role, expires_at, created_at')
+      .single();
+
+    if (error) {
+      res.status(500).json({ error: 'Unable to create member invitation' });
+      return;
+    }
+
+    const acceptancePath = `/team-invite/${token}`;
+    res.status(201).json({
+      ...data,
+      status: 'pending',
+      token,
+      acceptancePath,
+      acceptanceUrl: buildInvitationUrl(acceptancePath),
+    });
+  },
+);
+
+router.get('/member-invitations/:token', async (req, res) => {
+  const { data, error } = await supabaseAdmin
+    .from('organization_invitations')
+    .select(
+      'id, email, role, organization_id, expires_at, accepted_at, revoked_at',
+    )
+    .eq('token_hash', hashInvitationToken(req.params.token))
+    .maybeSingle();
+
+  if (error) {
+    res.status(500).json({ error: 'Unable to load member invitation' });
+    return;
+  }
+  if (!data) {
+    res.status(404).json({ error: 'Invitation not found' });
+    return;
+  }
+
+  const { data: organization, error: organizationError } = await supabaseAdmin
+    .from('organizations')
+    .select('id, name')
+    .eq('id', data.organization_id)
+    .maybeSingle();
+
+  if (organizationError) {
+    res.status(500).json({ error: 'Unable to load invitation details' });
+    return;
+  }
+
+  res.json({
+    ...data,
+    organization,
+    status: invitationStatus(data),
+  });
+});
+
+router.post('/member-invitations/:token/accept', requireAuth, async (req, res) => {
+  if (!req.user!.email) {
+    res.status(400).json({ error: 'Your account does not have an email' });
+    return;
+  }
+
+  const { data, error } = await supabaseAdmin.rpc(
+    'accept_organization_invitation',
+    {
+      target_token_hash: hashInvitationToken(req.params.token),
+      target_user_id: req.user!.id,
+      target_email: req.user!.email,
+    },
+  );
+
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+
+  res.json(data);
+});
+
 router.get('/invitations', requireAuth, async (req, res) => {
   const organizationId = getText(req.query.organizationId);
   const workspaceId = getText(req.query.workspaceId);
   const role = await getOrganizationRole(organizationId, req.user!.id);
 
-  if (!role || role === 'client') {
+  if (!role || !hasTenantPermission(role, 'patients:read')) {
     res.status(403).json({ error: 'Organization staff access required' });
     return;
   }
@@ -1199,7 +1400,7 @@ router.post('/invitations', requireAuth, async (req, res) => {
   if (
     !access.allowed ||
     !access.role ||
-    !['owner', 'admin', 'practitioner'].includes(access.role)
+    !hasTenantPermission(access.role, 'patients:create')
   ) {
     res.status(403).json({ error: 'Office staff access required' });
     return;
@@ -1388,7 +1589,7 @@ router.delete('/invitations/:invitationId', requireAuth, async (req, res) => {
   if (
     !access.allowed ||
     !access.role ||
-    !['owner', 'admin', 'practitioner'].includes(access.role)
+    !hasTenantPermission(access.role, 'patients:create')
   ) {
     res.status(403).json({ error: 'Office staff access required' });
     return;

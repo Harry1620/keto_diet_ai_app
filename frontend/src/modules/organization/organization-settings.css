@@ -210,6 +210,101 @@
   font-size: 12px;
 }
 
+.team-invite-form,
+.team-invite-link,
+.team-grid,
+.team-invitation-list {
+  display: grid;
+  gap: 10px;
+}
+
+.team-invite-form {
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 180px) auto;
+  margin-bottom: 14px;
+}
+
+.team-invite-form input,
+.team-invite-form select,
+.team-invite-link input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 8px;
+  padding: 0 12px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: inherit;
+}
+
+.team-invite-form button,
+.team-invite-link button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 14px;
+  background: #173f34;
+  color: #fffdf4;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.team-invite-link {
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-grid {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.team-card,
+.team-invitation-list article {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--ring-bg);
+  border-radius: 8px;
+  background: var(--card-bg);
+}
+
+.team-card span,
+.team-invitation-list strong {
+  color: var(--accent);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.team-card small,
+.team-invitation-list small {
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.team-invitation-list {
+  margin-top: 18px;
+}
+
+.team-invitation-list h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.team-invitation-list article {
+  grid-template-columns: minmax(0, 1fr) 140px 90px;
+  align-items: center;
+}
+
+.office-empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 @media (max-width: 720px) {
   .organization-settings-page {
     width: min(100% - 28px, 1040px);
@@ -230,6 +325,12 @@
   }
 
   .office-create-panel form {
+    grid-template-columns: 1fr;
+  }
+
+  .team-invite-form,
+  .team-invite-link,
+  .team-invitation-list article {
     grid-template-columns: 1fr;
   }
 

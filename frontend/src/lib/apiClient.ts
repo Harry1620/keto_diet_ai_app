@@ -3,6 +3,8 @@ import { supabase } from './supabase';
 const API_BASE = (
   import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com'
 ).trim();
+const ORGANIZATION_STORAGE_KEY = 'nourish.activeOrganization';
+const PERSONAL_CONTEXT_VALUE = '__personal__';
 
 export class ApiRequestError extends Error {
   status: number;
@@ -46,6 +48,12 @@ async function readResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
+function tenantHeaders(): Record<string, string> {
+  const organizationId = sessionStorage.getItem(ORGANIZATION_STORAGE_KEY);
+  if (!organizationId || organizationId === PERSONAL_CONTEXT_VALUE) return {};
+  return { 'X-Organization-Id': organizationId };
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -63,6 +71,7 @@ export async function apiRequest<T>(
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.access_token}`,
+      ...tenantHeaders(),
       ...options.headers,
     },
   });
@@ -99,6 +108,7 @@ export async function apiFormRequest<T>(
     method: options.method ?? 'POST',
     headers: {
       Authorization: `Bearer ${session.access_token}`,
+      ...tenantHeaders(),
       ...options.headers,
     },
     body: formData,
@@ -119,6 +129,7 @@ export async function apiBlobRequest(
     ...options,
     headers: {
       Authorization: `Bearer ${session.access_token}`,
+      ...tenantHeaders(),
       ...options.headers,
     },
   });

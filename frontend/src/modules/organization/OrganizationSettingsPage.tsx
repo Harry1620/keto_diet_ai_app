@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useAccount, type TenantWorkspace } from '../../context';
+import {
+  canManageOrganization,
+  useAccount,
+  type OrganizationRole,
+  type TenantWorkspace,
+} from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import './organization-settings.css';
 
@@ -9,6 +14,41 @@ interface OfficeRowProps {
   organizationId: string;
   onChanged: () => Promise<unknown>;
 }
+
+interface TeamMember {
+  id: string;
+  user_id: string;
+  role: OrganizationRole;
+  status: string;
+  joined_at: string;
+  profiles?: {
+    full_name: string;
+  } | null;
+}
+
+interface TeamInvitation {
+  id: string;
+  email: string;
+  role: OrganizationRole;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  expires_at: string;
+}
+
+interface CreatedTeamInvitation extends TeamInvitation {
+  acceptancePath: string;
+  acceptanceUrl: string | null;
+}
+
+const TEAM_ROLE_OPTIONS: Array<{
+  value: Exclude<OrganizationRole, 'owner' | 'practitioner' | 'client'>;
+  label: string;
+}> = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'dietitian', label: 'Dietitian' },
+  { value: 'nutritionist', label: 'Nutritionist' },
+  { value: 'assistant', label: 'Assistant' },
+  { value: 'viewer', label: 'Viewer' },
+];
 
 function OfficeRow({
   office,
@@ -143,19 +183,53 @@ export default function OrganizationSettingsPage() {
   const [newOfficeName, setNewOfficeName] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [teamInvitations, setTeamInvitations] = useState<TeamInvitation[]>([]);
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [teamError, setTeamError] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] =
+    useState<CreatedTeamInvitation['role']>('dietitian');
+  const [inviteLink, setInviteLink] = useState('');
+  const [invitingMember, setInvitingMember] = useState(false);
 
-  if (!activeOrganization) return <Navigate to="/" replace />;
+  const canManage = Boolean(
+    activeOrganization && canManageOrganization(activeOrganization.role),
+  );
 
-  const canManage =
-    activeOrganization.role === 'owner' ||
-    activeOrganization.role === 'admin';
+  async function loadTeam() {
+    if (!activeOrganization || !canManage) return;
+    setTeamLoading(true);
+    setTeamError('');
+    try {
+      const [memberData, invitationData] = await Promise.all([
+        apiRequest<TeamMember[]>(
+          `/api/organizations/${activeOrganization.organization.id}/members`,
+        ),
+        apiRequest<TeamInvitation[]>(
+          `/api/organizations/${activeOrganization.organization.id}/member-invitations`,
+        ),
+      ]);
+      setMembers(memberData);
+      setTeamInvitations(invitationData);
+    } catch (caughtError) {
+      setTeamError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to load team',
+      );
+    } finally {
+      setTeamLoading(false);
+    }
+  }
 
-  if (!canManage) return <Navigate to="/" replace />;
-
-  const organization = activeOrganization;
+  useEffect(() => {
+    void loadTeam();
+  }, [activeOrganization?.organization.id, canManage]);
 
   async function createOffice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!activeOrganization) return;
     setCreating(true);
     setError('');
 
@@ -179,6 +253,46 @@ export default function OrganizationSettingsPage() {
       setCreating(false);
     }
   }
+
+  async function inviteMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeOrganization) return;
+    setInvitingMember(true);
+    setTeamError('');
+    setInviteLink('');
+
+    try {
+      const created = await apiRequest<CreatedTeamInvitation>(
+        `/api/organizations/${organization.organization.id}/member-invitations`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email: inviteEmail,
+            role: inviteRole,
+          }),
+        },
+      );
+      setInviteLink(
+        created.acceptanceUrl ??
+          `${window.location.origin}${created.acceptancePath}`,
+      );
+      setInviteEmail('');
+      await loadTeam();
+    } catch (caughtError) {
+      setTeamError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to invite team member',
+      );
+    } finally {
+      setInvitingMember(false);
+    }
+  }
+
+  if (!activeOrganization) return <Navigate to="/" replace />;
+  if (!canManage) return <Navigate to="/" replace />;
+
+  const organization = activeOrganization;
 
   const activeOffices = activeOrganization.workspaces.filter(
     (office) => !office.archived_at,
@@ -220,6 +334,82 @@ export default function OrganizationSettingsPage() {
           </button>
         </form>
         {error && <p className="office-error">{error}</p>}
+      </section>
+
+      <section className="office-settings-section">
+        <div className="settings-section-heading">
+          <div>
+            <span className="settings-section-label">Access control</span>
+            <h2>Team members</h2>
+          </div>
+          <span>{teamLoading ? 'Loading' : `${members.length} members`}</span>
+        </div>
+
+        <form className="team-invite-form" onSubmit={(event) => void inviteMember(event)}>
+          <input
+            type="email"
+            value={inviteEmail}
+            onChange={(event) => setInviteEmail(event.target.value)}
+            placeholder="teammate@example.com"
+            required
+          />
+          <select
+            value={inviteRole}
+            onChange={(event) =>
+              setInviteRole(event.target.value as CreatedTeamInvitation['role'])
+            }
+          >
+            {TEAM_ROLE_OPTIONS.map((role) => (
+              <option value={role.value} key={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+          <button type="submit" disabled={invitingMember}>
+            {invitingMember ? 'Inviting...' : 'Invite member'}
+          </button>
+        </form>
+
+        {inviteLink && (
+          <div className="team-invite-link">
+            <span>Invitation link</span>
+            <input value={inviteLink} readOnly />
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(inviteLink)}
+            >
+              Copy
+            </button>
+          </div>
+        )}
+
+        {teamError && <p className="office-error">{teamError}</p>}
+
+        <div className="team-grid">
+          {members.map((member) => (
+            <article className="team-card" key={member.id}>
+              <strong>{member.profiles?.full_name || 'Team member'}</strong>
+              <span>{member.role}</span>
+              <small>{member.status}</small>
+            </article>
+          ))}
+          {!teamLoading && members.length === 0 && (
+            <p className="office-empty">No team members loaded yet.</p>
+          )}
+        </div>
+
+        {teamInvitations.length > 0 && (
+          <div className="team-invitation-list">
+            <h3>Invitations</h3>
+            {teamInvitations.map((invitation) => (
+              <article key={invitation.id}>
+                <span>{invitation.email}</span>
+                <strong>{invitation.role}</strong>
+                <small>{invitation.status}</small>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="office-settings-section">

@@ -1,7 +1,44 @@
 import { createContext } from 'react';
 
-export type OrganizationRole = 'owner' | 'admin' | 'practitioner' | 'client';
-export type PlanTier = 'starter' | 'professional' | 'enterprise';
+export type OrganizationRole =
+  | 'owner'
+  | 'admin'
+  | 'dietitian'
+  | 'nutritionist'
+  | 'assistant'
+  | 'viewer'
+  | 'practitioner'
+  | 'client';
+export type PlanTier = 'free' | 'starter' | 'professional' | 'enterprise';
+
+const ORGANIZATION_WIDE_ROLES = new Set<OrganizationRole>(['owner', 'admin']);
+const PATIENT_INVITE_ROLES = new Set<OrganizationRole>([
+  'owner',
+  'admin',
+  'dietitian',
+  'practitioner',
+]);
+const KNOWLEDGE_MANAGER_ROLES = new Set<OrganizationRole>([
+  'owner',
+  'admin',
+  'practitioner',
+]);
+
+export function canUseAllOffices(role: OrganizationRole): boolean {
+  return ORGANIZATION_WIDE_ROLES.has(role);
+}
+
+export function canManageOrganization(role: OrganizationRole): boolean {
+  return ORGANIZATION_WIDE_ROLES.has(role);
+}
+
+export function canInvitePatients(role: OrganizationRole): boolean {
+  return PATIENT_INVITE_ROLES.has(role);
+}
+
+export function canManageKnowledge(role: OrganizationRole): boolean {
+  return KNOWLEDGE_MANAGER_ROLES.has(role);
+}
 
 export interface TenantWorkspace {
   id: string;

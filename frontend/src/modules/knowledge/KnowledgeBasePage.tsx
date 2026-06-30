@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link2, FileUp, RefreshCw, Trash2, BookOpen, AlertTriangle } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAccount } from '../../context';
+import { canManageKnowledge, useAccount } from '../../context';
 import { apiFormRequest, apiRequest } from '../../lib/apiClient';
 import type {
   KnowledgeNoteSummary,
@@ -45,10 +45,9 @@ export default function KnowledgeBasePage() {
   const [error, setError] = useState('');
 
   const organizationId = activeOrganization?.organization.id ?? '';
-  const canManage =
-    activeOrganization?.role === 'owner' ||
-    activeOrganization?.role === 'admin' ||
-    activeOrganization?.role === 'practitioner';
+  const canManage = Boolean(
+    activeOrganization && canManageKnowledge(activeOrganization.role),
+  );
 
   const load = useCallback(async () => {
     if (!organizationId) return;

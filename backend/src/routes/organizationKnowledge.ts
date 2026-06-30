@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { requireAuth } from '../middleware/auth';
+import { requireTenant } from '../middleware/tenant';
 import {
   createKnowledgeSource,
   KnowledgeSourceType,
@@ -8,7 +8,6 @@ import {
   queueKnowledgeSourceRetry,
   softDeleteKnowledgeSource,
 } from '../services/knowledgeSourceService';
-import { canManageOrganizationKnowledge } from '../services/tenantAccessService';
 import { supabaseAdmin } from '../config/supabase';
 import { validateRecipeNote } from '../services/knowledgeGraphService';
 import {
@@ -52,13 +51,9 @@ const KNOWLEDGE_MODES = new Set([
 
 router.get(
   '/organizations/:organizationId/knowledge/settings',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const { data, error } = await supabaseAdmin
         .from('organizations')
         .select('id, knowledge_mode')
@@ -72,22 +67,11 @@ router.get(
   },
 );
 
-async function requireKnowledgeAccess(
-  organizationId: string,
-  userId: string,
-): Promise<boolean> {
-  return canManageOrganizationKnowledge(organizationId, userId);
-}
-
 router.get(
   '/organizations/:organizationId/knowledge/sources',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       res.json(
         await listKnowledgeSources(req.params.organizationId, {
           limit: req.query.limit,
@@ -103,16 +87,11 @@ router.get(
 
 router.post(
   '/organizations/:organizationId/knowledge/sources',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   upload.single('file'),
   async (req, res) => {
     try {
       const organizationId = req.params.organizationId;
-      if (!(await requireKnowledgeAccess(organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
-
       const sourceType = req.body.source_type as KnowledgeSourceType;
       if (!SOURCE_TYPES.has(sourceType)) {
         res.status(400).json({ error: 'Unsupported knowledge source type.' });
@@ -150,13 +129,9 @@ router.post(
 
 router.get(
   '/organizations/:organizationId/knowledge/sources/:sourceId',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const jobsLimit = parsePaginationLimit(req.query.limit);
       const jobsCursor = decodeTimestampCursor(req.query.cursor);
       let jobsQuery = supabaseAdmin
@@ -205,13 +180,9 @@ router.get(
 
 router.post(
   '/organizations/:organizationId/knowledge/sources/:sourceId/retry',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const jobId = await queueKnowledgeSourceRetry({
         organizationId: req.params.organizationId,
         sourceId: req.params.sourceId,
@@ -228,13 +199,9 @@ router.post(
 
 router.delete(
   '/organizations/:organizationId/knowledge/sources/:sourceId',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       await softDeleteKnowledgeSource({
         organizationId: req.params.organizationId,
         sourceId: req.params.sourceId,
@@ -250,13 +217,9 @@ router.delete(
 
 router.get(
   '/organizations/:organizationId/knowledge/jobs/:jobId',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const eventsLimit = parsePaginationLimit(req.query.limit);
       const eventsCursor = decodeTimestampCursor(req.query.cursor);
       let eventsQuery = supabaseAdmin
@@ -304,13 +267,9 @@ router.get(
 
 router.get(
   '/organizations/:organizationId/knowledge/notes',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const limit = parsePaginationLimit(req.query.limit);
       const cursor = decodeTimestampCursor(req.query.cursor);
       let query = supabaseAdmin
@@ -347,13 +306,9 @@ router.get(
 
 router.get(
   '/organizations/:organizationId/knowledge/recipe-failures',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const limit = parsePaginationLimit(req.query.limit);
       const cursor = decodeTimestampCursor(req.query.cursor);
       let query = supabaseAdmin
@@ -388,13 +343,9 @@ router.get(
 
 router.post(
   '/organizations/:organizationId/knowledge/recipe-failures/:failureId/publish',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const { data: failure, error: failureError } = await supabaseAdmin
         .from('recipe_validation_failures')
         .select('*')
@@ -491,13 +442,9 @@ router.post(
 
 router.patch(
   '/organizations/:organizationId/knowledge/notes/:noteId',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const status = req.body.publication_status;
       if (!['published', 'quarantined', 'archived'].includes(status)) {
         res.status(400).json({ error: 'Invalid publication status.' });
@@ -524,13 +471,9 @@ router.patch(
 
 router.patch(
   '/organizations/:organizationId/knowledge/settings',
-  requireAuth,
+  ...requireTenant({ permission: 'ai_knowledge:manage' }),
   async (req, res) => {
     try {
-      if (!(await requireKnowledgeAccess(req.params.organizationId, req.user!.id))) {
-        res.status(403).json({ error: 'Knowledge management access required.' });
-        return;
-      }
       const mode = req.body.knowledge_mode;
       if (!KNOWLEDGE_MODES.has(mode)) {
         res.status(400).json({ error: 'Invalid knowledge mode.' });

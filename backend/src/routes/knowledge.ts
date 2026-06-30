@@ -2,7 +2,10 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { scanKnowledgeVault } from '../services/knowledgeGraphService';
 import { ingestKnowledgeVault } from '../services/knowledgeIngestionService';
-import { getOrganizationRole } from '../services/tenantAccessService';
+import {
+  getTenantContext,
+  hasTenantPermission,
+} from '../services/tenantAccessService';
 
 const router = Router();
 
@@ -40,8 +43,11 @@ router.post('/ingest', requireAuth, async (req, res) => {
         ? req.body.organizationId.trim()
         : null;
     if (organizationId) {
-      const role = await getOrganizationRole(organizationId, req.user!.id);
-      if (!['owner', 'admin', 'practitioner'].includes(role ?? '')) {
+      const tenant = await getTenantContext(organizationId, req.user!.id);
+      if (
+        !tenant ||
+        !hasTenantPermission(tenant.role, 'ai_knowledge:manage')
+      ) {
         res.status(403).json({ error: 'Organization knowledge access required.' });
         return;
       }
