@@ -21,7 +21,11 @@
  */
 
 import type { AnalyzeResponse, DayPreferences, WeeklyMealPlan } from './types';
-import { apiBlobRequest, apiFormRequest } from '../../lib/apiClient';
+import {
+  ApiRequestError,
+  apiBlobRequest,
+  apiFormRequest,
+} from '../../lib/apiClient';
 
 /**
  * Base URL for API calls
@@ -173,6 +177,14 @@ export async function analyzeReports(
     if (error instanceof PlannerApiError) {
       throw error;
     }
+    if (error instanceof ApiRequestError) {
+      throw new PlannerApiError(
+        error.message,
+        error.status,
+        '/analyze',
+        typeof error.body?.code === 'string' ? error.body.code : undefined,
+      );
+    }
     throw new PlannerApiError(
       'Failed to connect to server. Please check your connection.',
       undefined,
@@ -243,6 +255,14 @@ export async function downloadMealPlan(
   } catch (error) {
     if (error instanceof PlannerApiError) {
       throw error;
+    }
+    if (error instanceof ApiRequestError) {
+      throw new PlannerApiError(
+        error.message,
+        error.status,
+        '/download-meal-plan',
+        typeof error.body?.code === 'string' ? error.body.code : undefined,
+      );
     }
     throw new PlannerApiError(
       'Failed to download PDF. Please try again.',
