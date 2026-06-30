@@ -16,16 +16,28 @@ let stopping = false;
 
 async function work(): Promise<void> {
   while (!stopping) {
-    const job = await claimKnowledgeJob(workerName);
+    let job: Awaited<ReturnType<typeof claimKnowledgeJob>> = null;
+    try {
+      job = await claimKnowledgeJob(workerName);
+    } catch (error) {
+      console.error('Knowledge worker polling failed:', error);
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      continue;
+    }
     if (!job) {
       await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
       continue;
     }
+
     try {
       await processKnowledgeJob(job);
     } catch (error) {
       console.error(`Knowledge job ${job.id} failed:`, error);
-      await failKnowledgeJob(job, error);
+      try {
+        await failKnowledgeJob(job, error);
+      } catch (failureError) {
+        console.error(`Failed to record knowledge job ${job.id} failure:`, failureError);
+      }
     }
   }
 }

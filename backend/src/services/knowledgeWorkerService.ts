@@ -18,6 +18,16 @@ interface IngestionJobRecord {
   max_attempts: number;
 }
 
+export function isClaimedJobRecord(value: unknown): value is IngestionJobRecord {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Partial<IngestionJobRecord>;
+  return (
+    typeof record.id === 'string' &&
+    typeof record.organization_id === 'string' &&
+    typeof record.source_id === 'string'
+  );
+}
+
 async function updateJob(
   jobId: string,
   values: Record<string, unknown>,
@@ -421,5 +431,5 @@ export async function claimKnowledgeJob(
     worker_name: workerName,
   });
   if (error) throw error;
-  return (data as IngestionJobRecord | null) ?? null;
+  return isClaimedJobRecord(data) ? data : null;
 }
