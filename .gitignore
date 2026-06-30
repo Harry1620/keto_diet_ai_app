@@ -3,3 +3,4 @@
 .env
 backend/.env
 frontend/.env
+supabase/.temp/
