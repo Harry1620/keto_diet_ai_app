@@ -1,28 +1,170 @@
 import { supabaseAdmin } from '../config/supabase';
+import type {
+  MembershipStatus,
+  OrganizationRole,
+  TenantContext,
+  TenantPermission,
+} from '../types/tenant';
 
-export type OrganizationRole = 'owner' | 'admin' | 'practitioner' | 'client';
+const ACTIVE_MEMBERSHIP_STATUS: MembershipStatus = 'active';
 
-export async function getOrganizationRole(
+const ROLE_PERMISSIONS = {
+  owner: [
+    'organization:delete',
+    'organization:billing',
+    'organization:transfer',
+    'organization:settings:update',
+    'members:invite',
+    'members:manage',
+    'patients:read',
+    'patients:create',
+    'patients:update',
+    'patients:schedule',
+    'meal_plans:read',
+    'meal_plans:create',
+    'meal_plans:edit',
+    'meal_plans:approve',
+    'meal_plans:release',
+    'recipes:read',
+    'recipes:upload',
+    'reports:read',
+    'reports:create',
+    'ai:use',
+    'ai_knowledge:manage',
+  ],
+  admin: [
+    'organization:settings:update',
+    'members:invite',
+    'members:manage',
+    'patients:read',
+    'patients:create',
+    'patients:update',
+    'patients:schedule',
+    'meal_plans:read',
+    'meal_plans:create',
+    'meal_plans:edit',
+    'meal_plans:approve',
+    'meal_plans:release',
+    'recipes:read',
+    'recipes:upload',
+    'reports:read',
+    'reports:create',
+    'ai:use',
+    'ai_knowledge:manage',
+  ],
+  dietitian: [
+    'patients:read',
+    'patients:create',
+    'patients:update',
+    'meal_plans:read',
+    'meal_plans:create',
+    'meal_plans:edit',
+    'recipes:read',
+    'recipes:upload',
+    'reports:read',
+    'reports:create',
+    'ai:use',
+  ],
+  nutritionist: [
+    'patients:read',
+    'patients:update',
+    'meal_plans:read',
+    'meal_plans:edit',
+    'reports:read',
+    'reports:create',
+    'recipes:read',
+  ],
+  assistant: ['patients:read', 'patients:schedule', 'meal_plans:read'],
+  viewer: ['patients:read', 'meal_plans:read', 'recipes:read', 'reports:read'],
+  practitioner: [
+    'patients:read',
+    'patients:create',
+    'patients:update',
+    'meal_plans:read',
+    'meal_plans:create',
+    'meal_plans:edit',
+    'recipes:read',
+    'recipes:upload',
+    'reports:read',
+    'reports:create',
+    'ai:use',
+    'ai_knowledge:manage',
+  ],
+  client: ['meal_plans:read', 'reports:read'],
+} satisfies Record<OrganizationRole, TenantPermission[]>;
+
+export function permissionsForRole(
+  role: OrganizationRole,
+): TenantPermission[] {
+  return ROLE_PERMISSIONS[role] ?? [];
+}
+
+export function hasTenantPermission(
+  role: OrganizationRole,
+  permission: TenantPermission,
+): boolean {
+  return permissionsForRole(role).includes(permission);
+}
+
+export function isOrganizationStaffRole(role: OrganizationRole | null): boolean {
+  return Boolean(role && role !== 'client');
+}
+
+export function isClinicalContributorRole(
+  role: OrganizationRole | null,
+): boolean {
+  return Boolean(
+    role &&
+      ['dietitian', 'nutritionist', 'practitioner'].includes(role),
+  );
+}
+
+export async function getTenantContext(
   organizationId: string,
   userId: string,
-): Promise<OrganizationRole | null> {
+): Promise<TenantContext | null> {
   const { data, error } = await supabaseAdmin
     .from('organization_memberships')
-    .select('role')
+    .select('id, role, status, joined_at')
     .eq('organization_id', organizationId)
     .eq('user_id', userId)
     .maybeSingle();
 
   if (error) throw error;
-  return (data?.role as OrganizationRole | undefined) ?? null;
+  if (!data) return null;
+
+  const role = data.role as OrganizationRole;
+  const status =
+    (data.status as MembershipStatus | null) ?? ACTIVE_MEMBERSHIP_STATUS;
+
+  if (status !== ACTIVE_MEMBERSHIP_STATUS) return null;
+
+  return {
+    organizationId,
+    membershipId: data.id,
+    userId,
+    role,
+    status,
+    permissions: permissionsForRole(role),
+  };
+}
+
+export async function getOrganizationRole(
+  organizationId: string,
+  userId: string,
+): Promise<OrganizationRole | null> {
+  const tenant = await getTenantContext(organizationId, userId);
+  return tenant?.role ?? null;
 }
 
 export async function canManageOrganizationKnowledge(
   organizationId: string,
   userId: string,
 ): Promise<boolean> {
-  const role = await getOrganizationRole(organizationId, userId);
-  return role === 'owner' || role === 'admin' || role === 'practitioner';
+  const tenant = await getTenantContext(organizationId, userId);
+  return Boolean(
+    tenant && tenant.permissions.includes('ai_knowledge:manage'),
+  );
 }
 
 export async function canAccessClient(
@@ -31,8 +173,9 @@ export async function canAccessClient(
   clientId: string,
   userId: string,
 ): Promise<boolean> {
-  const role = await getOrganizationRole(organizationId, userId);
-  if (role === 'owner' || role === 'admin') return true;
+  const tenant = await getTenantContext(organizationId, userId);
+  if (!tenant) return false;
+  if (tenant.permissions.includes('members:manage')) return true;
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
@@ -45,10 +188,9 @@ export async function canAccessClient(
   if (clientError) throw clientError;
   if (!client) return false;
   if (client.user_id === userId) return true;
-  if (role !== 'practitioner') return false;
+  if (!tenant.permissions.includes('patients:read')) return false;
 
-  if (client.assigned_practitioner_id === userId) return true;
-  return false;
+  return client.assigned_practitioner_id === userId;
 }
 
 export async function assertPlannerOwnership(input: {
