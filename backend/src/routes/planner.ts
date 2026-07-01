@@ -609,8 +609,10 @@ router.post('/analyze', requireAuth, upload.array('files'), async (req: Request,
     }
 
     const parsedReport = await parseBloodReport(files[0].buffer);
+    const allowBaselineFallback =
+      parsedReport.validation.code === 'REPORT_TEXT_NOT_READABLE';
 
-    if (!parsedReport.validation.isBloodReport) {
+    if (!parsedReport.validation.isBloodReport && !allowBaselineFallback) {
       res.status(422).json({
         error:
           parsedReport.validation.message ||
@@ -625,12 +627,18 @@ router.post('/analyze', requireAuth, upload.array('files'), async (req: Request,
 
     // Generate summary and plan
     const summary = await analyzeAndSummarize(labResults);
+    if (allowBaselineFallback) {
+      summary.unshift(
+        'We could not extract readable markers from this PDF, so this plan uses your goal and food preferences only.',
+      );
+    }
     const plan = generateMealPlan(foodPref, dayPreferences, labResults, goal);
 
     res.json({
       summary,
       plan,
       labResults,
+      fallbackMode: allowBaselineFallback ? 'unreadable_report' : null,
       bloodReportValidation: parsedReport.validation,
     });
   } catch (error) {

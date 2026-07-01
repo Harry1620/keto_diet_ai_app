@@ -296,7 +296,7 @@ router.post('/checkin', (req: Request, res: Response) => {
 router.get('/scores/latest', (_req: Request, res: Response) => {
   const latest = getLatestScore(DEFAULT_USER_ID);
   if (!latest) {
-    return res.status(404).json({
+    return res.json({
       success: false,
       error: 'No weekly scores found. Submit a check-in first.',
     });
