@@ -20,6 +20,7 @@ import {
 } from '../types';
 import type { CanonicalBloodMarkers } from '../types/ketoPlanning';
 import type { StoredGeneratedPlan } from './plannerPersistenceService';
+import { extractPdfTextWithGoogleDocumentAi } from './bloodMarkerService';
 
 // ============================================
 // PDF PARSING - BLOOD REPORTS
@@ -29,7 +30,7 @@ const NOT_BLOOD_REPORT_MESSAGE =
   'This is not a blood report. Please upload a blood report PDF to generate your meal plan.';
 
 const REPORT_TEXT_NOT_READABLE_MESSAGE =
-  'We could not read this PDF as a blood report. Please upload a clear digital blood report PDF.';
+  'We could not read this PDF as a blood report. Scanned PDFs are supported when OCR is configured; upload a clearer PDF or configure Document AI OCR.';
 
 const NO_SUPPORTED_BLOOD_MARKERS_MESSAGE =
   'This blood report does not include supported readable markers. Please upload a blood report with Vitamin D, B12, blood sugar, cholesterol, or protein values.';
@@ -138,6 +139,7 @@ function detectExcludedReportTypes(text: string): string[] {
 function validateBloodReportText(
   text: string,
   labResults: LabResults,
+  extractionMethod: BloodReportValidation['extractionMethod'] = 'digital_pdf',
 ): BloodReportValidation {
   const trimmedText = text.trim();
   const detectedBloodSignals = detectBloodSignals(trimmedText);
@@ -151,6 +153,7 @@ function validateBloodReportText(
       detectedBloodSignals,
       detectedSupportedMarkers,
       detectedExcludedReportTypes,
+      extractionMethod,
       message: REPORT_TEXT_NOT_READABLE_MESSAGE,
     };
   }
@@ -162,6 +165,7 @@ function validateBloodReportText(
       detectedBloodSignals,
       detectedSupportedMarkers,
       detectedExcludedReportTypes,
+      extractionMethod,
       message: NOT_BLOOD_REPORT_MESSAGE,
     };
   }
@@ -176,6 +180,7 @@ function validateBloodReportText(
       detectedBloodSignals,
       detectedSupportedMarkers,
       detectedExcludedReportTypes,
+      extractionMethod,
       message: NOT_BLOOD_REPORT_MESSAGE,
     };
   }
@@ -190,6 +195,7 @@ function validateBloodReportText(
       detectedBloodSignals,
       detectedSupportedMarkers,
       detectedExcludedReportTypes,
+      extractionMethod,
       message: NO_SUPPORTED_BLOOD_MARKERS_MESSAGE,
     };
   }
@@ -199,6 +205,7 @@ function validateBloodReportText(
     detectedBloodSignals,
     detectedSupportedMarkers,
     detectedExcludedReportTypes,
+    extractionMethod,
   };
 }
 
@@ -218,6 +225,16 @@ function extractValue(text: string, pattern: RegExp): number | null {
   return null;
 }
 
+function extractLabResultsFromText(text: string): LabResults {
+  return {
+    vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,3}(?:\.\d+)?)/i),
+    vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12|Vit\s*B12)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,4}(?:\.\d+)?)/i),
+    glucose: extractValue(text, /(?:Glucose|Blood\s*Sugar|FBS|PPBS|FASTING\s*SUGAR|POST\s*PRANDIAL\s*SUGAR|Random\s*Sugar)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
+    cholesterol: extractValue(text, /(?:Total\s*Cholesterol|Cholesterol|Lipid\s*Total|CHOL\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
+    protein: extractValue(text, /(?:Total\s*Protein|Albumin|Serum\s*Protein|PROT\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,2}(?:\.\d+)?)/i),
+  };
+}
+
 /**
  * Parse a blood report PDF and extract lab values.
  */
@@ -232,17 +249,27 @@ export async function parseBloodReport(buffer: Buffer): Promise<ParsedBloodRepor
       console.warn('[WARN] PDF text extraction yielded very little content. PDF might be an image/scan.');
     }
 
-    const labResults: LabResults = {
-      vitaminD: extractValue(text, /(?:Vitamin\s*D|25-OH\s*Vit.*?D|Vit.*?D|VitD)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,3}(?:\.\d+)?)/i),
-      vitaminB12: extractValue(text, /(?:Vitamin\s*B12|B12|Cobalamin|Serum\s*B12|Vit\s*B12)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,4}(?:\.\d+)?)/i),
-      glucose: extractValue(text, /(?:Glucose|Blood\s*Sugar|FBS|PPBS|FASTING\s*SUGAR|POST\s*PRANDIAL\s*SUGAR|Random\s*Sugar)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
-      cholesterol: extractValue(text, /(?:Total\s*Cholesterol|Cholesterol|Lipid\s*Total|CHOL\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{2,3}(?:\.\d+)?)/i),
-      protein: extractValue(text, /(?:Total\s*Protein|Albumin|Serum\s*Protein|PROT\s*Serum)[\s\S]*?(?:Result|Value|:)?[\s\S]*?(\d{1,2}(?:\.\d+)?)/i),
-    };
+    const labResults = extractLabResultsFromText(text);
+    const validation = validateBloodReportText(text, labResults);
+
+    if (!validation.isBloodReport && validation.code === 'REPORT_TEXT_NOT_READABLE') {
+      const ocrText = await extractPdfTextWithGoogleDocumentAi(buffer);
+      if (ocrText) {
+        const ocrLabResults = extractLabResultsFromText(ocrText);
+        return {
+          labResults: ocrLabResults,
+          validation: validateBloodReportText(
+            ocrText,
+            ocrLabResults,
+            'google_document_ai',
+          ),
+        };
+      }
+    }
 
     return {
       labResults,
-      validation: validateBloodReportText(text, labResults),
+      validation,
     };
   } catch (error) {
     console.error('PDF parsing error:', error);
@@ -255,6 +282,7 @@ export async function parseBloodReport(buffer: Buffer): Promise<ParsedBloodRepor
         detectedBloodSignals: [],
         detectedSupportedMarkers: [],
         detectedExcludedReportTypes: [],
+        extractionMethod: 'digital_pdf',
         message: REPORT_TEXT_NOT_READABLE_MESSAGE,
       },
     };

@@ -220,7 +220,7 @@ router.post(
     try {
       const file = req.file;
       if (!file) {
-        res.status(400).json({ error: 'A digital blood report PDF is required.' });
+        res.status(400).json({ error: 'A blood report PDF is required.' });
         return;
       }
 

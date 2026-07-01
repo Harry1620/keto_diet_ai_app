@@ -25,6 +25,9 @@ export interface CanonicalBloodReportExtraction {
   };
 }
 
+const SCANNED_REPORT_NOT_READABLE_MESSAGE =
+  'We could not read this PDF as a blood report. Scanned PDFs are supported when OCR is configured; upload a clearer PDF or configure Document AI OCR.';
+
 const MARKER_DEFINITIONS: Array<{
   key: keyof CanonicalBloodMarkers;
   label: string;
@@ -177,8 +180,7 @@ export function extractCanonicalBloodMarkersFromText(
         readable: false,
         code: 'REPORT_TEXT_NOT_READABLE',
         detectedMarkers: [],
-        message:
-          'We could not read this PDF as a digital blood report. Please upload a selectable-text PDF.',
+        message: SCANNED_REPORT_NOT_READABLE_MESSAGE,
         confidence: 0,
         unresolvedMarkers: MARKER_DEFINITIONS.map((marker) => marker.label),
         conflicts: [],
@@ -270,8 +272,7 @@ export async function extractCanonicalBloodMarkersFromPdf(
         readable: false,
         code: 'REPORT_TEXT_NOT_READABLE',
         detectedMarkers: [],
-        message:
-          'We could not read this PDF as a digital blood report. Please upload a selectable-text PDF.',
+        message: SCANNED_REPORT_NOT_READABLE_MESSAGE,
         confidence: 0,
         unresolvedMarkers: MARKER_DEFINITIONS.map((marker) => marker.label),
         conflicts: [],
@@ -284,6 +285,29 @@ export async function extractCanonicalBloodMarkersFromPdf(
 async function extractWithGoogleDocumentAi(
   buffer: Buffer,
 ): Promise<Pick<CanonicalBloodReportExtraction, 'markers' | 'validation'> | null> {
+  const text = await extractPdfTextWithGoogleDocumentAi(buffer);
+  if (!text) return null;
+
+  const extraction = extractCanonicalBloodMarkersFromText(text);
+  return {
+    markers: extraction.markers,
+    validation: {
+      ...extraction.validation,
+      extractionMethod: 'google_document_ai',
+      confidence: extraction.validation.readable
+        ? Math.min(extraction.validation.confidence, 0.8)
+        : 0,
+      requiresConfirmation: extraction.validation.readable,
+      message: extraction.validation.readable
+        ? undefined
+        : extraction.validation.message,
+    },
+  };
+}
+
+export async function extractPdfTextWithGoogleDocumentAi(
+  buffer: Buffer,
+): Promise<string | null> {
   const projectId = process.env.GOOGLE_DOCUMENT_AI_PROJECT_ID?.trim();
   const location = process.env.GOOGLE_DOCUMENT_AI_LOCATION?.trim();
   const processorId = process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID?.trim();
@@ -313,23 +337,7 @@ async function extractWithGoogleDocumentAi(
         mimeType: 'application/pdf',
       },
     });
-    const extraction = extractCanonicalBloodMarkersFromText(
-      result.document?.text ?? '',
-    );
-    return {
-      markers: extraction.markers,
-      validation: {
-        ...extraction.validation,
-        extractionMethod: 'google_document_ai',
-        confidence: extraction.validation.readable
-          ? Math.min(extraction.validation.confidence, 0.8)
-          : 0,
-        requiresConfirmation: extraction.validation.readable,
-        message: extraction.validation.readable
-          ? undefined
-          : extraction.validation.message,
-      },
-    };
+    return result.document?.text ?? null;
   } catch (error) {
     console.error('Google Document AI blood report OCR failed:', error);
     return null;

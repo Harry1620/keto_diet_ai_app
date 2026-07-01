@@ -487,7 +487,7 @@ function PlannerPage() {
             onChange={(e) => setFiles(e.target.files)}
           />
           <div className="form-hint">
-            Blood report PDF only: Vitamin D, B12, blood sugar, cholesterol, or protein.
+            Blood report PDF: digital text or scanned PDF with OCR configured. Supported markers include Vitamin D, B12, blood sugar, cholesterol, or protein.
           </div>
         </div>
 

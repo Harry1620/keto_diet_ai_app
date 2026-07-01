@@ -49,6 +49,7 @@ export interface BloodReportValidation {
   detectedBloodSignals: string[];
   detectedSupportedMarkers: string[];
   detectedExcludedReportTypes: string[];
+  extractionMethod?: 'digital_pdf' | 'google_document_ai';
   message?: string;
 }
 

@@ -410,7 +410,7 @@ export default function PlanStudioPage() {
                 {DAYS.map((day) => <label key={day}><input type="checkbox" checked={nonVegDays.includes(day)} onChange={() => setNonVegDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day])} />{day.slice(0, 3)}</label>)}
               </fieldset>
             )}
-            <label className="plan-report-upload"><Upload size={16} />Digital blood report PDF<input type="file" accept=".pdf" onChange={(event) => setReport(event.target.files?.[0] ?? null)} required /></label>
+            <label className="plan-report-upload"><Upload size={16} />Blood report PDF<input type="file" accept=".pdf" onChange={(event) => setReport(event.target.files?.[0] ?? null)} required /></label>
             {markerReview && (
               <div className="marker-confirmation">
                 <strong>Review extracted markers</strong>
