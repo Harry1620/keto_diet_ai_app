@@ -171,9 +171,11 @@ YOUTUBE_API_KEY=YOUR_KEY
 
 Exact video transcripts can work without this key. Channel discovery requires it.
 
-### Scanned Blood Reports
+### Optional Scanned Blood Report OCR
 
-Google Document AI is required only for scanned or image-only PDFs.
+Google Document AI is optional. Leave it unconfigured for normal local setup.
+Selectable-text PDFs work without this. Configure OCR later if you want more
+reliable scanned or image-only PDF extraction.
 
 1. Enable billing and the Document AI API.
 2. Create an OCR processor.
@@ -181,10 +183,10 @@ Google Document AI is required only for scanned or image-only PDFs.
 4. Configure local credentials:
 
 ```env
-GOOGLE_DOCUMENT_AI_PROJECT_ID=YOUR_PROJECT_ID
-GOOGLE_DOCUMENT_AI_LOCATION=us
-GOOGLE_DOCUMENT_AI_PROCESSOR_ID=YOUR_PROCESSOR_ID
-GOOGLE_APPLICATION_CREDENTIALS=C:\secure\document-ai-key.json
+# GOOGLE_DOCUMENT_AI_PROJECT_ID=YOUR_PROJECT_ID
+# GOOGLE_DOCUMENT_AI_LOCATION=us
+# GOOGLE_DOCUMENT_AI_PROCESSOR_ID=YOUR_PROCESSOR_ID
+# GOOGLE_APPLICATION_CREDENTIALS=C:\secure\document-ai-key.json
 ```
 
 Use `GOOGLE_SERVICE_ACCOUNT_JSON` instead when deploying to Render.

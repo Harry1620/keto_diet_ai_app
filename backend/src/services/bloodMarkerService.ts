@@ -26,7 +26,7 @@ export interface CanonicalBloodReportExtraction {
 }
 
 const SCANNED_REPORT_NOT_READABLE_MESSAGE =
-  'We could not read this PDF as a blood report. Scanned PDFs are supported when OCR is configured; upload a clearer PDF or configure Document AI OCR.';
+  'We could not read this PDF as a blood report. Upload a clearer PDF or use a selectable-text report.';
 
 const MARKER_DEFINITIONS: Array<{
   key: keyof CanonicalBloodMarkers;

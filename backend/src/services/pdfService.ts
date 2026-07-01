@@ -30,7 +30,7 @@ const NOT_BLOOD_REPORT_MESSAGE =
   'This is not a blood report. Please upload a blood report PDF to generate your meal plan.';
 
 const REPORT_TEXT_NOT_READABLE_MESSAGE =
-  'We could not read this PDF as a blood report. Scanned PDFs are supported when OCR is configured; upload a clearer PDF or configure Document AI OCR.';
+  'We could not read this PDF as a blood report. Upload a clearer PDF or use a selectable-text report.';
 
 const NO_SUPPORTED_BLOOD_MARKERS_MESSAGE =
   'This blood report does not include supported readable markers. Please upload a blood report with Vitamin D, B12, blood sugar, cholesterol, or protein values.';
