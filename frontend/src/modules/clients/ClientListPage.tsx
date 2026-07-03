@@ -318,7 +318,7 @@ export default function ClientListPage() {
               aria-label="Close invitation dialog"
               onClick={() => setShowInvite(false)}
             >
-              ×
+              x
             </button>
             <span className="clients-kicker">Secure invitation</span>
             <h2 id="invite-title">Invite a client</h2>

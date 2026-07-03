@@ -448,7 +448,7 @@ export default function PlanStudioPage() {
         <div>
           {plans.map((plan) => (
             <button type="button" className={planId(plan) === (selected && planId(selected)) ? 'active' : ''} onClick={() => setSelected(plan)} key={planId(plan)}>
-              v{plan.version} · {plan.status}
+              v{plan.version} - {plan.status}
             </button>
           ))}
           {plans.length === 0 && <p>No plans available.</p>}
@@ -462,7 +462,7 @@ export default function PlanStudioPage() {
           </div>
 
           <div className="plan-editor-heading">
-            <div><span>{activeDay}</span><h2>{currentDay?.totals.calories ?? 0} kcal · {currentDay?.totals.netCarbs ?? 0}g net carbs</h2></div>
+            <div><span>{activeDay}</span><h2>{currentDay?.totals.calories ?? 0} kcal - {currentDay?.totals.netCarbs ?? 0}g net carbs</h2></div>
             <div className={selected.validation.keto_compliant ? 'validation-ok' : 'validation-warning'}>
               {selected.validation.keto_compliant ? 'Validated' : `${selected.validation.errors.length} validation issue(s)`}
             </div>
@@ -475,7 +475,7 @@ export default function PlanStudioPage() {
                 <article key={mealType}>
                   <header><span>{mealType}</span>{!isPatient && <button type="button" title="Save as organization recipe" onClick={() => void saveMealAsRecipe(mealType)}><BookPlus size={16} /></button>}</header>
                   {isPatient ? (
-                    <div className="patient-meal"><h3>{meal.title}</h3><p>{meal.calories} kcal · P {meal.protein}g · F {meal.fat}g · NC {meal.netCarbs}g</p>{meal.ingredients?.length ? <ul>{meal.ingredients.map((ingredient, index) => <li key={index}>{ingredient.quantity} {ingredient.item}</li>)}</ul> : null}</div>
+                    <div className="patient-meal"><h3>{meal.title}</h3><p>{meal.calories} kcal - P {meal.protein}g - F {meal.fat}g - NC {meal.netCarbs}g</p>{meal.ingredients?.length ? <ul>{meal.ingredients.map((ingredient, index) => <li key={index}>{ingredient.quantity} {ingredient.item}</li>)}</ul> : null}</div>
                   ) : (
                     <div className="meal-fields">
                       <label className="meal-wide">
@@ -493,7 +493,7 @@ export default function PlanStudioPage() {
                             )
                             .map((recipe) => (
                               <option value={recipe.id} key={recipe.id}>
-                                {recipe.title} · {recipe.netCarbs}g net carbs
+                                {recipe.title} - {recipe.netCarbs}g net carbs
                               </option>
                             ))}
                         </select>

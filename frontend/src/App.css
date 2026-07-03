@@ -1513,6 +1513,11 @@ input:focus {
   color: var(--text-muted);
 }
 
+.badge-beta {
+  color: #155e75;
+  background: #cffafe;
+}
+
 /* Feature Name & Description */
 .feature-name {
   font-size: clamp(15px, 3.5vw, 20px);

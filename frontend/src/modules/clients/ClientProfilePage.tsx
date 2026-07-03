@@ -155,7 +155,7 @@ export default function ClientProfilePage() {
     <main className="clients-page client-profile-page">
       <header className="client-profile-header">
         <div>
-          <Link to="/clients">← Client directory</Link>
+          <Link to="/clients">Back to client directory</Link>
           <span className="clients-kicker">
             {client.workspaces?.name || 'Client profile'}
           </span>
