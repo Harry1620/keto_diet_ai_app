@@ -1,173 +1,109 @@
 /**
- * ==============================================================================
+ * ============================================================================
  * FEATURE FLAGS CONFIGURATION
- * ==============================================================================
- * 
- * PURPOSE:
+ * ============================================================================
+ *
  * This file controls which features are visible and accessible in the app.
- * Feature flags are for INTERNAL DEVELOPER USE ONLY.
- * 
- * IMPORTANT:
- * - Users should NEVER see disabled features
- * - Disabled features should not render any UI
- * - Routes for disabled features should redirect to home
- * 
- * HOW TO USE:
- * 1. Import this config where needed
- * 2. Check `isEnabled` before rendering feature UI
- * 3. Check `isEnabled` before registering routes
- * 
- * FUTURE:
- * - These flags may later connect to a remote config (Firebase Remote Config)
- * - May be tied to user subscription tier (free vs paid)
- * - For now, they're simple boolean toggles
- * 
- * ==============================================================================
+ * Feature flags are for internal developer use.
+ *
+ * Rules:
+ * - Disabled features should not render navigation or dashboard actions.
+ * - Routes for disabled features should redirect to home.
+ * - Beta features may be visible, but must communicate MVP limitations.
+ * ============================================================================
  */
 
-/**
- * Feature definition interface
- * Each feature has metadata for documentation and routing
- */
 export interface FeatureConfig {
   /** Unique identifier for the feature */
   id: string;
-  
+
   /** Human-readable name */
   name: string;
-  
+
   /** Short description of what this feature does */
   description: string;
-  
+
   /** Whether this feature is currently enabled */
   isEnabled: boolean;
-  
-  /** URL path for this feature (used in routing) */
+
+  /** URL path for this feature */
   path: string;
-  
+
   /** Whether this is a paid/premium feature */
   isPremium: boolean;
-  
+
   /** Development status */
   status: 'active' | 'placeholder' | 'coming-soon';
-  
-  /** Icon emoji for display */
+
+  /** Short visual label shown in feature cards */
   icon: string;
-  
-  /** Whether to show on dashboard even if disabled (as "coming soon") */
+
+  /** Whether to show on dashboard even if disabled */
   showOnDashboard: boolean;
+
+  /** Product maturity shown when a module is still stabilizing */
+  maturity?: 'stable' | 'beta';
+
+  /** Optional user-facing notice for MVP limitations */
+  notice?: string;
 }
 
-/**
- * All features in the application
- * 
- * DEVELOPER NOTE:
- * - 'mealPlanner' is fully implemented (CORE feature)
- * - 'mentalHealth' has basic interactive UI (situation -> action)
- * - Other features are placeholders for future development
- * - Set isEnabled: false to hide features from navigation
- * - Set showOnDashboard: true to show "coming soon" cards
- */
 export const FEATURES: Record<string, FeatureConfig> = {
-  /**
-   * MEAL PLANNER (CORE - FREE)
-   * The main feature of the app. Fully functional.
-   * - Upload blood reports
-   * - Generate meal plans
-   * - Download as PDF (FREE)
-   */
   mealPlanner: {
     id: 'mealPlanner',
     name: 'Meal Planner',
-    description: 'Generate personalized 7-day meal plans based on your health goals',
+    description:
+      'Generate personalized 7-day meal plans based on your health goals',
     isEnabled: true,
     path: '/planner',
     isPremium: false,
     status: 'active',
-    icon: '🥗',
+    icon: 'MP',
     showOnDashboard: true,
+    maturity: 'stable',
   },
 
-  /**
-   * MENTAL HEALTH MODULE (ACTIVE - FREE)
-   * Situation → Action guidance (NOT surveys/feedback).
-   * 
-   * IMPORTANT: This is NOT a diagnostic tool.
-   * It provides actionable suggestions based on situations.
-   * 
-   * FLOW:
-   * 1. User selects how they feel (stress, anxiety, etc.)
-   * 2. App shows guided actions (breathing, journaling, etc.)
-   * 3. No AI yet - static logic with room for future AI integration
-   */
   mentalHealth: {
     id: 'mentalHealth',
     name: 'Mental Wellness',
-    description: 'Guided actions for mental wellbeing based on how you feel',
-    isEnabled: true, // ENABLED - has interactive UI
+    description:
+      'Guided actions for mental wellbeing based on how you feel',
+    isEnabled: true,
     path: '/mental',
     isPremium: false,
     status: 'active',
-    icon: '🧘',
+    icon: 'MW',
     showOnDashboard: true,
+    maturity: 'stable',
   },
 
-  /**
-   * ATHLETE / SPORTS MODULE (PLACEHOLDER)
-   * Progress tracking and improvement guidance.
-   * NOT IMPLEMENTED - structure only.
-   * 
-   * IMPORTANT: No medical claims or diagnosis.
-   * Focus on: diet, recovery, consistency guidance.
-   * 
-   * FUTURE METRICS:
-   * - Recovery tracking
-   * - Nutrition gap analysis
-   * - Performance consistency
-   * - Workout suggestions
-   */
   athleteModule: {
     id: 'athleteModule',
     name: 'Sports',
     description: 'Plan workouts, track weekly volume, and view sports stats',
-    isEnabled: true, // Enable the Sports module
+    isEnabled: true,
     path: '/athlete',
     isPremium: false,
     status: 'active',
-    icon: '🏋️',
+    icon: 'SP',
     showOnDashboard: true,
+    maturity: 'beta',
+    notice: 'Beta: goals and readiness data are demo-backed in this MVP.',
   },
-
 };
 
-/**
- * Helper function to get only enabled features
- * Use this when building navigation or routes
- */
 export function getEnabledFeatures(): FeatureConfig[] {
-  return Object.values(FEATURES).filter(f => f.isEnabled);
+  return Object.values(FEATURES).filter((feature) => feature.isEnabled);
 }
 
-/**
- * Helper function to get features to show on dashboard
- * Includes both enabled features and "coming soon" placeholders
- */
 export function getDashboardFeatures(): FeatureConfig[] {
-  return Object.values(FEATURES).filter(f => f.showOnDashboard);
+  return Object.values(FEATURES).filter((feature) => feature.showOnDashboard);
 }
 
-/**
- * Helper function to check if a specific feature is enabled
- * @param featureId - The feature ID to check
- */
 export function isFeatureEnabled(featureId: string): boolean {
   return FEATURES[featureId]?.isEnabled ?? false;
 }
 
-/**
- * Helper function to get feature by path
- * Useful for route guards
- */
 export function getFeatureByPath(path: string): FeatureConfig | undefined {
-  return Object.values(FEATURES).find(f => f.path === path);
+  return Object.values(FEATURES).find((feature) => feature.path === path);
 }

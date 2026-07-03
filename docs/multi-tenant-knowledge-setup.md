@@ -31,6 +31,8 @@ Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env.local
 ```
 
+`backend/.env.example` includes optional integrations for AI extraction, OCR, YouTube, and invitation email delivery. Copy it to `backend/.env` and replace placeholders locally. Do not commit real secrets.
+
 Set `backend/.env`:
 
 ```env
@@ -78,6 +80,8 @@ All migrations must apply in filename order:
 202606230002_planner_persistence.sql
 202606240001_multi_tenant_knowledge_and_plan_workflow.sql
 202606250001_harden_plan_access_and_ingestion_metadata.sql
+202606300001_enterprise_multi_tenant_architecture.sql
+202607010001_fix_organization_creation_rpc.sql
 ```
 
 If you previously pasted part of a migration into the Supabase SQL editor and it failed midway, do not rerun blindly if Supabase reports existing types, tables, indexes, or columns. Either reset the database in a disposable project or continue carefully from the failed statement.

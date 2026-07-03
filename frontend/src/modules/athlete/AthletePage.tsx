@@ -221,6 +221,15 @@ function AthletePage() {
 
   return (
     <div className="planner-page" style={{ paddingTop: 12 }}>
+      <div className="planner-card" style={{ marginBottom: 12 }}>
+        <div className="risk-label" style={{ marginBottom: 4 }}>
+          Beta module
+        </div>
+        <div className="risk-value" style={{ margin: 0 }}>
+          Goals and readiness snapshots are for MVP testing and may reset.
+        </div>
+      </div>
+
       {error && (
         <div className="planner-card warning" style={{ marginBottom: 12 }}>
           <div className="risk-label" style={{ marginBottom: 4 }}>
@@ -244,9 +253,9 @@ function AthletePage() {
             className="sports-command-tags"
             aria-label="Current sports achievements"
           >
-            <span>🔥 {streakDays} day streak</span>
-            <span>🏅 {completedGoals} quests cleared</span>
-            <span>⚡ {earnedXp} total XP</span>
+            <span>{streakDays} day streak</span>
+            <span>{completedGoals} quests cleared</span>
+            <span>{earnedXp} total XP</span>
           </div>
         </div>
         <div
@@ -282,7 +291,7 @@ function AthletePage() {
           className={activeTab === "goals" ? "is-active" : ""}
           onClick={() => setActiveTab("goals")}
         >
-          <span className="sports-tab-icon">◎</span>
+          <span className="sports-tab-icon">Q</span>
           <span>
             <strong>Quests</strong>
             <small>Goals & sessions</small>
@@ -295,7 +304,7 @@ function AthletePage() {
           className={activeTab === "performance" ? "is-active" : ""}
           onClick={() => setActiveTab("performance")}
         >
-          <span className="sports-tab-icon">↗</span>
+          <span className="sports-tab-icon">P</span>
           <span>
             <strong>Power Lab</strong>
             <small>Readiness check-in</small>
@@ -450,7 +459,7 @@ function AthletePage() {
                       {String(goalPercents.indexOf(goal) + 1).padStart(2, "0")}
                     </span>
                     <span className="sports-goal-xp">
-                      {goal.percent >= 100 ? "✓ CLEARED" : `${goal.percent}%`}
+                      {goal.percent >= 100 ? "CLEARED" : `${goal.percent}%`}
                     </span>
                   </div>
                   <div
@@ -545,7 +554,7 @@ function AthletePage() {
               ))}
             </div>
             <button className="sports-add-quest" onClick={onAddGoal}>
-              ＋ Create a new quest
+              + Create a new quest
             </button>
           </div>
 

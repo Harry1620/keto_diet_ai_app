@@ -14,7 +14,9 @@ import { generateSportsScore } from '../services/sportsIntelligenceService';
 const router = Router();
 const DEFAULT_USER_ID = 'local-user';
 
-// In-memory store for demo; replace with DB later
+// MVP beta storage: Sports remains visible for testing, but goals and
+// readiness snapshots are intentionally demo-backed until Supabase persistence
+// is added in a future scoped change.
 let goalsStore: SportsGoal[] = [
   { id: 'g1', title: 'Cardio minutes', target: 180, unit: 'min', current: 120 },
   { id: 'g2', title: 'Strength sessions', target: 4, unit: 'sessions', current: 2 },

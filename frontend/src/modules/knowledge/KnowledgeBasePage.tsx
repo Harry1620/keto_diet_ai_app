@@ -373,7 +373,7 @@ export default function KnowledgeBasePage() {
             <article key={failure.id}>
               <div>
                 <strong>{failure.title || 'Untitled recipe'}</strong>
-                <span>{failure.errors.join(' · ')}</span>
+                <span>{failure.errors.join(' - ')}</span>
               </div>
               <button
                 type="button"

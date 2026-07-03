@@ -1,417 +1,159 @@
-# 🌿 Nourish - Wellness Planner Platform# Wellness Planner Platform
+# Nourish / Keto Diet AI Wellness Platform
 
+## What This Is
 
+Nourish is a multi-tenant wellness planning platform for practitioners and clients. It combines keto meal planning, blood-report-aware plan generation, client workflows, organization workspaces, knowledge ingestion, and supporting wellness modules.
 
-## Keto AI Setup
+The app is wellness support software. It is not a medical diagnosis, treatment, or emergency-care tool.
 
-For Supabase connection, migrations, knowledge ingestion, worker setup, OpenAI configuration, and production deployment, use [docs/multi-tenant-knowledge-setup.md](docs/multi-tenant-knowledge-setup.md).
+## Current Implementation
 
-A modern, mobile-first wellness planning application built with React + TypeScript (frontend) and Node.js + Express + TypeScript (backend).
+- Supabase authentication and account context.
+- Organization onboarding with plan selection for testing.
+- Multi-organization and multi-workspace office support.
+- Client management with profile editing, office assignment, and practitioner assignment.
+- Client invitation flow and team invitation flow.
+- Personal meal planner with PDF blood report upload, marker extraction, 7-day meal plan generation, and PDF download.
+- Practitioner Plan Studio for client-specific blood report analysis, marker confirmation, draft editing, recipe replacement, plan release, and private PDF export.
+- Organization Knowledge Base with source upload/import, worker-backed ingestion, recipe validation, review queues, and knowledge mode settings.
+- Mental wellness module with rule-based check-ins and non-diagnostic guidance.
+- Sports beta module for goals and readiness scoring. This module is demo-backed in the MVP and may reset.
 
+## Tech Stack
 
+Frontend:
 
-![Version](https://img.shields.io/badge/version-2.0.0-green)
-
-## 🎯 Project Vision
-
-This is a **planner platform** with the Meal Planner as its core engine. Other wellness features are designed as modular extensions that can be developed and enabled independently.
-
-**Target users:** Health-conscious individuals looking for personalized meal planning and wellness guidance.
-
----
-
-## 📦 Current Status
-
-### ✅ Implemented Features
-
-| Feature | Status | Description |
-|---------|--------|-------------|
-| **Meal Planner** | ✅ Active | Upload blood reports, generate 7-day meal plans, download as PDF |
-| **Dashboard** | ✅ Active | Navigation hub with feature cards |
-| **Feature Flags** | ✅ Active | Internal system to enable/disable features |
-
-### 🥗 Meal Planner (Core Feature)
-
-- Upload blood reports for personalized recommendations
-- Generate 7-day meal plans based on health goals
-- Download meal plans as PDF (FREE)
-- Supports vegetarian/non-vegetarian preferences
-
-### 🧘 Mental Wellness (Active)
-
-- **Situation → Action guidance** (NOT surveys)
-- Interactive breathing exercises with animated timer
-- Grounding techniques (5-4-3-2-1 method)
-- Journaling prompts for mental clarity
-- Quick movement/stretch guides
-
-### 🎨 Modern UI/UX
-
-- **Theme Switcher:** Light / Dark / System (auto)
-- **Fluid responsive design:** Looks great on any device
-- **Gradient accents** for modern feel
-- **Time-based greetings** (Good morning/afternoon/evening)
-
----
-
-## 🏗️ Architecture Overview
-
-### Tech Stack
-
-**Frontend:**
-- React 19+
+- React 19
 - TypeScript
 - Vite
-- React Router 7
-- Context API
-- Plain CSS
+- React Router
+- Supabase browser client
+- Plain CSS modules and global CSS
 
-**Backend:**
-- Node.js + Express
-- TypeScript
-- Multer (Uploads)
-- PDFKit / pdf-parse
-
----
-
-## 🚀 Getting Started
-
-
-
-### Prerequisites---
+Backend:
 
 - Node.js 18+
+- Express
+- TypeScript
+- Supabase admin/auth clients
+- Multer for uploads
+- PDF parsing and PDF generation services
 
-- Python 3.10+## 🚀 Getting Started
+Database/Auth:
 
+- Supabase authentication
+- Supabase PostgreSQL migrations
+- Row Level Security policies and role-aware backend checks
 
+Deployment:
 
-### Frontend### Prerequisites
+- Vercel for the frontend
+- Render web service for the API
+- Render worker for knowledge ingestion
 
+## Local Setup
 
+Use the detailed setup runbook in [docs/multi-tenant-knowledge-setup.md](docs/multi-tenant-knowledge-setup.md). The short version is:
 
-```bash- Node.js 18+
+1. Install frontend dependencies:
 
-cd frontend- Python 3.10+
+   ```powershell
+   cd frontend
+   npm install
+   ```
 
-npm install- npm or yarn
+2. Install backend dependencies:
 
-npm run dev
+   ```powershell
+   cd ..\backend
+   npm install
+   ```
 
-```### Frontend Setup
+3. Copy environment templates and fill in real values:
 
-→ Open http://localhost:5173
+   ```powershell
+   cd ..
+   Copy-Item backend/.env.example backend/.env
+   Copy-Item frontend/.env.example frontend/.env.local
+   ```
 
-```bash
+4. Apply Supabase migrations:
 
-### Backendcd frontend
+   ```powershell
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase db push --dry-run
+   supabase db push
+   ```
 
-npm install
+5. Optionally ingest the default keto knowledge library:
 
-```bashnpm run dev
+   ```powershell
+   cd backend
+   npm run ingest:knowledge:persist
+   ```
 
-cd backend```
+6. Run the backend API, worker, and frontend in separate terminals:
 
-python -m venv venv
+   ```powershell
+   cd backend
+   npm run dev
+   ```
 
-venv\Scripts\activate      # WindowsThe app will be available at `http://localhost:5173`
+   ```powershell
+   cd backend
+   npm run worker:knowledge
+   ```
 
-pip install -r requirement.txt
+   ```powershell
+   cd frontend
+   npm run dev
+   ```
 
-uvicorn main:app --reload### Backend Setup
+Open `http://localhost:5173`.
 
+## Verification
+
+Frontend:
+
+```powershell
+cd frontend
+npm run build
+npm run lint
 ```
 
-→ API at http://localhost:8000```bash
+Backend:
 
+```powershell
 cd backend
-
----python -m venv venv
-
-
-
-## 🔧 How Feature Flags Work# Windows
-
-venv\Scripts\activate
-
-### Enabling a Feature
-
-# macOS/Linux
-
-Edit `frontend/src/config/features.ts`:source venv/bin/activate
-
-
-
-```typescriptpip install -r requirement.txt
-
-athleteModule: {uvicorn main:app --reload
-
-  id: 'athleteModule',```
-
-  name: 'Athlete Mode',
-
-  isEnabled: true,       // ← Change false to trueThe API will be available at `http://localhost:8000`
-
-  status: 'active',      // ← Change 'coming-soon' to 'active'
-
-  // ...---
-
-}
-
-```## 🔧 Feature Flags
-
-
-
-**What happens automatically:**Features can be enabled/disabled in `frontend/src/config/features.ts`:
-
-1. ✅ Feature appears in Bottom Navigation
-
-2. ✅ Feature card becomes clickable on Dashboard```typescript
-
-3. ✅ Route becomes accessibleexport const FEATURES = {
-
-  mealPlanner: {
-
-### Feature Configuration Options    isEnabled: true,   // Active
-
-    isPremium: false,
-
-| Property | Description |  },
-
-|----------|-------------|  recipeBook: {
-
-| `isEnabled` | Show in navbar and allow access |    isEnabled: false,  // Disabled (placeholder)
-
-| `status` | 'active' or 'coming-soon' |    isPremium: true,
-
-| `showOnDashboard` | Show card on home page |  },
-
-| `isPremium` | Show premium badge |  // ...
-
-| `icon` | Emoji icon for the feature |};
-
+npm run build
+npm run lint
+npm test
 ```
 
----
-
-**Important:**
-
-## 🎨 Theme System- Users NEVER see disabled features
-
-- Disabled features don't render any UI
-
-The app supports three theme modes:- ☀️ **Light** - Clean, bright interface
-
-- 🌙 **Dark** - Easy on the eyes at night---
-
-- 💻 **Auto** - Follows your system preference
-
-## 📱 For New Developers
-
-Theme preference is saved in localStorage and persists across sessions.
-
-### Understanding the Codebase
-
----
-
-1. **Start with `features.ts`** - Understand what features exist and their status
-
-## 📱 Responsive Design2. **Look at `modules/planner/`** - This is the fully implemented example
-
-3. **Check placeholder modules** - See the structure for future features
-
-The UI uses **fluid sizing** with CSS `clamp()` functions:
-
-- Cards, fonts, and spacing scale smoothly### Adding a New Feature
-
-- No breakpoint "jumps" - continuous scaling
-
-- Works on phones, tablets, laptops, and desktops1. Create a new folder in `modules/`
-
-- Safe area insets for notched devices (iPhone, etc.)2. Add `types.ts`, `api.ts` (if needed), `[Feature]Page.tsx`, `index.ts`
-
-3. Add feature config to `config/features.ts`
-
----4. Add route in `pages/App.tsx`
-
-5. Feature will automatically appear in Dashboard and BottomNav when enabled
-
-## 🚀 Deployment
-
-### Code Style
-
-### Vercel (Frontend)
-
-- **Comments**: Explain WHY, not just WHAT
-
-1. Connect your GitHub repo to Vercel- **Types**: Use TypeScript strictly
-
-2. Set **Root Directory** to `frontend`- **Modules**: Keep features self-contained
-
-3. Vercel auto-detects Vite configuration- **No magic**: Explicit is better than implicit
-
-4. Deploy!
-
----
-
-### Backend Options
-
-- **Railway** - Easy Python hosting## 🔮 Future Roadmap
-
-- **Render** - Free tier available
-
-- **AWS Lambda** - Serverless option### Phase 1: Core Improvements
-
-- [ ] Better PDF text extraction (OCR support)
-
----- [ ] More health markers (blood sugar, cholesterol)
-
-- [ ] Meal variety algorithm (avoid repetition)
-
-## 📝 For Developers
-
-### Phase 2: Platform Features
-
-### Adding a New Feature- [ ] User accounts (Firebase/Supabase auth)
-
-- [ ] Data persistence (save meal plans)
-
-1. **Create module folder:**- [ ] Recipe Book implementation (paid feature)
-
-   ```
-
-   frontend/src/modules/[feature-name]/### Phase 3: Mobile App
-
-   ├── types.ts- [ ] React Native migration
-
-   ├── [Feature]Page.tsx- [ ] Share logic layer between web and mobile
-
-   └── index.ts- [ ] Push notifications for meal reminders
-
-   ```
-
-### Phase 4: Intelligence
-
-2. **Add to feature flags** in `config/features.ts`- [ ] AI-powered meal suggestions
-
-- [ ] GPT integration for personalized advice
-
-3. **Add route** in `pages/App.tsx`:- [ ] Health trend analysis
-
-   ```tsx
-
-   <Route---
-
-     path={FEATURES.newFeature.path}
-
-     element={## 🔒 Important Notes
-
-       <ProtectedRoute featureId="newFeature">
-
-         <NewFeaturePage />### What This App Is NOT
-
-       </ProtectedRoute>
-
-     }- **Not medical advice**: This app provides general wellness guidance only
-
-   />- **Not a diagnostic tool**: Blood report analysis is for informational purposes
-
-   ```- **Not therapy**: Mental wellness features are guided actions, not treatment
-
-
-
-4. **Set `isEnabled: true`** - Navigation updates automatically!### Data Privacy
-
-
-
-### Code Patterns- Currently no data is stored (stateless)
-
-- Future versions with persistence will need privacy policy
-
-- Use TypeScript interfaces for all data structures- Blood reports are processed in-memory only
-
-- Keep components focused (single responsibility)
-
-- Document complex logic with comments---
-
-- Use CSS variables for theming
-
-## 📄 API Reference
-
----
-
-### Meal Planner Endpoints
-
-## 📋 Changelog
-
-#### `POST /analyze`
-
-### v2.0.0 (January 2026)
-
-- ✨ Theme Switcher (Light/Dark/System)Upload blood report and get meal plan.
-
-- ✨ Fluid responsive design with clamp()
-
-- ✨ Mental Wellness with interactive exercises**Request:**
-
-- ✨ Modern gradient hero section- `files`: PDF file(s)
-
-- ✨ Auto-expanding bottom navigation- `goal`: "Lose weight" | "Gain weight" | "Maintain weight"
-
-- 🔧 Improved feature flag system- `food_pref`: "Mostly vegetarian" | "Includes eggs / meat"
-
-- 📱 Better mobile support (safe areas)- `day_preferences`: JSON string of per-day preferences
-
-
-
-### v1.0.0**Response:**
-
-- Initial release with Meal Planner```json
-
-{
-
----  "summary": ["Vitamin D could use gentle support"],
-
-  "plan": [
-
-## ⚠️ Disclaimer    {
-
-      "day": "Day 1",
-
-This app is for **general wellness support only** and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a healthcare professional for medical concerns.      "breakfast": "Vegetable poha",
-
-      "lunch": "Rajma chawal",
-
----      "dinner": "Vegetable khichdi"
-
-    }
-
-## 📄 License  ]
-
-}
-
-MIT License - See LICENSE file for details.```
-
-
-#### `POST /download-meal-plan`
-
-Generate and download meal plan as PDF.
-
----
-
-## 🤝 Contributing
-
-1. Check existing TODOs in the codebase
-2. Follow the module structure
-3. Add comprehensive comments
-4. Test on mobile viewport first
-
----
-
-## 📝 License
-
-[Add your license here]
-
----
-
-*Built with care for wellness-conscious individuals* 🌿
+## Production Notes
+
+- Configure Vercel frontend environment variables:
+  - `VITE_API_URL`
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Configure Render backend and worker environment variables from `backend/.env.example`.
+- Keep `SUPABASE_SECRET_KEY` server-side only.
+- Set Supabase Site URL and redirect URLs for `/auth/callback`.
+- Set `FRONTEND_URL` and `FRONTEND_URLS` for CORS and invitation links.
+- OpenAI or OpenRouter is optional. Without it, deterministic fallback behavior is used where available.
+- Google Document AI is optional for scanned blood report OCR.
+- Resend is optional for sending invitation emails. Invitation links can still be copied manually.
+
+## Health And Privacy Disclaimer
+
+This app handles health-adjacent data such as blood report markers, client profiles, generated plans, and plan exports. It provides wellness planning support only and is not a substitute for professional medical advice, diagnosis, or treatment.
+
+Before public launch, review [docs/privacy-and-health-data-notes.md](docs/privacy-and-health-data-notes.md) and have production privacy/legal language reviewed by qualified counsel.
+
+## Helpful Docs
+
+- [Setup and knowledge ingestion](docs/multi-tenant-knowledge-setup.md)
+- [Current tech stack](docs/current-tech-stack.md)
+- [MVP release checklist](docs/mvp-release-checklist.md)
+- [Privacy and health data notes](docs/privacy-and-health-data-notes.md)

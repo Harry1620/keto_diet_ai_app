@@ -13,17 +13,17 @@ const PLANS: Array<{
   price: string;
   clients: string;
 }> = [
-  { id: 'starter', name: 'Starter', price: '₹2,999', clients: 'Up to 25 clients' },
+  { id: 'starter', name: 'Starter', price: 'INR 2,999', clients: 'Up to 25 clients' },
   {
     id: 'professional',
     name: 'Professional',
-    price: '₹7,999',
+    price: 'INR 7,999',
     clients: 'Up to 150 clients',
   },
   {
     id: 'enterprise',
     name: 'Enterprise',
-    price: '₹19,999',
+    price: 'INR 19,999',
     clients: 'Unlimited clients',
   },
 ];

@@ -1,23 +1,5 @@
 /**
- * ==============================================================================
- * DASHBOARD PAGE
- * ==============================================================================
- * 
- * The main navigation hub of the app - designed like modern wellness apps.
- * 
- * DESIGN PRINCIPLES:
- * - Mobile-first layout with soft, rounded cards
- * - Calm colors and gentle animations
- * - Clear visual hierarchy
- * - "Coming soon" features shown but not clickable
- * - Gradient accents for modern feel
- * 
- * FEATURES DISPLAYED:
- * - Active features are clickable and navigate to their pages
- * - "Coming soon" features are shown but greyed out
- * - Premium features show a badge
- * 
- * ==============================================================================
+ * Main authenticated navigation hub.
  */
 
 import { useNavigate } from 'react-router-dom';
@@ -25,61 +7,62 @@ import { getDashboardFeatures, type FeatureConfig } from '../config/features';
 import ThemeSwitcher from './ThemeSwitcher';
 import '../App.css';
 
-/**
- * Get time-based greeting
- */
-function getGreeting(): { text: string; emoji: string } {
+function getGreeting(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return { text: 'Good morning', emoji: '🌅' };
-  if (hour < 17) return { text: 'Good afternoon', emoji: '☀️' };
-  if (hour < 21) return { text: 'Good evening', emoji: '🌆' };
-  return { text: 'Good night', emoji: '🌙' };
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  if (hour < 21) return 'Good evening';
+  return 'Good night';
 }
 
-/**
- * Individual feature card component
- * Renders differently based on feature status (active vs coming-soon)
- */
-function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: () => void }) {
+function FeatureCard({
+  feature,
+  onClick,
+}: {
+  feature: FeatureConfig;
+  onClick: () => void;
+}) {
   const isActive = feature.status === 'active';
   const isComingSoon = feature.status === 'coming-soon';
-  
+
   return (
     <div
-      className={`feature-card ${isActive ? 'feature-card-active' : ''} ${isComingSoon ? 'feature-card-coming-soon' : ''}`}
+      className={`feature-card ${isActive ? 'feature-card-active' : ''} ${
+        isComingSoon ? 'feature-card-coming-soon' : ''
+      }`}
       onClick={isActive ? onClick : undefined}
-      onKeyDown={isActive ? (e) => {
-        if (e.key === 'Enter' || e.key === ' ') onClick();
-      } : undefined}
+      onKeyDown={
+        isActive
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') onClick();
+            }
+          : undefined
+      }
       role={isActive ? 'button' : undefined}
       tabIndex={isActive ? 0 : undefined}
+      title={feature.notice}
     >
-      {/* Card Gradient Accent */}
       <div className={`card-gradient-accent ${feature.id}`} />
-      
-      {/* Icon + Badges Row */}
+
       <div className="card-top-row">
         <span className="feature-icon">{feature.icon}</span>
         <div className="card-badges">
           {feature.isPremium && (
             <span className="badge badge-premium">Premium</span>
           )}
-          {isComingSoon && (
-            <span className="badge badge-soon">Soon</span>
+          {feature.maturity === 'beta' && (
+            <span className="badge badge-beta">Beta</span>
           )}
+          {isComingSoon && <span className="badge badge-soon">Soon</span>}
         </div>
       </div>
-      
-      {/* Feature Name */}
+
       <h3 className="feature-name">{feature.name}</h3>
-      
-      {/* Description */}
       <p className="feature-description">{feature.description}</p>
-      
-      {/* Action hint for active features */}
+
       {isActive && (
         <div className="card-action-hint">
-          <span>Open →</span>
+          <span>Open</span>
         </div>
       )}
     </div>
@@ -88,20 +71,17 @@ function FeatureCard({ feature, onClick }: { feature: FeatureConfig; onClick: ()
 
 function Dashboard() {
   const navigate = useNavigate();
-  const greeting = getGreeting();
-  
-  // Get features to show on dashboard (includes coming soon)
   const dashboardFeatures = getDashboardFeatures();
-  const activeCount = dashboardFeatures.filter((item) => item.status === 'active').length;
-  const upcomingCount = dashboardFeatures.filter((item) => item.status === 'coming-soon').length;
+  const activeCount = dashboardFeatures.filter(
+    (item) => item.status === 'active',
+  ).length;
+  const upcomingCount = dashboardFeatures.filter(
+    (item) => item.status === 'coming-soon',
+  ).length;
 
   return (
     <div className="dashboard-page">
-      {/* ============================================ */}
-      {/* HERO SECTION - Minimalist with Gradient */}
-      {/* ============================================ */}
       <div className="hero-section">
-        {/* Top bar with theme switcher */}
         <div className="hero-topbar">
           <div className="brand-mark">
             <span className="brand-dot"></span>
@@ -110,19 +90,14 @@ function Dashboard() {
           <ThemeSwitcher />
         </div>
 
-        {/* Main hero content */}
         <div className="hero-content">
-          <p className="hero-greeting-text">
-            <span className="greeting-emoji">{greeting.emoji}</span>
-            {greeting.text}
-          </p>
+          <p className="hero-greeting-text">{getGreeting()}</p>
           <h1 className="hero-headline">
-            Your body.<br />
+            Your body.
+            <br />
             <span className="gradient-text">Your rules.</span>
           </h1>
-          <p className="hero-tagline">
-            Simple tools for a healthier you
-          </p>
+          <p className="hero-tagline">Simple tools for a healthier you</p>
 
           <div className="hero-metrics-row">
             <div className="hero-metric-chip">
@@ -140,14 +115,10 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* Decorative gradient orbs */}
         <div className="hero-orb hero-orb-1"></div>
         <div className="hero-orb hero-orb-2"></div>
       </div>
 
-      {/* ============================================ */}
-      {/* FEATURE CARDS GRID */}
-      {/* ============================================ */}
       <div className="features-section">
         <div className="section-header">
           <h2 className="section-heading">Explore</h2>
@@ -165,23 +136,17 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* ============================================ */}
-      {/* DAILY INSIGHT - Minimal */}
-      {/* ============================================ */}
       <div className="insight-section">
         <div className="insight-card">
-          <div className="insight-icon">✦</div>
+          <div className="insight-icon">*</div>
           <p className="insight-text">
             Consistency beats perfection. One small step today.
           </p>
         </div>
       </div>
 
-      {/* ============================================ */}
-      {/* FOOTER */}
-      {/* ============================================ */}
       <div className="dashboard-footer">
-        <p>For wellness support — not medical advice</p>
+        <p>For wellness support - not medical advice</p>
       </div>
     </div>
   );

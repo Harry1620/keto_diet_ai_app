@@ -305,7 +305,7 @@ function PlannerPage() {
     <div className="planner-page">
       {/* Header */}
       <div className="planner-header">
-        <span className="page-icon">🥗</span>
+        <span className="page-icon">Meal</span>
         <h1 className="page-title">Meal Planner</h1>
         <p className="page-subtitle">
           Upload your blood report to get a personalized meal plan
@@ -446,7 +446,7 @@ function PlannerPage() {
           <div className="summary-grid">
             {summary.map((item, index) => (
               <div key={index} className="summary-item">
-                <div className="summary-icon">✨</div>
+                <div className="summary-icon">*</div>
                 <p className="summary-text">{item}</p>
               </div>
             ))}
@@ -517,14 +517,14 @@ function PlannerPage() {
         {/* Error message */}
         {successMessage && (
           <div className="success-message fade-in">
-            <span>✅</span>
+            <span>OK</span>
             {successMessage}
           </div>
         )}
 
         {error && (
           <div className="error-message fade-in">
-            <span>❌</span>
+            <span>Error</span>
             {error}
           </div>
         )}
@@ -536,7 +536,7 @@ function PlannerPage() {
           {/* Results Section */}
           {plan && (
             <div className="results-section" style={{ marginTop: '40px' }}>
-              <h2 className="section-title">📅 Your Personalized Keto Plan</h2>
+              <h2 className="section-title">Your Personalized Keto Plan</h2>
 
               <div className="health-risk-card">
                 <div className="risk-card-header">
@@ -637,7 +637,7 @@ function PlannerPage() {
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <h2 className="section-title" style={{ margin: 0 }}>🇮🇳 7-Day Indian Keto Menu</h2>
+            <h2 className="section-title" style={{ margin: 0 }}>7-Day Indian Keto Menu</h2>
             <div className="macro-summary-pills" style={{ display: 'flex', gap: '10px' }}>
                <span className="macro-badge protein" style={{ padding: '8px 15px' }}>Protein Rich</span>
                <span className="macro-badge carbs" style={{ padding: '8px 15px' }}>Zero Grain</span>
@@ -655,9 +655,9 @@ function PlannerPage() {
                 <h4>{day.day}</h4>
                 
                 {[
-                  { label: '🍳 Breakfast', info: day.breakfast },
-                  { label: '🥗 Lunch', info: day.lunch },
-                  { label: '🍲 Dinner', info: day.dinner }
+                  { label: 'Breakfast', info: day.breakfast },
+                  { label: 'Lunch', info: day.lunch },
+                  { label: 'Dinner', info: day.dinner }
                 ].map((meal, mIdx) => {
                   // Safely handle both string and object data
                   const details = isMealInfo(meal.info) ? meal.info : null;
@@ -715,7 +715,7 @@ function PlannerPage() {
       {showDayPopup && (
         <div className="modal-overlay" onClick={() => setShowDayPopup(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>🍖 Select non-veg days</h3>
+            <h3>Select non-veg days</h3>
             <p className="form-hint">
               Choose which days to include meat/eggs
             </p>
@@ -732,9 +732,9 @@ function PlannerPage() {
                       }))
                     }
                   >
-                  <option value="veg">🥬 Vegetarian</option>
-                  <option value="mixed">🥗 Mixed</option>
-                  <option value="nonveg">🍗 Non-vegetarian</option>
+                  <option value="veg">Vegetarian</option>
+                  <option value="mixed">Mixed</option>
+                  <option value="nonveg">Non-vegetarian</option>
                 </select>
               </div>
             ))}
@@ -744,7 +744,7 @@ function PlannerPage() {
                 className="modal-btn modal-btn-primary"
                 onClick={() => setShowDayPopup(false)}
               >
-                ✓ Done
+                Done
               </button>
             </div>
           </div>

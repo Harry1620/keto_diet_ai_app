@@ -114,24 +114,8 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 // ============================================
 
 app.listen(PORT, () => {
-  console.log(`
-  ╔═══════════════════════════════════════════════════════════╗
-  ║                                                           ║
-  ║   🥗 Keto Diet AI Backend (TypeScript)                    ║
-  ║                                                           ║
-  ║   Server running at: http://localhost:${PORT}               ║
-  ║                                                           ║
-  ║   Endpoints:                                              ║
-  ║   • POST /api/planner/analyze                             ║
-  ║   • POST /api/planner/download-meal-plan                  ║
-  ║   • GET  /api/planner/ai-status                           ║
-  ║   • POST /api/mental/checkin                              ║
-  ║   • POST /api/mental/insights                             ║
-  ║   • GET  /api/mental/status                               ║
-  ║   • GET  /health                                          ║
-  ║                                                           ║
-  ╚═══════════════════════════════════════════════════════════╝
-  `);
+  console.log(`Keto Diet AI Backend listening at http://localhost:${PORT}`);
+  console.log('Endpoints: /health, /api/planner/*, /api/mental/*, /api/sports/*, /api/knowledge/*');
 });
 
 export default app;

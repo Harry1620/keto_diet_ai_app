@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   canManageOrganization,
@@ -196,18 +196,19 @@ export default function OrganizationSettingsPage() {
   const canManage = Boolean(
     activeOrganization && canManageOrganization(activeOrganization.role),
   );
+  const organizationId = activeOrganization?.organization.id ?? '';
 
-  async function loadTeam() {
-    if (!activeOrganization || !canManage) return;
+  const loadTeam = useCallback(async () => {
+    if (!organizationId || !canManage) return;
     setTeamLoading(true);
     setTeamError('');
     try {
       const [memberData, invitationData] = await Promise.all([
         apiRequest<TeamMember[]>(
-          `/api/organizations/${activeOrganization.organization.id}/members`,
+          `/api/organizations/${organizationId}/members`,
         ),
         apiRequest<TeamInvitation[]>(
-          `/api/organizations/${activeOrganization.organization.id}/member-invitations`,
+          `/api/organizations/${organizationId}/member-invitations`,
         ),
       ]);
       setMembers(memberData);
@@ -221,11 +222,11 @@ export default function OrganizationSettingsPage() {
     } finally {
       setTeamLoading(false);
     }
-  }
+  }, [canManage, organizationId]);
 
   useEffect(() => {
     void loadTeam();
-  }, [activeOrganization?.organization.id, canManage]);
+  }, [loadTeam]);
 
   async function createOffice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

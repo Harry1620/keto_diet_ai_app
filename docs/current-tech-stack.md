@@ -13,8 +13,10 @@ The current project is a full-stack wellness platform with:
 The app has evolved beyond a simple keto planner. The current codebase includes:
 
 - Meal planning
-- Mental wellness
-- Sports intelligence routes
+- Practitioner Plan Studio
+- Organization Knowledge Base and ingestion worker
+- Mental wellness, currently rule-based and non-persistent
+- Sports beta module with demo-backed goals/readiness state
 - Authentication
 - Organization onboarding
 - Multi-workspace tenancy
@@ -51,7 +53,6 @@ The app has evolved beyond a simple keto planner. The current codebase includes:
 
 - Supabase browser client in `frontend/src/lib/supabase.ts`
 - API helper/client wrappers in `frontend/src/lib/apiClient.ts`
-- Legacy API helper in `frontend/src/api.ts`
 - Module-level API files under `frontend/src/modules/*/api.ts`
 
 ### Frontend Product Modules
@@ -61,8 +62,10 @@ The app has evolved beyond a simple keto planner. The current codebase includes:
 - Organization settings
 - Clients
 - Planner
-- Mental wellness
-- Athlete module
+- Plan Studio
+- Knowledge Base
+- Mental wellness, rule-based and non-persistent
+- Sports beta, demo-backed in the MVP
 - Internal approved-recipe data for meal planning
 
 ### Frontend Hosting and Analytics
@@ -109,7 +112,8 @@ Current backend route groups:
 - Sports intelligence service
 - Invitation email service
 - PDF service
-- AI placeholder service
+- Knowledge ingestion and extraction services
+- Configurable AI extraction services with deterministic fallback, OpenAI, or OpenRouter
 
 ## Database and Auth
 
@@ -205,9 +209,10 @@ Frontend currently depends on:
 ### Notable Current-State Observations
 
 - The project is no longer only a keto app; it is moving toward a practitioner and client wellness platform
-- The README is behind the actual implementation in several areas
-- There are still some legacy frontend files and older route patterns alongside the newer modular app structure
-- AI capabilities are currently placeholder or rule-based rather than a full LLM integration
+- The README and setup docs should be kept aligned with the current Node/Express and Supabase architecture
+- Sports is visible as a beta module, but its goals and readiness endpoints use MVP demo storage rather than Supabase persistence
+- Mental wellness check-ins return rule-based guidance and are not persisted
+- AI behavior is configurable: deterministic fallback is available, and OpenAI/OpenRouter can be enabled for extraction and embeddings
 
 ## Recommended Short Description
 
