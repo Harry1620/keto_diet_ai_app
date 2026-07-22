@@ -241,4 +241,74 @@
   .planner-hub-grid { grid-template-columns: 1fr; }
   .planner-client-card { min-height: 285px; }
 }
-.personal-planner{max-width:1120px;margin:auto;padding:72px 32px 130px;color:#123e34}.personal-planner>h1{font:500 clamp(3.4rem,8vw,7rem)/.88 Georgia,serif;margin:15px 0}.personal-planner>p{color:#5e7b74;max-width:620px}.personal-planner-form{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px;padding:24px;border:1px solid #d4ded8;border-radius:18px;background:#fff}.personal-planner-form label{display:grid;gap:7px;font-weight:650}.personal-planner-form input,.personal-planner-form select{padding:11px;border:1px solid #cdd8d2;border-radius:9px;background:#fbfcfa}.personal-planner-form button{grid-column:1/-1;padding:14px;border:0;border-radius:10px;background:#145844;color:#fff;font-weight:750}.personal-plan-result{margin-top:50px}.personal-plan-result h2{font:500 2.6rem Georgia,serif}.personal-plan-result>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.personal-plan-result article{padding:20px;border-radius:14px;background:#fff;border:1px solid #d5ded9;text-transform:capitalize}.personal-plan-result article p{display:grid;gap:3px;border-top:1px solid #edf1ee;padding-top:9px}.personal-plan-result article small{color:#70857f}@media(max-width:700px){.personal-planner-form{grid-template-columns:1fr}}
+.personal-planner {
+  --lab-ink: #123e34;
+  --lab-muted: #617a73;
+  --lab-line: #ccd9d3;
+  --lab-mint: #dcecdf;
+  max-width: 1180px;
+  margin: auto;
+  padding: 72px 32px 130px;
+  color: var(--lab-ink);
+}
+.personal-planner-header h1 {
+  max-width: 950px;
+  margin: 15px 0 22px;
+  font: 500 clamp(3.4rem, 8vw, 7rem)/.88 Georgia, serif;
+  letter-spacing: -.055em;
+}
+.personal-planner-header p { max-width: 680px; color: var(--lab-muted); font-size: 1.08rem; line-height: 1.65; }
+.personal-demo-lab {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+  margin-top: 48px;
+  padding: 30px;
+  overflow: hidden;
+  border: 1px solid #98b8aa;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #dcecdf 0%, #edf4e9 63%, #f8f4e8 100%);
+  box-shadow: 0 22px 60px rgba(18, 62, 52, .09);
+}
+.personal-demo-lab::after { position: absolute; right: -45px; bottom: -100px; width: 240px; height: 240px; border: 1px solid rgba(18,62,52,.16); border-radius: 50%; content: ''; }
+.personal-demo-icon { position: relative; z-index: 1; display: grid; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: var(--lab-ink); color: white; }
+.personal-demo-copy { position: relative; z-index: 1; }
+.personal-demo-copy > span,.personal-planner-real-heading span,.personal-plan-result-heading span { color: #287562; font-size: .7rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+.personal-demo-copy h2 { margin: 5px 0 8px; font: 500 1.9rem Georgia, serif; }
+.personal-demo-copy p { max-width: 700px; margin: 0; color: #4f6d64; line-height: 1.55; }
+.personal-demo-facts { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+.personal-demo-facts span { display: flex; gap: 6px; align-items: center; padding: 6px 9px; border: 1px solid rgba(18,62,52,.16); border-radius: 999px; background: rgba(255,255,255,.48); font-size: .76rem; font-weight: 750; }
+.personal-demo-lab > button { position: relative; z-index: 1; min-width: 158px; padding: 14px 18px; border: 0; border-radius: 10px; background: var(--lab-ink); color: white; font-weight: 850; cursor: pointer; }
+.personal-demo-lab button:disabled,.personal-planner-form button:disabled { cursor: wait; opacity: .65; }
+.personal-planner-real { margin-top: 58px; }
+.personal-planner-real-heading { display: flex; gap: 12px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--lab-line); }
+.personal-planner-real-heading h2 { margin: 3px 0 0; font: 500 2rem Georgia, serif; }
+.personal-planner-form { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 20px; padding: 24px; border: 1px solid #d4ded8; border-radius: 18px; background: #fff; }
+.personal-planner-form label { display: grid; gap: 7px; font-weight: 650; }
+.personal-planner-form .personal-planner-file { grid-column: span 2; }
+.personal-planner-form input,.personal-planner-form select { min-width: 0; padding: 11px; border: 1px solid #cdd8d2; border-radius: 9px; background: #fbfcfa; color: var(--lab-ink); }
+.personal-planner-form button { grid-column: 1/-1; padding: 14px; border: 0; border-radius: 10px; background: #145844; color: #fff; font-weight: 800; }
+.personal-plan-result { margin-top: 58px; padding-top: 35px; border-top: 1px solid var(--lab-line); }
+.personal-plan-result-heading { display: flex; justify-content: space-between; gap: 24px; align-items: end; }
+.personal-plan-result-heading h2 { margin: 6px 0 0; font: 500 2.8rem Georgia,serif; }
+.personal-plan-result-heading dl { display: flex; gap: 25px; margin: 0; }
+.personal-plan-result-heading dl div { display: grid; gap: 3px; }
+.personal-plan-result-heading dt { color: var(--lab-muted); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; }
+.personal-plan-result-heading dd { margin: 0; font-weight: 850; }
+.personal-demo-warning { margin: 22px 0; padding: 12px 15px; border-left: 3px solid #c6872c; background: #fff7e7; color: #6b4b1e; }
+.personal-plan-days { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 12px; margin-top: 26px; }
+.personal-plan-days article { padding: 20px; border: 1px solid #d5ded9; border-radius: 14px; background: #fff; text-transform: capitalize; }
+.personal-plan-days article h3 { margin-top: 0; font: 500 1.45rem Georgia, serif; }
+.personal-plan-days article p { display: grid; gap: 3px; padding-top: 9px; border-top: 1px solid #edf1ee; }
+.personal-plan-days article small { color: #70857f; }
+@media(max-width:760px) {
+  .personal-planner { padding: 42px 18px 110px; }
+  .personal-demo-lab { grid-template-columns: auto 1fr; }
+  .personal-demo-lab > button { grid-column: 1/-1; width: 100%; }
+  .personal-planner-form { grid-template-columns: 1fr; }
+  .personal-planner-form .personal-planner-file { grid-column: auto; }
+  .personal-plan-result-heading { align-items: flex-start; flex-direction: column; }
+  .personal-plan-result-heading dl { width: 100%; justify-content: space-between; gap: 10px; }
+}

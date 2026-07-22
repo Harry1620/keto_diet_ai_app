@@ -175,6 +175,101 @@ function getOptionalText(value: unknown): string | null {
 
 router.post('/generate-keto-plan', requireAuth, legacyPlannerDisabled);
 
+router.post('/demo-keto', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const goal = req.body.goal as CanonicalGoal;
+    const dietType = parseSnakeDietType(req.body.diet_type);
+    if (!VALID_CANONICAL_GOALS.has(goal) || !dietType) {
+      res.status(400).json({ error: 'A valid goal and diet type are required.' });
+      return;
+    }
+
+    const profile: KetoUserProfile = {
+      age: 38,
+      gender: 'female',
+      heightCm: 168,
+      weightKg: 74,
+    };
+    const markers = {
+      vitamin_d: 24,
+      vitamin_b12: 410,
+      hba1c: 5.8,
+      fasting_glucose: 103,
+      hdl: 48,
+      ldl: 118,
+      triglycerides: 132,
+      hemoglobin: 13.2,
+      ferritin: 46,
+      crp: 1.1,
+    };
+    const nonVegDays: Weekday[] =
+      dietType === 'keto_non_vegetarian'
+        ? ['tuesday', 'thursday', 'saturday']
+        : [];
+    const planningInput = {
+      organizationId: null,
+      profile,
+      goal,
+      dietType,
+      nonVegDays,
+      markers,
+    };
+    const recipes = await listValidatedRecipes(null);
+    const coverage = analyzeRecipeCoverage({ recipes, request: planningInput });
+    if (coverage.missingMealTypes.length > 0) {
+      res.status(422).json({
+        error: `The demo vault has no eligible ${coverage.missingMealTypes.join(', ')} recipes.`,
+        code: 'DEMO_COVERAGE_GAP',
+        missing_meal_types: coverage.missingMealTypes,
+      });
+      return;
+    }
+
+    const generated = await generateDeterministicKetoPlan(
+      planningInput,
+      recipes,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      demo: true,
+      syntheticProfile: profile,
+      syntheticMarkers: markers,
+      plan: {
+        marker_result_id: null,
+        profile,
+        goal,
+        diet_type: dietType,
+        non_veg_days: nonVegDays,
+        ...generated,
+        status: 'draft',
+        version: 1,
+        recommendations:
+          'Demo only: review the generated meals and validation output. Do not use this synthetic plan for clinical care.',
+        recommended_foods: [],
+        foods_to_avoid: [],
+        override_reason: null,
+        released_at: null,
+        created_at: new Date().toISOString(),
+        generation_group_id: 'demo',
+        plan_variant: 'vault',
+        generation_status: 'ready',
+        generation_metadata: {
+          coverage_warnings: coverage.warnings,
+          demo: true,
+        },
+        selected_for_release: false,
+      },
+    });
+  } catch (error) {
+    console.error('Demo keto plan generation failed:', error);
+    if (error instanceof VaultUnavailableError) {
+      res.status(503).json({ code: error.code, error: error.message });
+      return;
+    }
+    res.status(500).json({ error: 'Unable to generate the demo plan.' });
+  }
+});
+
 router.post(
   '/analyze-keto',
   requireAuth,
