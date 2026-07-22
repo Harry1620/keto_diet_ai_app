@@ -13,6 +13,7 @@ interface InvitationEmailResult {
 }
 
 const DEFAULT_FRONTEND_URL = 'https://keto-diet-ai-app.vercel.app';
+const INVITATION_PATH_PATTERN = /^\/(?:invite|team-invite)\/[A-Za-z0-9_-]+$/;
 
 function escapeHtml(value: string): string {
   return value.replace(
@@ -33,7 +34,9 @@ function getFrontendUrl(): string {
   if (configuredFrontendUrl) {
     try {
       const url = new URL(configuredFrontendUrl);
-      if (['http:', 'https:'].includes(url.protocol)) {
+      const isRoutableHost =
+        url.hostname === 'localhost' || url.hostname.includes('.');
+      if (['http:', 'https:'].includes(url.protocol) && isRoutableHost) {
         return `${url.protocol}//${url.host}`;
       }
     } catch {
@@ -53,6 +56,7 @@ function getFrontendUrl(): string {
     try {
       const url = new URL(candidate);
       if (!['http:', 'https:'].includes(url.protocol)) return [];
+      if (url.hostname !== 'localhost' && !url.hostname.includes('.')) return [];
       return [`${url.protocol}//${url.host}`];
     } catch {
       return [];
@@ -67,8 +71,16 @@ function getFrontendUrl(): string {
 }
 
 export function buildInvitationUrl(acceptancePath: string): string | null {
+  if (!INVITATION_PATH_PATTERN.test(acceptancePath)) return null;
+
   const frontendUrl = getFrontendUrl();
-  return frontendUrl ? `${frontendUrl}${acceptancePath}` : null;
+  if (!frontendUrl) return null;
+
+  try {
+    return new URL(acceptancePath, `${frontendUrl}/`).toString();
+  } catch {
+    return null;
+  }
 }
 
 export async function sendInvitationEmail(

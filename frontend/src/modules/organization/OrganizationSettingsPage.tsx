@@ -16,6 +16,7 @@ import {
   type TenantWorkspace,
 } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
+import { getInvitationUrl } from '../../lib/invitationUrl';
 import './organization-settings.css';
 
 interface OfficeRowProps {
@@ -45,7 +46,6 @@ interface TeamInvitation {
 
 interface CreatedTeamInvitation extends TeamInvitation {
   acceptancePath: string;
-  acceptanceUrl: string | null;
 }
 
 type SettingsPanel = 'overview' | 'team' | 'offices';
@@ -286,8 +286,7 @@ export default function OrganizationSettingsPage() {
         },
       );
       setInviteLink(
-        created.acceptanceUrl ??
-          `${window.location.origin}${created.acceptancePath}`,
+        getInvitationUrl(created.acceptancePath),
       );
       setInviteEmail('');
       await loadTeam();
