@@ -807,11 +807,115 @@
   font-weight: 400;
 }
 
+.client-dialog-intro {
+  max-width: 430px;
+  margin: 8px 0 0;
+  color: #6d7b75;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
 .client-dialog form,
 .invite-success {
   display: grid;
   gap: 15px;
   margin-top: 24px;
+}
+
+.invite-form-fields {
+  display: grid;
+  gap: 13px;
+}
+
+.invite-form-fields label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #315348;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.invite-form-fields label small {
+  color: #8a958f;
+  font-size: 0.67rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.invite-delivery-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.invite-delivery-choice legend {
+  grid-column: 1 / -1;
+  margin-bottom: 7px;
+  color: #315348;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.invite-delivery-choice label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 9px;
+  padding: 13px;
+  border: 1px solid rgba(25, 77, 62, 0.18);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.invite-delivery-choice label.selected {
+  border-color: #397c65;
+  background: #edf5f0;
+  box-shadow: inset 0 0 0 1px #397c65;
+}
+
+.invite-delivery-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #27634f;
+}
+
+.invite-delivery-choice span,
+.invite-delivery-choice strong,
+.invite-delivery-choice small {
+  display: block;
+}
+
+.invite-delivery-choice strong {
+  color: #173f35;
+  font-size: 0.8rem;
+}
+
+.invite-delivery-choice small {
+  margin-top: 4px;
+  color: #76827c;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.client-dialog .client-invite-submit {
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: #194d3e;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.client-dialog .client-invite-submit:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .invite-delivery-actions,
@@ -983,6 +1087,10 @@
   .invite-success-actions {
     grid-template-columns: 1fr;
   }
+
+  .invite-delivery-choice {
+    grid-template-columns: 1fr;
+  }
 }
 .client-profile-actions {
   display: flex;
@@ -995,4 +1103,68 @@
   border: 1px solid currentColor;
   color: inherit;
   text-decoration: none;
+}
+
+/* Calm, single-decision invitation surface */
+.invitation-card {
+  width: min(520px, 100%);
+  padding: clamp(26px, 6vw, 44px);
+  border-radius: 24px;
+}
+
+.invitation-card h1 {
+  margin: 12px 0 14px;
+  font-size: clamp(2.45rem, 7vw, 3.8rem);
+}
+
+.invitation-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 22px 0 10px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(25, 77, 62, 0.14);
+  border-radius: 15px;
+  background: #f7f8f3;
+}
+
+.invitation-meta > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+}
+
+.invitation-meta > div + div {
+  border-top: 1px solid rgba(25, 77, 62, 0.11);
+}
+
+.invitation-meta span {
+  color: #74817b;
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.invitation-meta strong {
+  min-width: 0;
+  color: #173f35;
+  font-size: 0.86rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.invitation-expiry {
+  margin: 0 0 18px;
+  color: #818d87 !important;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 420px) {
+  .invitation-page { padding: 12px; }
+  .invitation-card { padding: 24px 20px; border-radius: 19px; }
+  .invitation-meta > div { grid-template-columns: 1fr; gap: 4px; }
+  .invitation-meta strong { text-align: left; }
 }

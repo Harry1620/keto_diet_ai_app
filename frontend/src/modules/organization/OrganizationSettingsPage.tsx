@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Building2,
+  LayoutGrid,
+  Link2,
+  Sparkles,
+  UsersRound,
+} from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   canManageOrganization,
@@ -38,6 +47,8 @@ interface CreatedTeamInvitation extends TeamInvitation {
   acceptancePath: string;
   acceptanceUrl: string | null;
 }
+
+type SettingsPanel = 'overview' | 'team' | 'offices';
 
 const TEAM_ROLE_OPTIONS: Array<{
   value: Exclude<OrganizationRole, 'owner' | 'practitioner' | 'client'>;
@@ -192,6 +203,7 @@ export default function OrganizationSettingsPage() {
     useState<CreatedTeamInvitation['role']>('dietitian');
   const [inviteLink, setInviteLink] = useState('');
   const [invitingMember, setInvitingMember] = useState(false);
+  const [activePanel, setActivePanel] = useState<SettingsPanel>('overview');
 
   const canManage = Boolean(
     activeOrganization && canManageOrganization(activeOrganization.role),
@@ -305,153 +317,104 @@ export default function OrganizationSettingsPage() {
   return (
     <main className="organization-settings-page">
       <header className="organization-settings-hero">
-        <span>Organization settings</span>
+        <Link className="organization-settings-back" to="/">
+          <ArrowLeft size={15} /> Home
+        </Link>
+        <span>Organization</span>
         <h1>{activeOrganization.organization.name}</h1>
         <p>
-          Offices separate clients and assigned practitioners while owners and
-          admins retain organization-wide access.
+          Choose one area to manage. Your clients and plans are not changed by
+          these workspace settings.
         </p>
-        <Link className="organization-knowledge-link" to="/knowledge">
-          Manage knowledge base
-        </Link>
       </header>
 
-      <section className="office-create-panel">
-        <div>
-          <span className="settings-section-label">Add a location</span>
-          <h2>Create an office</h2>
-        </div>
-        <form onSubmit={(event) => void createOffice(event)}>
-          <input
-            value={newOfficeName}
-            onChange={(event) => setNewOfficeName(event.target.value)}
-            placeholder="Downtown clinic"
-            minLength={2}
-            maxLength={100}
-            required
-          />
-          <button type="submit" disabled={creating}>
-            {creating ? 'Creating...' : 'Create office'}
-          </button>
-        </form>
-        {error && <p className="office-error">{error}</p>}
-      </section>
+      <nav className="settings-view-nav" aria-label="Organization settings sections">
+        <button className={activePanel === 'overview' ? 'active' : ''} type="button" onClick={() => setActivePanel('overview')}>
+          <LayoutGrid size={16} /> Overview
+        </button>
+        <button className={activePanel === 'team' ? 'active' : ''} type="button" onClick={() => setActivePanel('team')}>
+          <UsersRound size={16} /> Team
+        </button>
+        <button className={activePanel === 'offices' ? 'active' : ''} type="button" onClick={() => setActivePanel('offices')}>
+          <Building2 size={16} /> Offices
+        </button>
+      </nav>
 
-      <section className="office-settings-section">
-        <div className="settings-section-heading">
-          <div>
-            <span className="settings-section-label">Access control</span>
-            <h2>Team members</h2>
-          </div>
-          <span>{teamLoading ? 'Loading' : `${members.length} members`}</span>
-        </div>
-
-        <form className="team-invite-form" onSubmit={(event) => void inviteMember(event)}>
-          <input
-            type="email"
-            value={inviteEmail}
-            onChange={(event) => setInviteEmail(event.target.value)}
-            placeholder="teammate@example.com"
-            required
-          />
-          <select
-            value={inviteRole}
-            onChange={(event) =>
-              setInviteRole(event.target.value as CreatedTeamInvitation['role'])
-            }
-          >
-            {TEAM_ROLE_OPTIONS.map((role) => (
-              <option value={role.value} key={role.value}>
-                {role.label}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={invitingMember}>
-            {invitingMember ? 'Inviting...' : 'Invite member'}
-          </button>
-        </form>
-
-        {inviteLink && (
-          <div className="team-invite-link">
-            <span>Invitation link</span>
-            <input value={inviteLink} readOnly />
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard.writeText(inviteLink)}
-            >
-              Copy
-            </button>
-          </div>
-        )}
-
-        {teamError && <p className="office-error">{teamError}</p>}
-
-        <div className="team-grid">
-          {members.map((member) => (
-            <article className="team-card" key={member.id}>
-              <strong>{member.profiles?.full_name || 'Team member'}</strong>
-              <span>{member.role}</span>
-              <small>{member.status}</small>
-            </article>
-          ))}
-          {!teamLoading && members.length === 0 && (
-            <p className="office-empty">No team members loaded yet.</p>
-          )}
-        </div>
-
-        {teamInvitations.length > 0 && (
-          <div className="team-invitation-list">
-            <h3>Invitations</h3>
-            {teamInvitations.map((invitation) => (
-              <article key={invitation.id}>
-                <span>{invitation.email}</span>
-                <strong>{invitation.role}</strong>
-                <small>{invitation.status}</small>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="office-settings-section">
-        <div className="settings-section-heading">
-          <div>
-            <span className="settings-section-label">Current structure</span>
-            <h2>Active offices</h2>
-          </div>
-          <span>{activeOffices.length}</span>
-        </div>
-        <div className="office-card-list">
-          {activeOffices.map((office) => (
-            <OfficeRow
-              office={office}
-              organizationId={activeOrganization.organization.id}
-              onChanged={refreshAccount}
-              key={office.id}
-            />
-          ))}
-        </div>
-      </section>
-
-      {archivedOffices.length > 0 && (
-        <section className="office-settings-section">
-          <div className="settings-section-heading">
-            <div>
-              <span className="settings-section-label">Retained history</span>
-              <h2>Archived offices</h2>
+      {activePanel === 'overview' && (
+        <section className="settings-overview-grid" aria-label="Organization setup choices">
+          <article className="settings-hub-card settings-hub-vault">
+            <div className="settings-hub-icon"><BookOpen size={21} /></div>
+            <span className="settings-section-label">Recipe vault</span>
+            <h2>Add recipes your way</h2>
+            <p>Use trusted web links, or let AI prepare missing recipes as drafts for review.</p>
+            <div className="settings-hub-actions">
+              <Link to="/knowledge?setup=recipes&source=url#knowledge-import"><Link2 size={15} /> Add recipe URLs</Link>
+              <Link to="/knowledge?setup=recipes&source=ai"><Sparkles size={15} /> Use AI</Link>
             </div>
-            <span>{archivedOffices.length}</span>
+            <small>You can add more sources or change this choice at any time.</small>
+          </article>
+
+          <button className="settings-hub-card" type="button" onClick={() => setActivePanel('team')}>
+            <div className="settings-hub-icon"><UsersRound size={21} /></div>
+            <span className="settings-section-label">People</span>
+            <h2>Team access</h2>
+            <p>Invite practitioners and see pending team invitations.</p>
+            <strong>{teamLoading ? 'Loading...' : `${members.length} members`}</strong>
+          </button>
+
+          <button className="settings-hub-card" type="button" onClick={() => setActivePanel('offices')}>
+            <div className="settings-hub-icon"><Building2 size={21} /></div>
+            <span className="settings-section-label">Workspace</span>
+            <h2>Offices</h2>
+            <p>Create locations and choose the default office.</p>
+            <strong>{activeOffices.length} active</strong>
+          </button>
+        </section>
+      )}
+
+      {activePanel === 'team' && (
+        <section className="office-settings-section settings-panel-active">
+          <div className="settings-section-heading">
+            <div><span className="settings-section-label">People</span><h2>Team access</h2><p>Invite one person and assign their role.</p></div>
+            <span>{members.length}</span>
           </div>
-          <div className="office-card-list">
-            {archivedOffices.map((office) => (
-              <OfficeRow
-                office={office}
-                organizationId={activeOrganization.organization.id}
-                onChanged={refreshAccount}
-                key={office.id}
-              />
-            ))}
+
+          <form className="team-invite-form" onSubmit={(event) => void inviteMember(event)}>
+            <label><span>Email</span><input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="teammate@example.com" required /></label>
+            <label><span>Role</span><select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as CreatedTeamInvitation['role'])}>
+              {TEAM_ROLE_OPTIONS.map((role) => <option value={role.value} key={role.value}>{role.label}</option>)}
+            </select></label>
+            <button type="submit" disabled={invitingMember}>{invitingMember ? 'Inviting...' : 'Send invitation'}</button>
+          </form>
+
+          {inviteLink && <div className="team-invite-link"><span>Share link</span><input value={inviteLink} readOnly /><button type="button" onClick={() => void navigator.clipboard.writeText(inviteLink)}>Copy</button></div>}
+          {teamError && <p className="office-error">{teamError}</p>}
+
+          <div className="team-grid">
+            {members.map((member) => <article className="team-card" key={member.id}><strong>{member.profiles?.full_name || 'Team member'}</strong><span>{member.role}</span><small>{member.status}</small></article>)}
+            {!teamLoading && members.length === 0 && <p className="office-empty">No team members loaded yet.</p>}
           </div>
+
+          {teamInvitations.length > 0 && <details className="team-invitation-history"><summary>{teamInvitations.length} invitation{teamInvitations.length === 1 ? '' : 's'}</summary><div className="team-invitation-list">
+            {teamInvitations.map((invitation) => <article key={invitation.id}><span>{invitation.email}</span><strong>{invitation.role}</strong><small>{invitation.status}</small></article>)}
+          </div></details>}
+        </section>
+      )}
+
+      {activePanel === 'offices' && (
+        <section className="settings-panel-active">
+          <section className="office-create-panel">
+            <div><span className="settings-section-label">New location</span><h2>Create an office</h2></div>
+            <form onSubmit={(event) => void createOffice(event)}><input value={newOfficeName} onChange={(event) => setNewOfficeName(event.target.value)} placeholder="Downtown clinic" minLength={2} maxLength={100} required /><button type="submit" disabled={creating}>{creating ? 'Creating...' : 'Create office'}</button></form>
+            {error && <p className="office-error">{error}</p>}
+          </section>
+
+          <section className="office-settings-section">
+            <div className="settings-section-heading"><div><span className="settings-section-label">Current structure</span><h2>Active offices</h2></div><span>{activeOffices.length}</span></div>
+            <div className="office-card-list">{activeOffices.map((office) => <OfficeRow office={office} organizationId={activeOrganization.organization.id} onChanged={refreshAccount} key={office.id} />)}</div>
+          </section>
+
+          {archivedOffices.length > 0 && <details className="archived-offices"><summary>{archivedOffices.length} archived office{archivedOffices.length === 1 ? '' : 's'}</summary><div className="office-card-list">{archivedOffices.map((office) => <OfficeRow office={office} organizationId={activeOrganization.organization.id} onChanged={refreshAccount} key={office.id} />)}</div></details>}
         </section>
       )}
     </main>

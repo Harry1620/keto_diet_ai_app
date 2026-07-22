@@ -125,24 +125,19 @@ export default function InvitationPage() {
         ) : invitation ? (
           <>
             <span className="clients-kicker">Private client invitation</span>
-            <h1>
-              Join {invitation.organizations?.name || 'your care team'}.
-            </h1>
+            <h1>You’re invited.</h1>
             <p>
               {invitation.full_name
-                ? `${invitation.full_name}, you have`
-                : 'You have'}{' '}
-              been invited to the {invitation.workspaces?.name || 'main'} office
-              using <strong>{invitation.email}</strong>.
+                ? `${invitation.full_name}, `
+                : ''}
+              <strong>{invitation.organizations?.name || 'your care team'}</strong>{' '}
+              has invited you to join their private care workspace.
             </p>
             <div className="invitation-meta">
-              <span>Status</span>
-              <strong>{invitation.status}</strong>
-              <span>Expires</span>
-              <strong>
-                {new Date(invitation.expires_at).toLocaleDateString()}
-              </strong>
+              <div><span>Office</span><strong>{invitation.workspaces?.name || 'Main office'}</strong></div>
+              <div><span>Invited email</span><strong>{invitation.email}</strong></div>
             </div>
+            <p className="invitation-expiry">This invitation expires {new Date(invitation.expires_at).toLocaleDateString()}.</p>
             {user?.email && (
               <p className="invitation-signed-in">
                 Signed in as <strong>{user.email}</strong>
@@ -176,8 +171,8 @@ export default function InvitationPage() {
                 {accepting
                   ? 'Joining workspace...'
                   : user
-                    ? 'Accept invitation'
-                    : 'Sign in to accept'}
+                    ? 'Join care workspace'
+                    : 'Sign in and continue'}
               </button>
             )}
             {invitation.status !== 'pending' && (

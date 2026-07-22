@@ -77,6 +77,7 @@ export default function KnowledgeBasePage() {
   const [generationJob, setGenerationJob] = useState<AiRecipeGenerationJob | null>(null);
   const showRecipeSetupWelcome =
     searchParams.get('setup') === 'recipes' && !pendingSetup;
+  const requestedRecipeSource = searchParams.get('source');
 
   const organizationId = activeOrganization?.organization.id ?? '';
   const canManage = Boolean(
@@ -581,7 +582,8 @@ export default function KnowledgeBasePage() {
             <h2>Build your recipe vault</h2>
             <p>
               Add trusted recipe links and documents, or ask AI to prepare only
-              the missing recipes as drafts for your review.
+              the missing recipes as drafts for your review. You can use both
+              options and change your choice whenever you return.
             </p>
             <dl>
               <div><dt>Active organization</dt><dd>{activeOrganization.organization.name}</dd></div>
@@ -590,8 +592,9 @@ export default function KnowledgeBasePage() {
             </dl>
           </div>
           <div className="knowledge-setup-actions">
-            <a className="primary" href="#knowledge-import">Add recipe links</a>
+            <a className={`primary ${requestedRecipeSource === 'url' ? 'choice-selected' : ''}`} href="#knowledge-import">Add recipe links</a>
             <button
+              className={requestedRecipeSource === 'ai' ? 'choice-selected' : ''}
               type="button"
               disabled={submitting || coverageLoading || coverage?.sufficient || coverage?.draftsWouldSatisfy}
               onClick={() => void queueAiCoverage()}

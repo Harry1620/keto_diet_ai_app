@@ -1,6 +1,12 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { canManageOrganization, canUseAllOffices, useAccount, useAuth } from '../context';
+import {
+  canManageKnowledge,
+  canManageOrganization,
+  canUseAllOffices,
+  useAccount,
+  useAuth,
+} from '../context';
 import './TenantNavItem.css';
 
 export default function TenantNavItem() {
@@ -59,6 +65,9 @@ export default function TenantNavItem() {
 
   const canManage = Boolean(
     activeOrganization && canManageOrganization(activeOrganization.role),
+  );
+  const canManageRecipeVault = Boolean(
+    activeOrganization && canManageKnowledge(activeOrganization.role),
   );
   const personalContext = account.personal ?? {
     available: true,
@@ -228,6 +237,17 @@ export default function TenantNavItem() {
           >
             + New organization
           </button>
+          {canManageRecipeVault && (
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/knowledge?setup=recipes');
+                closeMenu();
+              }}
+            >
+              Recipe vault
+            </button>
+          )}
           {canManage && (
             <button
               type="button"
@@ -236,7 +256,7 @@ export default function TenantNavItem() {
                 closeMenu();
               }}
             >
-              Manage offices
+              Organization settings
             </button>
           )}
           <button type="button" onClick={() => void signOut()}>
