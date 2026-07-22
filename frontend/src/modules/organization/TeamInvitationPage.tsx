@@ -113,19 +113,16 @@ export default function TeamInvitationPage() {
         ) : invitation ? (
           <>
             <span className="clients-kicker">Organization invitation</span>
-            <h1>Join {invitation.organization?.name || 'this organization'}.</h1>
+            <h1>You’re invited.</h1>
             <p>
-              You have been invited as <strong>{invitation.role}</strong> using{' '}
-              <strong>{invitation.email}</strong>.
+              <strong>{invitation.organization?.name || 'This organization'}</strong>{' '}
+              has invited you to join its care team.
             </p>
             <div className="invitation-meta">
-              <span>Status</span>
-              <strong>{invitation.status}</strong>
-              <span>Expires</span>
-              <strong>
-                {new Date(invitation.expires_at).toLocaleDateString()}
-              </strong>
+              <div><span>Role</span><strong>{invitation.role}</strong></div>
+              <div><span>Invited email</span><strong>{invitation.email}</strong></div>
             </div>
+            <p className="invitation-expiry">This invitation expires {new Date(invitation.expires_at).toLocaleDateString()}.</p>
             {user?.email && (
               <p className="invitation-signed-in">
                 Signed in as <strong>{user.email}</strong>
@@ -159,8 +156,8 @@ export default function TeamInvitationPage() {
                 {accepting
                   ? 'Joining organization...'
                   : user
-                    ? 'Accept invitation'
-                    : 'Sign in to accept'}
+                    ? 'Join organization'
+                    : 'Sign in and continue'}
               </button>
             )}
             {invitation.status !== 'pending' && (

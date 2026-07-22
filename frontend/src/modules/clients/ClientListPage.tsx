@@ -29,6 +29,7 @@ export default function ClientListPage() {
   const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteWorkspaceId, setInviteWorkspaceId] = useState('');
+  const [inviteDelivery, setInviteDelivery] = useState<'email' | 'link'>('email');
   const [inviting, setInviting] = useState(false);
   const [inviteLink, setInviteLink] = useState('');
   const [invitedEmail, setInvitedEmail] = useState('');
@@ -111,9 +112,7 @@ export default function ClientListPage() {
   async function createInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeOrganization || !inviteWorkspaceId) return;
-    const submitter = (event.nativeEvent as SubmitEvent)
-      .submitter as HTMLButtonElement | null;
-    const shouldSendEmail = submitter?.dataset.delivery === 'email';
+    const shouldSendEmail = inviteDelivery === 'email';
     setInviting(true);
     setError('');
     setLinkCopied(false);
@@ -192,6 +191,7 @@ export default function ClientListPage() {
               setEmailSent(false);
               setEmailError('');
               setLinkCopied(false);
+              setInviteDelivery('email');
               setShowInvite(true);
             }}
           >
@@ -322,6 +322,9 @@ export default function ClientListPage() {
             </button>
             <span className="clients-kicker">Secure invitation</span>
             <h2 id="invite-title">Invite a client</h2>
+            <p className="client-dialog-intro">
+              Add their email, choose how to deliver the invitation, and send.
+            </p>
 
             {inviteLink ? (
               <div className="invite-success">
@@ -355,60 +358,75 @@ export default function ClientListPage() {
               </div>
             ) : (
               <form onSubmit={(event) => void createInvitation(event)}>
-                <label>
-                  <span>Client name</span>
-                  <input
-                    value={inviteName}
-                    onChange={(event) => setInviteName(event.target.value)}
-                    maxLength={100}
-                    placeholder="Aarav Sharma"
-                  />
-                </label>
-                <label>
-                  <span>Email</span>
-                  <input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(event) => setInviteEmail(event.target.value)}
-                    placeholder="client@example.com"
-                    required
-                  />
-                </label>
-                <label>
-                  <span>Home office</span>
-                  <select
-                    value={inviteWorkspaceId}
-                    onChange={(event) =>
-                      setInviteWorkspaceId(event.target.value)
-                    }
-                    required
-                  >
-                    {activeOrganization.workspaces
-                      .filter((office) => !office.archived_at)
-                      .map((office) => (
-                        <option value={office.id} key={office.id}>
-                          {office.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <div className="invite-delivery-actions">
-                  <button
-                    type="submit"
-                    data-delivery="link"
-                    disabled={inviting}
-                  >
-                    {inviting ? 'Creating...' : 'Create & copy link'}
-                  </button>
-                  <button
-                    className="invite-email-button"
-                    type="submit"
-                    data-delivery="email"
-                    disabled={inviting}
-                  >
-                    {inviting ? 'Sending...' : 'Send email invitation'}
-                  </button>
+                <div className="invite-form-fields">
+                  <label>
+                    <span>Client name <small>optional</small></span>
+                    <input
+                      value={inviteName}
+                      onChange={(event) => setInviteName(event.target.value)}
+                      maxLength={100}
+                      placeholder="Aarav Sharma"
+                    />
+                  </label>
+                  <label>
+                    <span>Email</span>
+                    <input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(event) => setInviteEmail(event.target.value)}
+                      placeholder="client@example.com"
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span>Home office</span>
+                    <select
+                      value={inviteWorkspaceId}
+                      onChange={(event) =>
+                        setInviteWorkspaceId(event.target.value)
+                      }
+                      required
+                    >
+                      {activeOrganization.workspaces
+                        .filter((office) => !office.archived_at)
+                        .map((office) => (
+                          <option value={office.id} key={office.id}>
+                            {office.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
                 </div>
+
+                <fieldset className="invite-delivery-choice">
+                  <legend>Delivery</legend>
+                  <label className={inviteDelivery === 'email' ? 'selected' : ''}>
+                    <input
+                      type="radio"
+                      name="invite-delivery"
+                      value="email"
+                      checked={inviteDelivery === 'email'}
+                      onChange={() => setInviteDelivery('email')}
+                    />
+                    <span><strong>Send by email</strong><small>Recommended — delivered automatically</small></span>
+                  </label>
+                  <label className={inviteDelivery === 'link' ? 'selected' : ''}>
+                    <input
+                      type="radio"
+                      name="invite-delivery"
+                      value="link"
+                      checked={inviteDelivery === 'link'}
+                      onChange={() => setInviteDelivery('link')}
+                    />
+                    <span><strong>Create a link</strong><small>Copy and share it yourself</small></span>
+                  </label>
+                </fieldset>
+
+                <button className="client-invite-submit" type="submit" disabled={inviting}>
+                  {inviting
+                    ? inviteDelivery === 'email' ? 'Sending...' : 'Creating...'
+                    : inviteDelivery === 'email' ? 'Send invitation' : 'Create invitation link'}
+                </button>
               </form>
             )}
           </section>

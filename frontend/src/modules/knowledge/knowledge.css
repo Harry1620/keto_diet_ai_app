@@ -231,6 +231,7 @@
   text-decoration: none;
 }
 .knowledge-setup-actions a.primary { border-color: #244d3b; background: #244d3b; color: #fff; }
+.knowledge-setup-actions .choice-selected { outline: 3px solid rgba(76, 129, 102, .2); outline-offset: 2px; }
 .knowledge-setup-welcome { border-color: #9fbaa9; background: linear-gradient(120deg, #fffaf0, #eaf4ed); }
 .knowledge-import-band { scroll-margin-top: 92px; }
 
