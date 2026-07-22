@@ -4,6 +4,7 @@ import { MEAL_PLANNING_EXTRACTION_PROFILE } from './knowledgeExtractionParameter
 
 const originalOpenAiKey = process.env.OPENAI_API_KEY;
 const originalOpenRouterKey = process.env.OPENROUTER_API_KEY;
+const originalAnthropicKey = process.env.ANTHROPIC_API_KEY;
 const originalAiProvider = process.env.AI_PROVIDER;
 
 function restoreEnvValue(key: string, value: string | undefined) {
@@ -17,6 +18,7 @@ function restoreEnvValue(key: string, value: string | undefined) {
 afterEach(() => {
   restoreEnvValue('OPENAI_API_KEY', originalOpenAiKey);
   restoreEnvValue('OPENROUTER_API_KEY', originalOpenRouterKey);
+  restoreEnvValue('ANTHROPIC_API_KEY', originalAnthropicKey);
   restoreEnvValue('AI_PROVIDER', originalAiProvider);
   vi.unstubAllGlobals();
 });
@@ -24,6 +26,9 @@ afterEach(() => {
 describe('knowledge AI structuring fallback', () => {
   it('returns a deterministic meal-planning profile result without OpenAI', async () => {
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.AI_PROVIDER;
 
     const result = await structureKnowledgeDocument({
       sourcePath: 'Clinical Nutrition Notes/Vitamin D.md',
@@ -48,6 +53,7 @@ describe('knowledge AI structuring fallback', () => {
     process.env.AI_PROVIDER = 'openrouter';
     process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
     delete process.env.OPENAI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

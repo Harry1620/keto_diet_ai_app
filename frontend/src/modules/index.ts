@@ -26,7 +26,6 @@
  */
 
 // Active modules
-export * from './planner';
 export { MentalPage } from './mental';
 
 export { AthletePage } from './athlete';

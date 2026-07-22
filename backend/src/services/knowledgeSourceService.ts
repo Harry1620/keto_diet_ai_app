@@ -17,6 +17,17 @@ export type KnowledgeSourceType =
   | 'docx'
   | 'recipe_book';
 
+export type KnowledgeSourceInputType = KnowledgeSourceType | 'auto';
+
+export class UnsupportedKnowledgeUrlError extends Error {
+  code = 'UNSUPPORTED_YOUTUBE_URL' as const;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnsupportedKnowledgeUrlError';
+  }
+}
+
 export interface KnowledgeSourceRecord {
   id: string;
   organization_id: string;
@@ -45,12 +56,56 @@ function safeFilename(filename: string): string {
   return `${base || 'source'}${extension}`;
 }
 
-function normalizeSourceUrl(value: string): string {
+export function normalizeSourceUrl(value: string): string {
+  if (value.length > 2048) throw new Error('Knowledge source URL is too long.');
   const url = new URL(value);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error('Only HTTP and HTTPS knowledge URLs are supported.');
   }
   return url.toString();
+}
+
+function isYouTubeHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^www\./, '');
+  return normalized === 'youtube.com' || normalized === 'm.youtube.com';
+}
+
+export function detectKnowledgeSourceType(value: string): KnowledgeSourceType {
+  const url = new URL(normalizeSourceUrl(value));
+  const hostname = url.hostname.toLowerCase();
+  const parts = url.pathname.split('/').filter(Boolean);
+
+  if (hostname === 'youtu.be') {
+    if (!parts[0]) {
+      throw new UnsupportedKnowledgeUrlError(
+        'A YouTube short link must include a video ID.',
+      );
+    }
+    return 'youtube_video';
+  }
+
+  if (isYouTubeHost(hostname)) {
+    const first = parts[0] ?? '';
+    if (
+      (first === 'watch' && Boolean(url.searchParams.get('v'))) ||
+      ['shorts', 'live', 'embed'].includes(first) && Boolean(parts[1])
+    ) {
+      return 'youtube_video';
+    }
+    if (
+      first.startsWith('@') ||
+      ['channel', 'c', 'user'].includes(first) && Boolean(parts[1])
+    ) {
+      return 'youtube_channel';
+    }
+    throw new UnsupportedKnowledgeUrlError(
+      'Use a direct YouTube video or channel URL.',
+    );
+  }
+
+  const meaningfulPath = parts.length > 0;
+  const meaningfulQuery = [...url.searchParams.keys()].length > 0;
+  return meaningfulPath || meaningfulQuery ? 'article' : 'website';
 }
 
 export async function createKnowledgeSource(input: {

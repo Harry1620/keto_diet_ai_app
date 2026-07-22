@@ -28,6 +28,14 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-sonnet-4-6
+      - key: CLAUDE_TIMEOUT_MS
+        value: 60000
       - key: OPENAI_MODEL
         value: gpt-5-mini
       - key: OPENAI_EMBEDDING_MODEL
@@ -62,6 +70,14 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-sonnet-4-6
+      - key: CLAUDE_TIMEOUT_MS
+        value: 60000
       - key: OPENAI_MODEL
         value: gpt-5-mini
       - key: OPENAI_EMBEDDING_MODEL

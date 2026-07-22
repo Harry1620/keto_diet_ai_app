@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'crypto';
 import {
   CanonicalBloodMarkers,
   CanonicalDietType,
@@ -6,7 +7,10 @@ import {
   KetoCondition,
   KetoUserProfile,
   Weekday,
+  PlanVariant,
+  KetoRecipe,
 } from '../types/ketoPlanning';
+import type { AiDraftRecipe, AiPlanGenerationResult } from './dualPlanAiService';
 
 export interface PlannerOwnership {
   userId: string;
@@ -52,6 +56,11 @@ export interface StoredGeneratedPlan {
   status: 'generating' | 'draft' | 'released' | 'superseded';
   version: number;
   parent_plan_id: string | null;
+  generation_group_id: string;
+  plan_variant: PlanVariant;
+  generation_status: 'generating' | 'ready' | 'failed';
+  generation_metadata: Record<string, unknown>;
+  selected_for_release: boolean;
   recommendations: string;
   recommended_foods: string[];
   foods_to_avoid: string[];
@@ -59,6 +68,30 @@ export interface StoredGeneratedPlan {
   released_at: string | null;
   released_by: string | null;
   created_at: string;
+}
+
+export interface PersistDualKetoPlanInput {
+  ownership: PlannerOwnership;
+  report: { buffer: Buffer; originalFilename: string; mimeType: string };
+  reportHash: string;
+  markers: CanonicalBloodMarkers;
+  markerValidation: Record<string, unknown>;
+  profile: KetoUserProfile;
+  goal: CanonicalGoal;
+  dietType: CanonicalDietType;
+  nonVegDays: Weekday[];
+  vaultPlan: GeneratedKetoPlan;
+  coverageWarnings: string[];
+  aiResult: AiPlanGenerationResult;
+}
+
+export interface PersistedDualPlanIds {
+  generationGroupId: string;
+  markerResultId: string;
+  bloodReportId: string;
+  vaultPlanId: string;
+  aiPlanId: string | null;
+  draftRecipeIds: string[];
 }
 
 export interface PdfExportRecord {
@@ -79,6 +112,383 @@ function hasSupabaseEnvironment(): boolean {
 
 function nullable(value: string | null | undefined): string | null {
   return value?.trim() || null;
+}
+
+function safeFilename(value: string): string {
+  return value.replace(/[^a-zA-Z0-9_.-]+/g, '-').slice(0, 120) || 'report.pdf';
+}
+
+function recipeMarkdown(recipe: AiDraftRecipe, metadata?: {
+  model?: string | null;
+  planId?: string | null;
+  generationGroupId?: string;
+  promptVersion?: string;
+  source?: string;
+  generationJobId?: string | null;
+}): string {
+  const aiProvider =
+    process.env.AI_PROVIDER?.trim().toLowerCase() === 'openrouter'
+      ? 'openrouter'
+      : 'anthropic';
+  const yamlArray = (values: string[]) =>
+    values.length
+      ? `\n${values.map((value) => `  - ${JSON.stringify(value)}`).join('\n')}`
+      : ' []';
+  return [
+    '---',
+    'type: recipe',
+    `title: ${JSON.stringify(recipe.title)}`,
+    `meal_type: ${recipe.mealType}`,
+    `diet:${yamlArray(recipe.diet)}`,
+    `supports:${yamlArray(recipe.supports)}`,
+    `conditions:${yamlArray(recipe.conditions)}`,
+    `foods:${yamlArray(recipe.foods ?? [])}`,
+    `protein: ${recipe.protein}`,
+    `fat: ${recipe.fat}`,
+    `net_carbs: ${recipe.netCarbs}`,
+    `calories: ${recipe.calories}`,
+    `vegetarian: ${recipe.vegetarian}`,
+    `vegan: ${recipe.vegan}`,
+    `non_veg: ${recipe.nonVeg}`,
+    `contains_dairy: ${recipe.containsDairy}`,
+    `contains_eggs: ${recipe.containsEggs}`,
+    `contains_meat: ${recipe.containsMeat}`,
+    `contains_seafood: ${recipe.containsSeafood}`,
+    `keto_safe: ${recipe.ketoSafe}`,
+    'review_status: draft',
+    'origin: ai_generated',
+    `ai_provider: ${aiProvider}`,
+    `ai_model: ${JSON.stringify(metadata?.model ?? 'unknown')}`,
+    `prompt_version: ${metadata?.promptVersion ?? 'dual-plan-v1'}`,
+    `generation_source: ${metadata?.source ?? 'dual_plan'}`,
+    `generation_job_id: ${metadata?.generationJobId ?? ''}`,
+    `generation_group_id: ${metadata?.generationGroupId ?? ''}`,
+    `plan_id: ${metadata?.planId ?? ''}`,
+    `confidence: ${recipe.confidence}`,
+    '---',
+    '',
+    `# ${recipe.title}`,
+    '',
+    recipe.rationale,
+    '',
+    '## Ingredients',
+    ...(recipe.ingredients ?? []).map((item) => `- ${item.quantity} ${item.item}`),
+    '',
+    '## Instructions',
+    ...(recipe.instructions ?? []).map((step, index) => `${index + 1}. ${step}`),
+  ].join('\n');
+}
+
+async function persistAiDraftRecipe(input: {
+  recipe: AiDraftRecipe;
+  organizationId: string;
+  userId: string;
+  generationGroupId: string;
+  planId?: string | null;
+  model?: string | null;
+  promptVersion?: string;
+  source?: string;
+  generationJobId?: string | null;
+}): Promise<void> {
+  const { supabaseAdmin } = await import('../config/supabase');
+  const markdown = recipeMarkdown(input.recipe, input);
+  const contentHash = createHash('sha256').update(markdown).digest('hex');
+  const storagePath = `${input.organizationId}/${input.recipe.sourcePath}`;
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('organization-vaults')
+    .upload(storagePath, Buffer.from(markdown), {
+      contentType: 'text/markdown; charset=utf-8',
+      upsert: true,
+    });
+  if (uploadError) throw uploadError;
+
+  const { data: note, error: noteError } = await supabaseAdmin
+    .from('knowledge_notes')
+    .insert({
+      organization_id: input.organizationId,
+      source_path: input.recipe.sourcePath,
+      content_hash: contentHash,
+      note_type: 'recipe',
+      title: input.recipe.title,
+      frontmatter: {
+        type: 'recipe', origin: 'ai_generated',
+        meal_type: input.recipe.mealType,
+        supports: input.recipe.supports,
+        conditions: input.recipe.conditions,
+      },
+      body: markdown,
+      publication_status: 'draft',
+      extraction_confidence: input.recipe.confidence,
+      provenance: {
+        provider:
+          process.env.AI_PROVIDER?.trim().toLowerCase() === 'openrouter'
+            ? 'openrouter'
+            : 'anthropic',
+        model: input.model,
+        prompt_version: input.promptVersion ?? 'dual-plan-v1',
+        source: input.source ?? 'dual_plan',
+        generation_job_id: input.generationJobId ?? null,
+        generation_group_id: input.generationGroupId,
+        plan_id: input.planId,
+      },
+    })
+    .select('id')
+    .single();
+  if (noteError) throw noteError;
+
+  const recipe: KetoRecipe = input.recipe;
+  const { error: recipeError } = await supabaseAdmin.from('recipes').insert({
+    id: recipe.id,
+    organization_id: input.organizationId,
+    knowledge_note_id: note.id,
+    title: recipe.title,
+    meal_type: recipe.mealType,
+    diet: recipe.diet,
+    supports: recipe.supports,
+    conditions: recipe.conditions,
+    protein: recipe.protein,
+    fat: recipe.fat,
+    net_carbs: recipe.netCarbs,
+    calories: recipe.calories,
+    fiber: recipe.fiber,
+    vegetarian: recipe.vegetarian,
+    vegan: recipe.vegan,
+    non_veg: recipe.nonVeg,
+    contains_dairy: recipe.containsDairy,
+    contains_eggs: recipe.containsEggs,
+    contains_meat: recipe.containsMeat,
+    contains_seafood: recipe.containsSeafood,
+    keto_safe: recipe.ketoSafe,
+    servings: 1,
+    source_path: recipe.sourcePath,
+    content_hash: contentHash,
+    publication_status: 'draft',
+    extraction_confidence: input.recipe.confidence,
+    foods: recipe.foods ?? [],
+    ingredients: recipe.ingredients ?? [],
+    instructions: recipe.instructions ?? [],
+    portion_text: recipe.portionText,
+    provenance: {
+      provider:
+        process.env.AI_PROVIDER?.trim().toLowerCase() === 'openrouter'
+          ? 'openrouter'
+          : 'anthropic',
+      model: input.model,
+      prompt_version: input.promptVersion ?? 'dual-plan-v1',
+      source: input.source ?? 'dual_plan',
+      generation_job_id: input.generationJobId ?? null,
+      rationale: input.recipe.rationale,
+      plan_id: input.planId,
+      generation_group_id: input.generationGroupId,
+    },
+    origin: 'ai_generated',
+    generation_group_id: input.generationGroupId,
+    created_by: input.userId,
+  });
+  if (recipeError) throw recipeError;
+
+  const { error: vaultError } = await supabaseAdmin
+    .from('organization_vault_files')
+    .insert({
+      organization_id: input.organizationId,
+      knowledge_note_id: note.id,
+      storage_path: storagePath,
+      category: 'Draft Recipes',
+      title: recipe.title,
+      content_hash: contentHash,
+      publication_status: 'draft',
+      created_by: input.userId,
+      updated_by: input.userId,
+    });
+  if (vaultError) throw vaultError;
+}
+
+export async function persistAiDraftRecipes(input: {
+  recipes: AiDraftRecipe[];
+  organizationId: string;
+  userId: string;
+  generationGroupId: string;
+  planId?: string | null;
+  model?: string | null;
+  promptVersion?: string;
+  source?: string;
+  generationJobId?: string | null;
+}): Promise<void> {
+  for (const recipe of input.recipes) {
+    await persistAiDraftRecipe({
+      recipe,
+      organizationId: input.organizationId,
+      userId: input.userId,
+      generationGroupId: input.generationGroupId,
+      planId: input.planId,
+      model: input.model,
+      promptVersion: input.promptVersion,
+      source: input.source,
+      generationJobId: input.generationJobId,
+    });
+  }
+}
+
+export async function persistDualKetoPlanResult(
+  input: PersistDualKetoPlanInput,
+): Promise<PersistedDualPlanIds> {
+  if (!hasSupabaseEnvironment()) {
+    throw new Error('Supabase is required for dual plan persistence.');
+  }
+  const { supabaseAdmin } = await import('../config/supabase');
+  const generationGroupId = randomUUID();
+  const reportId = randomUUID();
+  const vaultPlanId = randomUUID();
+  const aiPlanId = randomUUID();
+  const organizationId = nullable(input.ownership.organizationId);
+  const scope = organizationId ?? input.ownership.userId;
+  const reportPath = `${scope}/${input.ownership.clientId ?? input.ownership.userId}/${reportId}-${safeFilename(input.report.originalFilename)}`;
+  const { error: reportUploadError } = await supabaseAdmin.storage
+    .from('blood-reports')
+    .upload(reportPath, input.report.buffer, {
+      contentType: input.report.mimeType || 'application/pdf',
+      upsert: false,
+    });
+  if (reportUploadError) throw reportUploadError;
+
+  const ownershipRow = {
+    user_id: input.ownership.userId,
+    organization_id: organizationId,
+    workspace_id: nullable(input.ownership.workspaceId),
+    client_id: nullable(input.ownership.clientId),
+  };
+  const { error: reportError } = await supabaseAdmin.from('blood_reports').insert({
+    id: reportId,
+    organization_id: organizationId,
+    workspace_id: ownershipRow.workspace_id,
+    client_id: ownershipRow.client_id,
+    uploaded_by: input.ownership.userId,
+    storage_path: reportPath,
+    original_filename: input.report.originalFilename,
+    mime_type: input.report.mimeType || 'application/pdf',
+    byte_size: input.report.buffer.byteLength,
+    report_hash: input.reportHash,
+    extraction_status: 'completed',
+    extraction_validation: input.markerValidation,
+  });
+  if (reportError) throw reportError;
+
+  const { data: marker, error: markerError } = await supabaseAdmin
+    .from('blood_marker_results')
+    .insert({
+      ...ownershipRow,
+      blood_report_id: reportId,
+      report_hash: input.reportHash,
+      markers: input.markers,
+      conditions: input.vaultPlan.conditions,
+      validation: input.markerValidation,
+    })
+    .select('id')
+    .single();
+  if (markerError) throw markerError;
+
+  if (organizationId) {
+    await persistAiDraftRecipes({
+      recipes: input.aiResult.draftRecipes,
+      organizationId,
+      userId: input.ownership.userId,
+      generationGroupId,
+      planId: aiPlanId,
+      model: input.aiResult.metadata.model,
+    });
+  }
+
+  const sharedPlanRow = {
+    ...ownershipRow,
+    marker_result_id: marker.id,
+    profile: input.profile,
+    goal: input.goal,
+    diet_type: input.dietType,
+    non_veg_days: input.nonVegDays,
+    generation_group_id: generationGroupId,
+    status: 'draft',
+    generation_status: 'ready',
+    updated_by: input.ownership.userId,
+  };
+  const { data: vaultPlan, error: vaultError } = await supabaseAdmin
+    .from('generated_plans')
+    .insert({
+      id: vaultPlanId,
+      ...sharedPlanRow,
+      plan_variant: 'vault',
+      targets: input.vaultPlan.targets,
+      conditions: input.vaultPlan.conditions,
+      plan: input.vaultPlan.plan,
+      validation: input.vaultPlan.validation,
+      generation_metadata: { coverage_warnings: input.coverageWarnings },
+    })
+    .select('id')
+    .single();
+  if (vaultError) throw vaultError;
+
+  const aiGenerated = input.aiResult.plan;
+  const { data: aiPlan, error: aiError } = await supabaseAdmin
+    .from('generated_plans')
+    .insert({
+      id: aiPlanId,
+      ...sharedPlanRow,
+      plan_variant: 'ai',
+      generation_status: input.aiResult.status,
+      targets: aiGenerated?.targets ?? input.vaultPlan.targets,
+      conditions: aiGenerated?.conditions ?? input.vaultPlan.conditions,
+      plan: aiGenerated?.plan ?? [],
+      validation: aiGenerated?.validation ?? {
+        keto_compliant: false,
+        daily_net_carbs_range_g: input.vaultPlan.targets.netCarbsRange,
+        errors: [input.aiResult.error ?? 'Claude generation failed.'],
+        warnings: [],
+      },
+      recommendations: input.aiResult.guidance.recommendations,
+      recommended_foods: input.aiResult.guidance.recommendedFoods,
+      foods_to_avoid: input.aiResult.guidance.foodsToAvoid,
+      generation_metadata: {
+        ...input.aiResult.metadata,
+        rationale: input.aiResult.guidance.rationale,
+        draft_recipe_ids: input.aiResult.draftRecipes.map((recipe) => recipe.id),
+        ...(input.aiResult.error ? { error: input.aiResult.error } : {}),
+      },
+    })
+    .select('id')
+    .single();
+  if (aiError) throw aiError;
+  if (aiPlan.id !== aiPlanId) throw new Error('AI plan persistence failed.');
+
+  await supabaseAdmin.from('plan_events').insert([
+    {
+      generated_plan_id: vaultPlan.id,
+      organization_id: organizationId,
+      client_id: ownershipRow.client_id,
+      actor_user_id: input.ownership.userId,
+      event_type: 'generated',
+      details: { generation_group_id: generationGroupId, plan_variant: 'vault' },
+    },
+    {
+      generated_plan_id: aiPlanId,
+      organization_id: organizationId,
+      client_id: ownershipRow.client_id,
+      actor_user_id: input.ownership.userId,
+      event_type: 'generated',
+      details: {
+        generation_group_id: generationGroupId,
+        plan_variant: 'ai',
+        generation_status: input.aiResult.status,
+        ...(input.aiResult.error ? { error: input.aiResult.error } : {}),
+      },
+    },
+  ]);
+  return {
+    generationGroupId,
+    markerResultId: marker.id,
+    bloodReportId: reportId,
+    vaultPlanId: vaultPlan.id,
+    aiPlanId,
+    draftRecipeIds: input.aiResult.draftRecipes.map((recipe) => recipe.id),
+  };
 }
 
 export async function persistKetoPlanResult(
@@ -183,6 +593,11 @@ export async function fetchGeneratedKetoPlan(
       status,
       version,
       parent_plan_id,
+      generation_group_id,
+      plan_variant,
+      generation_status,
+      generation_metadata,
+      selected_for_release,
       recommendations,
       recommended_foods,
       foods_to_avoid,
@@ -246,7 +661,9 @@ export async function fetchGeneratedKetoPlan(
       organizationRole === 'owner' || organizationRole === 'admin';
     const hasWorkspaceAccess = Boolean(workspaceMembershipResult.data);
     const isLinkedClient =
-      Boolean(clientResult.data) && data.status === 'released';
+      Boolean(clientResult.data) &&
+      data.status === 'released' &&
+      data.selected_for_release === true;
 
     if (!isOrganizationAdmin && !hasWorkspaceAccess && !isLinkedClient) {
       return null;

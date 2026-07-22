@@ -45,7 +45,68 @@ export interface RecipeFailure {
   created_at: string;
 }
 
+export interface AiRecipeDraft {
+  id: string;
+  title: string;
+  meal_type: 'breakfast' | 'lunch' | 'snack' | 'dinner';
+  protein: number;
+  fat: number;
+  net_carbs: number;
+  calories: number;
+  diet: string[];
+  supports: string[];
+  conditions: string[];
+  foods: string[];
+  vegetarian: boolean;
+  vegan: boolean;
+  non_veg: boolean;
+  contains_dairy: boolean;
+  contains_eggs: boolean;
+  contains_meat: boolean;
+  contains_seafood: boolean;
+  keto_safe: boolean;
+  publication_status: 'draft';
+  extraction_confidence: number | null;
+  ingredients: Array<{ item: string; quantity: string }>;
+  instructions: string[];
+}
+
 export interface CursorPage<T> {
   items: T[];
   nextCursor: string | null;
+}
+
+export type CoverageDietType =
+  | 'keto_vegetarian'
+  | 'keto_vegan'
+  | 'keto_non_vegetarian';
+
+export type CoverageMealType = 'breakfast' | 'lunch' | 'snack' | 'dinner';
+
+export interface RecipeMealCoverage {
+  published: number;
+  eligibleDrafts: number;
+  target: number;
+  missing: number;
+  publishedRestrictedDay: number;
+  draftRestrictedDay: number;
+  publishedNonVeg: number;
+  draftNonVeg: number;
+  restrictedDayTarget: number;
+  nonVegTarget: number;
+}
+
+export interface RecipeCoverageResponse {
+  dietType: CoverageDietType;
+  sufficient: boolean;
+  draftsWouldSatisfy: boolean;
+  mealTypes: Record<CoverageMealType, RecipeMealCoverage>;
+}
+
+export interface AiRecipeGenerationJob {
+  id: string;
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  coverage_snapshot: RecipeCoverageResponse;
+  generated_recipe_ids: string[];
+  error_message: string | null;
 }

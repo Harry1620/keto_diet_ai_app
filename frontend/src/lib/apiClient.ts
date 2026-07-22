@@ -1,8 +1,9 @@
 import { supabase } from './supabase';
 
-const API_BASE = (
-  import.meta.env.VITE_API_URL || 'https://keto-diet-api.onrender.com'
-).trim();
+const DEFAULT_API_BASE = import.meta.env.DEV
+  ? 'http://localhost:8000'
+  : 'https://keto-diet-api.onrender.com';
+const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).trim();
 const ORGANIZATION_STORAGE_KEY = 'nourish.activeOrganization';
 const PERSONAL_CONTEXT_VALUE = '__personal__';
 

@@ -3,6 +3,7 @@ import {
   buildMealPlanningKnowledgeSchema,
   MEAL_PLANNING_EXTRACTION_PROFILE,
 } from './knowledgeExtractionParameters';
+import { callClaudeStructured } from './claudeService';
 
 export interface StructuredKnowledgeRecipe {
   title: string;
@@ -51,7 +52,11 @@ export interface StructuredKnowledgeResult {
   extractionProfileVersion: string;
 }
 
-type KnowledgeAiProvider = 'deterministic' | 'openai' | 'openrouter';
+type KnowledgeAiProvider =
+  | 'deterministic'
+  | 'anthropic'
+  | 'openai'
+  | 'openrouter';
 
 const EXTRACTION_SYSTEM_PROMPT =
   'Extract nutrition knowledge faithfully. Respond only with JSON that matches the provided schema. Never invent missing recipe macros. Use zero and lower confidence when nutrition values are absent. Mark keto_safe false when ingredients conflict with ketogenic constraints.';
@@ -75,6 +80,11 @@ function deterministicStructure(
 function getKnowledgeAiProvider(): KnowledgeAiProvider {
   const configuredProvider = process.env.AI_PROVIDER?.trim().toLowerCase();
   if (configuredProvider === 'deterministic') return 'deterministic';
+  if (configuredProvider === 'anthropic' || configuredProvider === 'claude') {
+    return process.env.ANTHROPIC_API_KEY?.trim()
+      ? 'anthropic'
+      : 'deterministic';
+  }
   if (configuredProvider === 'openrouter') {
     return process.env.OPENROUTER_API_KEY?.trim()
       ? 'openrouter'
@@ -83,9 +93,30 @@ function getKnowledgeAiProvider(): KnowledgeAiProvider {
   if (configuredProvider === 'openai') {
     return process.env.OPENAI_API_KEY?.trim() ? 'openai' : 'deterministic';
   }
+  if (process.env.ANTHROPIC_API_KEY?.trim()) return 'anthropic';
   if (process.env.OPENROUTER_API_KEY?.trim()) return 'openrouter';
   if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
   return 'deterministic';
+}
+
+async function structureWithClaude(
+  document: ExtractedKnowledgeDocument,
+): Promise<StructuredKnowledgeResult> {
+  const result = await callClaudeStructured<StructuredKnowledgeDocument>({
+    system: EXTRACTION_SYSTEM_PROMPT,
+    prompt: `${document.title}\n\n${document.text.slice(0, 120_000)}`,
+    schema: buildMealPlanningKnowledgeSchema(),
+    maxTokens: 8_000,
+  });
+  return {
+    document: result.data,
+    usage: {
+      inputTokens: result.usage.inputTokens,
+      outputTokens: result.usage.outputTokens,
+      totalTokens: result.usage.totalTokens,
+    },
+    extractionProfileVersion: MEAL_PLANNING_EXTRACTION_PROFILE.version,
+  };
 }
 
 function deterministicResult(
@@ -258,6 +289,7 @@ export async function structureKnowledgeDocument(
   document: ExtractedKnowledgeDocument,
 ): Promise<StructuredKnowledgeResult> {
   const provider = getKnowledgeAiProvider();
+  if (provider === 'anthropic') return structureWithClaude(document);
   if (provider === 'openrouter') return structureWithOpenRouter(document);
   if (provider === 'openai') return structureWithOpenAi(document);
   return deterministicResult(document);

@@ -2,6 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAccount, useAuth } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
+import {
+  getPendingKnowledgeSetup,
+  getPendingKnowledgeSetupRoute,
+} from '../../lib/pendingKnowledgeSetup';
 import './onboarding.css';
 
 type PlanTier = 'starter' | 'professional' | 'enterprise';
@@ -95,7 +99,11 @@ export default function OnboardingPage({
       await refreshAccount();
       selectOrganization(created.organization_id);
       selectWorkspace(created.workspace_id);
-      navigate('/', { replace: true });
+      const pendingSetup = getPendingKnowledgeSetup();
+      navigate(
+        pendingSetup ? getPendingKnowledgeSetupRoute(pendingSetup) : '/',
+        { replace: true },
+      );
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
