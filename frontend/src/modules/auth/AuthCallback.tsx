@@ -30,7 +30,6 @@ export default function AuthCallback() {
     }
 
     if (intent?.type === 'organization' && !account.organizations.length) {
-      clearAuthIntent();
       navigate('/onboarding', { replace: true });
       return;
     }

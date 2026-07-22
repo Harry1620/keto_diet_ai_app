@@ -7,6 +7,7 @@ import { getCanonicalRedirectUrl } from './lib/canonicalUrl.ts'
 import { isSupabaseConfigured } from './lib/supabase.ts'
 import './index.css'
 import App from './pages/App.tsx'
+import './styles/responsive.css'
 
 const canonicalRedirectUrl = getCanonicalRedirectUrl(window.location)
 

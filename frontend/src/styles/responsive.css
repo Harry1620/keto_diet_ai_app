@@ -1,0 +1,267 @@
+/*
+ * Shared responsive foundation.
+ * Page-level styles keep their own visual identity; this layer makes their
+ * containers and controls behave consistently across device sizes.
+ */
+
+:root {
+  --device-gutter: clamp(16px, 3vw, 32px);
+  --device-content-max: 1180px;
+  --device-wide-max: 1280px;
+  --device-touch-target: 44px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+#root,
+.app-container {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-container {
+  container: app-shell / inline-size;
+  overflow-x: clip;
+}
+
+.main-content:not(.main-content-auth) {
+  width: 100%;
+  min-width: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+main,
+section,
+article,
+header,
+footer,
+nav,
+form,
+fieldset,
+div {
+  min-width: 0;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+img,
+picture,
+video,
+canvas {
+  height: auto;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+:where(.knowledge-page, .plan-studio, .organization-settings-page) {
+  width: min(
+    var(--device-content-max),
+    calc(100% - (var(--device-gutter) * 2))
+  );
+}
+
+:where(.dashboard-page, .planner-page, .mental-page, .page-container) {
+  width: min(100%, var(--device-content-max));
+}
+
+:where(.clients-page, .client-profile-page) {
+  padding-left: var(--device-gutter);
+  padding-right: var(--device-gutter);
+}
+
+:where(
+  .features-grid,
+  .dashboard-grid,
+  .knowledge-metrics,
+  .knowledge-coverage-grid,
+  .plan-generation,
+  .meal-editor-list,
+  .sports-goals-grid,
+  .sports-session-grid
+) > * {
+  min-width: 0;
+}
+
+:where(
+  .knowledge-source-main,
+  .knowledge-setup-copy,
+  .feature-description,
+  .client-card,
+  .meal-fields
+) {
+  overflow-wrap: anywhere;
+}
+
+.bottom-nav {
+  padding-left: max(4px, env(safe-area-inset-left, 0px));
+  padding-right: max(4px, env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 599px) {
+  :root {
+    --device-gutter: 14px;
+  }
+
+  .app-container .main-content :is(input, select, textarea) {
+    font-size: max(16px, 1em);
+  }
+
+  .app-container .hero-metrics-row {
+    grid-template-columns: 1fr;
+  }
+
+  .app-container :where(.clients-hero, .plan-studio-header) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .app-container .plan-status-block {
+    justify-items: start;
+  }
+
+  .app-container .knowledge-header-actions {
+    width: 100%;
+  }
+
+  .app-container .knowledge-header-actions > * {
+    min-width: 0;
+  }
+
+  .app-container .knowledge-coverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-container .bottom-nav-inner {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .app-container .nav-item {
+    min-width: 0;
+    padding-left: clamp(7px, 2.2vw, 12px);
+    padding-right: clamp(7px, 2.2vw, 12px);
+  }
+}
+
+@media (max-width: 379px) {
+  :root {
+    --device-gutter: 11px;
+  }
+
+  .app-container .knowledge-coverage-grid,
+  .app-container .knowledge-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .app-container .hero-metric-chip {
+    padding: 8px;
+  }
+
+  .app-container .nav-label {
+    font-size: 9px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  :root {
+    --device-gutter: clamp(20px, 3.5vw, 30px);
+  }
+
+  .app-container .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --device-gutter: clamp(26px, 3vw, 40px);
+  }
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --device-content-max: var(--device-wide-max);
+  }
+
+  .app-container .features-grid {
+    gap: 20px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1023px) {
+  .main-content:not(.main-content-auth) {
+    padding-top: 12px;
+  }
+
+  .app-container :where(.clients-page, .client-profile-page) {
+    padding-top: 22px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button,
+  [role='button'],
+  .nav-item {
+    touch-action: manipulation;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: var(--device-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .bottom-nav,
+  .theme-switcher,
+  .knowledge-header-actions {
+    display: none !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+  }
+}

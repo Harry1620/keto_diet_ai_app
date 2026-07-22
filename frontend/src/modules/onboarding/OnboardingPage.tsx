@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAccount, useAuth } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
+import { clearAuthIntent, getAuthIntent } from '../../lib/authIntent';
 import {
   getPendingKnowledgeSetup,
   getPendingKnowledgeSetupRoute,
@@ -100,8 +101,16 @@ export default function OnboardingPage({
       selectOrganization(created.organization_id);
       selectWorkspace(created.workspace_id);
       const pendingSetup = getPendingKnowledgeSetup();
+      const intent = getAuthIntent();
+      const destination = pendingSetup
+        ? getPendingKnowledgeSetupRoute(pendingSetup)
+        : intent?.returnTo ||
+          (allowAdditionalOrganization
+            ? '/organization/settings'
+            : '/knowledge?setup=recipes');
+      clearAuthIntent();
       navigate(
-        pendingSetup ? getPendingKnowledgeSetupRoute(pendingSetup) : '/',
+        destination,
         { replace: true },
       );
     } catch (caughtError) {
