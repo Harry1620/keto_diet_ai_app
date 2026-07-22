@@ -15,7 +15,7 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useAccount, useAuth } from '../context';
 import { FEATURES, isFeatureEnabled } from '../config/features';
@@ -25,6 +25,7 @@ import '../App.css';
 
 const Dashboard = lazy(() => import('../components/Dashboard'));
 const PlannerPage = lazy(() => import('../modules/planner/PlannerPage'));
+const PersonalPlannerPage = lazy(() => import('../modules/planner/PersonalPlannerPage'));
 const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
 const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
@@ -54,6 +55,10 @@ const KnowledgeBasePage = lazy(
 const PlanStudioPage = lazy(
   () => import('../modules/plans/PlanStudioPage'),
 );
+const OrganizationLayout = lazy(() => import('../modules/organization/OrganizationLayout'));
+const OrganizationOverviewPage = lazy(() => import('../modules/organization/OrganizationOverviewPage'));
+const MyCarePage = lazy(() => import('../modules/care/MyCarePage'));
+const ReleasedPlanPage = lazy(() => import('../modules/care/ReleasedPlanPage'));
 
 function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -76,46 +81,21 @@ function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function TenantRoute({ children }: { children: React.ReactNode }) {
-  const {
-    account,
-    activeOrganization,
-    loading,
-    error,
-    refreshAccount,
-  } = useAccount();
+function LegacyOrganizationRedirect({ suffix }: { suffix: string }) {
+  const { account, loading } = useAccount();
+  if (loading) return <PageSkeleton page="home" />;
+  const organization = account?.organizations.find((item) => item.role === 'owner' || item.role === 'practitioner');
+  return <Navigate to={organization ? `/orgs/${organization.organization.slug}${suffix}` : '/'} replace />;
+}
 
-  if (loading) {
-    return <PageSkeleton page="home" />;
+function OrganizationClinicalRoute() {
+  const { activeOrganization, loading } = useAccount();
+  if (loading) return <PageSkeleton page="home" />;
+  if (!activeOrganization) return <Navigate to="/" replace />;
+  if (activeOrganization.role !== 'owner' && activeOrganization.role !== 'practitioner') {
+    return <Navigate to={`/orgs/${activeOrganization.organization.slug}`} replace />;
   }
-
-  if (error) {
-    return (
-      <main className="tenant-state-page">
-        <section className="tenant-state-card">
-          <span className="tenant-state-kicker">Workspace unavailable</span>
-          <h1>We could not load your organization.</h1>
-          <p>{error}</p>
-          <div className="tenant-state-actions">
-            <button type="button" onClick={() => void refreshAccount()}>
-              Try again
-            </button>
-            <a href="/">Return home</a>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (!account?.organizations.length) {
-    return <Navigate to="/onboarding" replace />;
-  }
-
-  if (!activeOrganization) {
-    return <Navigate to="/" replace />;
-  }
-
-  return <>{children}</>;
+  return <Outlet />;
 }
 
 function ProtectedRoute({
@@ -152,7 +132,8 @@ function App() {
     isInvitationRoute ||
     isTeamInvitationRoute ||
     isInitialOnboarding ||
-    location.pathname.startsWith('/organizations/');
+    location.pathname.startsWith('/organizations/') ||
+    location.pathname.startsWith('/orgs/');
   const isFocusedWorkflow =
     location.pathname === '/knowledge' ||
     location.pathname.endsWith('/plans');
@@ -185,53 +166,23 @@ function App() {
             />
             <Route
               path="/organization/settings"
-              element={
-                <AuthenticatedRoute>
-                  <TenantRoute>
-                    <OrganizationSettingsPage />
-                  </TenantRoute>
-                </AuthenticatedRoute>
-              }
+              element={<AuthenticatedRoute><LegacyOrganizationRedirect suffix="/settings" /></AuthenticatedRoute>}
             />
             <Route
               path="/clients"
-              element={
-                <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ClientListPage />
-                  </TenantRoute>
-                </AuthenticatedRoute>
-              }
+              element={<AuthenticatedRoute><LegacyOrganizationRedirect suffix="/clients" /></AuthenticatedRoute>}
             />
             <Route
               path="/clients/:clientId"
-              element={
-                <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ClientProfilePage />
-                  </TenantRoute>
-                </AuthenticatedRoute>
-              }
+              element={<AuthenticatedRoute><LegacyOrganizationRedirect suffix={`/clients/${location.pathname.split('/')[2] || ''}`} /></AuthenticatedRoute>}
             />
             <Route
               path="/clients/:clientId/plans"
-              element={
-                <AuthenticatedRoute>
-                  <TenantRoute>
-                    <PlanStudioPage />
-                  </TenantRoute>
-                </AuthenticatedRoute>
-              }
+              element={<AuthenticatedRoute><LegacyOrganizationRedirect suffix={`/clients/${location.pathname.split('/')[2] || ''}/plans`} /></AuthenticatedRoute>}
             />
             <Route
               path="/knowledge"
-              element={
-                <AuthenticatedRoute>
-                  <TenantRoute>
-                    <KnowledgeBasePage />
-                  </TenantRoute>
-                </AuthenticatedRoute>
-              }
+              element={<AuthenticatedRoute><LegacyOrganizationRedirect suffix="/knowledge" /></AuthenticatedRoute>}
             />
             <Route
               path="/"
@@ -245,14 +196,25 @@ function App() {
               path={FEATURES.mealPlanner.path}
               element={
                 <AuthenticatedRoute>
-                  <TenantRoute>
-                    <ProtectedRoute featureId="mealPlanner">
-                      <PlannerPage />
-                    </ProtectedRoute>
-                  </TenantRoute>
+                  <ProtectedRoute featureId="mealPlanner"><PersonalPlannerPage /></ProtectedRoute>
                 </AuthenticatedRoute>
               }
             />
+            <Route path="/care" element={<AuthenticatedRoute><MyCarePage /></AuthenticatedRoute>} />
+            <Route path="/care/:clientId" element={<AuthenticatedRoute><MyCarePage /></AuthenticatedRoute>} />
+            <Route path="/care/:clientId/plans/:planId" element={<AuthenticatedRoute><ReleasedPlanPage /></AuthenticatedRoute>} />
+            <Route path="/orgs/:orgSlug" element={<AuthenticatedRoute><OrganizationLayout /></AuthenticatedRoute>}>
+              <Route index element={<OrganizationOverviewPage />} />
+              <Route element={<OrganizationClinicalRoute />}>
+                <Route path="clients" element={<ClientListPage />} />
+                <Route path="clients/:clientId" element={<ClientProfilePage />} />
+                <Route path="clients/:clientId/plans" element={<PlanStudioPage />} />
+                <Route path="plans" element={<ProtectedRoute featureId="mealPlanner"><PlannerPage /></ProtectedRoute>} />
+              </Route>
+              <Route path="knowledge" element={<KnowledgeBasePage />} />
+              <Route path="team" element={<OrganizationSettingsPage />} />
+              <Route path="settings" element={<OrganizationSettingsPage />} />
+            </Route>
             <Route
               path={FEATURES.athleteModule.path}
               element={

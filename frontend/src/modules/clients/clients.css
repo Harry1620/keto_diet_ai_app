@@ -1168,3 +1168,4 @@
   .invitation-meta > div { grid-template-columns: 1fr; gap: 4px; }
   .invitation-meta strong { text-align: left; }
 }
+.care-team-list{display:grid;gap:10px}.care-team-list article{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px;border:1px solid #d6dfda;border-radius:12px;background:#fff}.care-team-list article div{display:grid;gap:4px}.care-team-list article span{color:#67817a;text-transform:capitalize}.care-team-list button,.care-team-add button{padding:10px 14px;border:0;border-radius:8px;background:#155844;color:#fff}.care-team-add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px}.care-team-add select,.care-team-add input{padding:10px;border:1px solid #ccd8d2;border-radius:8px}@media(max-width:650px){.care-team-add{grid-template-columns:1fr}.care-team-list article{align-items:flex-start;flex-direction:column}}

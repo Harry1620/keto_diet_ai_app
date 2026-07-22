@@ -30,9 +30,11 @@ import {
 } from './plannerPersistenceService';
 import {
   canAccessClient,
+  canAccessClinicalClient,
   getOrganizationRole,
   hasTenantPermission,
   isClinicalContributorRole,
+  listAccessibleClinicalClientIds,
 } from './tenantAccessService';
 
 function totalDay(day: PlannedKetoDay): PlannedKetoDay {
@@ -677,47 +679,25 @@ export async function listPlansForContext(input: {
 
   if (input.organizationId) {
     const role = await getOrganizationRole(input.organizationId, input.userId);
-    if (!role) throw new Error('Organization access denied.');
-    query = query.eq('organization_id', input.organizationId);
-    if (input.clientId) query = query.eq('client_id', input.clientId);
-    if (
-      !hasTenantPermission(role, 'meal_plans:approve') &&
-      isClinicalContributorRole(role)
-    ) {
-      if (!input.clientId) {
-        throw new Error('A patient is required for care team plan access.');
-      }
-      const { data: client, error: clientError } = await supabaseAdmin
-        .from('clients')
-        .select('workspace_id')
-        .eq('id', input.clientId)
-        .eq('organization_id', input.organizationId)
-        .maybeSingle();
-      if (clientError) throw clientError;
-      if (
-        !client ||
-        !(await canAccessClient(
-          input.organizationId,
-          client.workspace_id,
-          input.clientId,
-          input.userId,
-        ))
-      ) {
-        throw new Error('Patient access denied.');
-      }
+    if (role !== 'owner' && role !== 'practitioner') {
+      throw new Error('Organization clinical access denied.');
     }
-    if (role === 'client') {
-      const { data: client } = await supabaseAdmin
-        .from('clients')
-        .select('id')
-        .eq('organization_id', input.organizationId)
-        .eq('user_id', input.userId)
-        .maybeSingle();
-      if (!client) return [];
-      query = query
-        .eq('client_id', client.id)
-        .eq('status', 'released')
-        .eq('selected_for_release', true);
+    query = query.eq('organization_id', input.organizationId);
+    if (input.clientId) {
+      const allowed = await canAccessClinicalClient(
+        input.organizationId,
+        input.clientId,
+        input.userId,
+      );
+      if (!allowed) throw new Error('Patient access denied.');
+      query = query.eq('client_id', input.clientId);
+    } else if (role === 'practitioner') {
+      const accessibleClientIds = await listAccessibleClinicalClientIds(
+        input.organizationId,
+        input.userId,
+      );
+      if (!accessibleClientIds?.length) return [];
+      query = query.in('client_id', accessibleClientIds);
     }
   } else {
     query = query.eq('user_id', input.userId).is('organization_id', null);

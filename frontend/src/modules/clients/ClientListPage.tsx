@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { canInvitePatients, useAccount } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import { getInvitationUrl } from '../../lib/invitationUrl';
-import type { ClientRecord, InvitationRecord } from './types';
+import type { ClientRecord, InvitationRecord, PractitionerRecord } from './types';
 import './clients.css';
 
 interface CreatedInvitation {
@@ -36,10 +36,15 @@ export default function ClientListPage() {
   const [emailSent, setEmailSent] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
+  const [practitioners, setPractitioners] = useState<PractitionerRecord[]>([]);
+  const [primaryPractitionerId, setPrimaryPractitionerId] = useState('');
 
   const canInvite = Boolean(
     activeOrganization && canInvitePatients(activeOrganization.role),
   );
+  const organizationRoot = activeOrganization
+    ? `/orgs/${activeOrganization.organization.slug}`
+    : '';
 
   const loadData = useCallback(async () => {
     if (!activeOrganization) return;
@@ -56,10 +61,10 @@ export default function ClientListPage() {
 
     try {
       const [clientResult, invitationResult] = await Promise.allSettled([
-        apiRequest<ClientRecord[]>(`/api/clients?${params.toString()}`),
+        apiRequest<ClientRecord[]>(`/api/organizations/${activeOrganization.organization.id}/clients?${params.toString()}`),
         canInvite
           ? apiRequest<InvitationRecord[]>(
-              `/api/invitations?${params.toString()}`,
+              `/api/organizations/${activeOrganization.organization.id}/invitations?${params.toString()}`,
             )
           : Promise.resolve([]),
       ]);
@@ -104,6 +109,18 @@ export default function ClientListPage() {
     );
   }, [activeOrganization, activeWorkspace]);
 
+  useEffect(() => {
+    if (!activeOrganization || activeOrganization.role !== 'owner') {
+      return;
+    }
+    void apiRequest<PractitionerRecord[]>(`/api/organizations/${activeOrganization.organization.id}/practitioners`)
+      .then((data) => {
+        setPractitioners(data);
+        setPrimaryPractitionerId((current) => current || data[0]?.user_id || '');
+      })
+      .catch(() => setPractitioners([]));
+  }, [activeOrganization]);
+
   const pendingInvitations = useMemo(
     () => invitations.filter((invitation) => invitation.status === 'pending'),
     [invitations],
@@ -118,7 +135,7 @@ export default function ClientListPage() {
     setLinkCopied(false);
 
     try {
-      const created = await apiRequest<CreatedInvitation>('/api/invitations', {
+      const created = await apiRequest<CreatedInvitation>(`/api/organizations/${activeOrganization.organization.id}/invitations`, {
         method: 'POST',
         body: JSON.stringify({
           organizationId: activeOrganization.organization.id,
@@ -126,6 +143,10 @@ export default function ClientListPage() {
           fullName: inviteName,
           email: inviteEmail,
           sendEmail: shouldSendEmail,
+          primaryPractitionerUserId:
+            activeOrganization.role === 'owner'
+              ? primaryPractitionerId
+              : undefined,
         }),
       });
       setInviteLink(
@@ -150,7 +171,7 @@ export default function ClientListPage() {
 
   async function revokeInvitation(invitationId: string) {
     try {
-      await apiRequest(`/api/invitations/${invitationId}`, {
+      await apiRequest(`/api/organizations/${activeOrganization!.organization.id}/invitations/${invitationId}`, {
         method: 'DELETE',
       });
       await loadData();
@@ -238,7 +259,7 @@ export default function ClientListPage() {
         ) : (
           <div className="client-grid">
             {clients.map((client) => (
-              <Link className="client-card" to={`/clients/${client.id}`} key={client.id}>
+              <Link className="client-card" to={`${organizationRoot}/clients/${client.id}`} key={client.id}>
                 <div className="client-card-top">
                   <span className="client-avatar">
                     {(client.full_name || client.email).slice(0, 1).toUpperCase()}
@@ -395,6 +416,17 @@ export default function ClientListPage() {
                         ))}
                     </select>
                   </label>
+                  {activeOrganization.role === 'owner' && (
+                    <label>
+                      <span>Primary practitioner</span>
+                      <select value={primaryPractitionerId} onChange={(event) => setPrimaryPractitionerId(event.target.value)} required>
+                        <option value="">Choose a practitioner</option>
+                        {practitioners.map((practitioner) => (
+                          <option value={practitioner.user_id} key={practitioner.user_id}>{practitioner.profiles?.full_name || 'Practitioner'}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
 
                 <fieldset className="invite-delivery-choice">

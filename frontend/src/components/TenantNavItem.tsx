@@ -45,19 +45,12 @@ export default function TenantNavItem() {
   }
 
   if (loading || !account) {
-    const organization =
-      sessionStorage.getItem('nourish.activeOrganizationName') || 'Workspace';
-    const workspace =
-      sessionStorage.getItem('nourish.activeWorkspaceName') || 'Loading...';
-
     return (
       <div className="tenant-nav-item tenant-nav-loading" aria-hidden="true">
-        <span className="tenant-nav-icon">
-          {organization.slice(0, 1).toUpperCase()}
-        </span>
+        <span className="tenant-nav-icon">P</span>
         <span className="tenant-nav-copy">
-          <strong>{organization}</strong>
-          <small>{workspace}</small>
+          <strong>Personal</strong>
+          <small>Loading…</small>
         </span>
       </div>
     );
@@ -155,7 +148,7 @@ export default function TenantNavItem() {
                   type="button"
                   onClick={() => {
                     selectOrganization(tenant.organization.id);
-                    navigate('/');
+                    navigate(`/orgs/${tenant.organization.slug}`);
                     closeMenu();
                   }}
                 >
@@ -221,7 +214,7 @@ export default function TenantNavItem() {
             <button
               type="button"
               onClick={() => {
-                navigate('/clients');
+                navigate(`/orgs/${activeOrganization.organization.slug}/clients`);
                 closeMenu();
               }}
             >
@@ -241,7 +234,7 @@ export default function TenantNavItem() {
             <button
               type="button"
               onClick={() => {
-                navigate('/knowledge?setup=recipes');
+                navigate(`/orgs/${activeOrganization!.organization.slug}/knowledge?setup=recipes`);
                 closeMenu();
               }}
             >
@@ -252,7 +245,7 @@ export default function TenantNavItem() {
             <button
               type="button"
               onClick={() => {
-                navigate('/organization/settings');
+                navigate(`/orgs/${activeOrganization!.organization.slug}/settings`);
                 closeMenu();
               }}
             >

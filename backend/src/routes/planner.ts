@@ -60,11 +60,29 @@ import {
   VaultUnavailableError,
 } from '../services/recipeRepository';
 import { isRecipeAllowedForDiet } from '../services/mealPlanGenerator';
+import { supabaseAdmin } from '../config/supabase';
 
 const router = Router();
 
 // Multer config for file uploads (memory storage)
 const upload = multer({ storage: multer.memoryStorage() });
+
+async function auditClinicalPlan(
+  action: 'patient_plan_viewed' | 'patient_plan_exported',
+  plan: { id: string; organization_id: string | null; client_id: string | null },
+  actorUserId: string,
+) {
+  if (!plan.organization_id || !plan.client_id) return;
+  const { error } = await supabaseAdmin.from('audit_logs').insert({
+    organization_id: plan.organization_id,
+    actor_user_id: actorUserId,
+    action,
+    target_type: 'generated_plan',
+    target_id: plan.id,
+    metadata: { clientId: plan.client_id },
+  });
+  if (error) console.error('Unable to record plan audit event:', error.message);
+}
 
 function legacyPlannerDisabled(_req: Request, res: Response) {
   res.status(410).json({
@@ -358,6 +376,8 @@ router.get('/plans/:planId', requireAuth, async (req: Request, res: Response) =>
       return;
     }
 
+    void auditClinicalPlan('patient_plan_viewed', storedPlan, req.user!.id);
+
     res.json({
       generated_plan_id: storedPlan.id,
       marker_result_id: storedPlan.marker_result_id,
@@ -646,6 +666,7 @@ router.post('/plans/:planId/pdf', requireAuth, async (req: Request, res: Respons
         source: 'api',
       },
     });
+    void auditClinicalPlan('patient_plan_exported', storedPlan, req.user!.id);
 
     if (req.query.delivery === 'signed') {
       res.json({

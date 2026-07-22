@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { canManageOrganization, useAccount } from '../../context';
+import { useAccount } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
 import type { ClientRecord, PractitionerRecord } from './types';
 import './clients.css';
@@ -8,7 +8,7 @@ import './clients.css';
 export default function ClientProfilePage() {
   const { clientId = '' } = useParams();
   const navigate = useNavigate();
-  const { activeOrganization } = useAccount();
+  const { account, activeOrganization } = useAccount();
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [practitioners, setPractitioners] = useState<PractitionerRecord[]>([]);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -17,17 +17,27 @@ export default function ClientProfilePage() {
   const [practitionersLoading, setPractitionersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [careTeam, setCareTeam] = useState<Array<{
+    id: string; practitioner_user_id: string; assignment_type: 'primary' | 'covering';
+    starts_at: string; ends_at: string | null; practitioner: { full_name: string } | null;
+  }>>([]);
+  const [coveringId, setCoveringId] = useState('');
+  const [coverageStart, setCoverageStart] = useState('');
+  const [coverageEnd, setCoverageEnd] = useState('');
 
-  const isClient = activeOrganization?.role === 'client';
   const canTransfer = Boolean(
-    activeOrganization && canManageOrganization(activeOrganization.role),
+    activeOrganization && activeOrganization.role === 'owner',
   );
+  const organizationRoot = activeOrganization
+    ? `/orgs/${activeOrganization.organization.slug}`
+    : '';
 
   const loadClient = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const data = await apiRequest<ClientRecord>(`/api/clients/${clientId}`);
+      if (!activeOrganization) return;
+      const data = await apiRequest<ClientRecord>(`/api/organizations/${activeOrganization.organization.id}/clients/${clientId}`);
       setClient(data);
       setWorkspaceId(data.workspace_id);
       setForm({
@@ -39,7 +49,6 @@ export default function ClientProfilePage() {
         weight_kg: data.weight_kg?.toString() || '',
         medical_notes: data.medical_notes || '',
         status: data.status,
-        assigned_practitioner_id: data.assigned_practitioner_id || '',
       });
     } catch (caughtError) {
       setError(
@@ -50,50 +59,35 @@ export default function ClientProfilePage() {
     } finally {
       setLoading(false);
     }
-  }, [clientId]);
+  }, [activeOrganization, clientId]);
 
   useEffect(() => {
     void loadClient();
   }, [loadClient]);
 
   useEffect(() => {
-    if (!activeOrganization || isClient || !workspaceId) return;
+    if (!activeOrganization || !workspaceId) return;
     setPractitionersLoading(true);
     void apiRequest<PractitionerRecord[]>(
       `/api/organizations/${
         activeOrganization.organization.id
       }/practitioners?${new URLSearchParams({ workspaceId }).toString()}`,
     )
-      .then((data) => {
-        setPractitioners(data);
-        setForm((currentForm) => {
-          const assignedPractitionerId =
-            currentForm.assigned_practitioner_id || '';
-          if (
-            assignedPractitionerId &&
-            !data.some(
-              (practitioner) =>
-                practitioner.user_id === assignedPractitionerId,
-            )
-          ) {
-            return {
-              ...currentForm,
-              assigned_practitioner_id: '',
-            };
-          }
-          return currentForm;
-        });
-      })
+      .then(setPractitioners)
       .catch(() => {
         setPractitioners([]);
-        setForm((currentForm) => ({
-          ...currentForm,
-          assigned_practitioner_id: '',
-        }));
         setError('Unable to load practitioners for this office');
       })
       .finally(() => setPractitionersLoading(false));
-  }, [activeOrganization, isClient, workspaceId]);
+  }, [activeOrganization, workspaceId]);
+
+  const loadCareTeam = useCallback(async () => {
+    if (!activeOrganization || !clientId) return;
+    const data = await apiRequest<typeof careTeam>(`/api/organizations/${activeOrganization.organization.id}/clients/${clientId}/care-team`);
+    setCareTeam(data);
+  }, [activeOrganization, clientId]);
+
+  useEffect(() => { void loadCareTeam().catch(() => setCareTeam([])); }, [loadCareTeam]);
 
   async function saveClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,17 +104,13 @@ export default function ClientProfilePage() {
         height_cm: form.height_cm ? Number(form.height_cm) : null,
         weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
       };
-      if (!isClient) {
-        payload.medical_notes = form.medical_notes;
-        payload.status = form.status;
-        payload.assigned_practitioner_id =
-          form.assigned_practitioner_id || null;
-      }
+      payload.medical_notes = form.medical_notes;
+      payload.status = form.status;
       if (canTransfer && workspaceId !== client.workspace_id) {
         payload.workspace_id = workspaceId;
       }
 
-      await apiRequest(`/api/clients/${client.id}`, {
+      await apiRequest(`/api/organizations/${activeOrganization!.organization.id}/clients/${client.id}`, {
         method: 'PATCH',
         body: JSON.stringify(payload),
       });
@@ -144,7 +134,7 @@ export default function ClientProfilePage() {
     return (
       <main className="clients-page">
         <p className="clients-alert">{error || 'Client not found'}</p>
-        <button type="button" onClick={() => navigate('/clients')}>
+        <button type="button" onClick={() => navigate(`${organizationRoot}/clients`)}>
           Back to clients
         </button>
       </main>
@@ -155,7 +145,7 @@ export default function ClientProfilePage() {
     <main className="clients-page client-profile-page">
       <header className="client-profile-header">
         <div>
-          <Link to="/clients">Back to client directory</Link>
+          <Link to={`${organizationRoot}/clients`}>Back to client directory</Link>
           <span className="clients-kicker">
             {client.workspaces?.name || 'Client profile'}
           </span>
@@ -163,7 +153,7 @@ export default function ClientProfilePage() {
           <p>{client.email}</p>
         </div>
         <div className="client-profile-actions">
-          <Link className="client-plan-link" to={`/clients/${client.id}/plans`}>
+          <Link className="client-plan-link" to={`${organizationRoot}/clients/${client.id}/plans`}>
             Care plans
           </Link>
           <span className={`status-pill status-${client.status}`}>
@@ -258,8 +248,7 @@ export default function ClientProfilePage() {
           </div>
         </section>
 
-        {!isClient && (
-          <section className="client-profile-section">
+        <section className="client-profile-section">
             <div>
               <span className="clients-kicker">Clinical access</span>
               <h2>Assignment and notes</h2>
@@ -276,30 +265,6 @@ export default function ClientProfilePage() {
                   <option value="invited">Invited</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
-                </select>
-              </label>
-              <label>
-                <span>Assigned practitioner</span>
-                <select
-                  value={form.assigned_practitioner_id}
-                  disabled={practitionersLoading}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      assigned_practitioner_id: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">
-                    {practitionersLoading
-                      ? 'Loading practitioners...'
-                      : 'Not assigned'}
-                  </option>
-                  {practitioners.map((practitioner) => (
-                    <option value={practitioner.user_id} key={practitioner.user_id}>
-                      {practitioner.profiles?.full_name || 'Practitioner'}
-                    </option>
-                  ))}
                 </select>
               </label>
               {canTransfer && (
@@ -330,7 +295,23 @@ export default function ClientProfilePage() {
               </label>
             </div>
           </section>
-        )}
+
+        <section className="client-profile-section care-team-panel">
+          <div><span className="clients-kicker">Patient privacy</span><h2>Care team</h2><p>Only active assignments grant clinical access.</p></div>
+          <div className="care-team-list">
+            {careTeam.map((assignment) => <article key={assignment.id}>
+              <div><strong>{assignment.practitioner?.full_name || 'Practitioner'}</strong><span>{assignment.assignment_type} · from {new Date(assignment.starts_at).toLocaleDateString()}{assignment.ends_at ? ` until ${new Date(assignment.ends_at).toLocaleDateString()}` : ''}</span></div>
+              {assignment.assignment_type === 'covering' && (activeOrganization.role === 'owner' || careTeam.some((item) => item.assignment_type === 'primary' && item.practitioner_user_id === account?.user.id)) && <button type="button" onClick={async () => { await apiRequest(`/api/organizations/${activeOrganization.organization.id}/clients/${clientId}/care-team/${assignment.id}`, { method: 'DELETE' }); await loadCareTeam(); }}>End coverage</button>}
+            </article>)}
+            {(activeOrganization.role === 'owner' || careTeam.some((item) => item.assignment_type === 'primary' && item.practitioner_user_id === account?.user.id)) && <div className="care-team-add">
+              <select value={coveringId} onChange={(event) => setCoveringId(event.target.value)}><option value="">Add covering practitioner…</option>{practitioners.filter((person) => !careTeam.some((item) => item.practitioner_user_id === person.user_id)).map((person) => <option value={person.user_id} key={person.user_id}>{person.profiles?.full_name || 'Practitioner'}</option>)}</select>
+              <input type="date" aria-label="Coverage start date" value={coverageStart} onChange={(event) => setCoverageStart(event.target.value)} />
+              <input type="date" aria-label="Coverage end date" value={coverageEnd} onChange={(event) => setCoverageEnd(event.target.value)} />
+              <button type="button" disabled={!coveringId} onClick={async () => { await apiRequest(`/api/organizations/${activeOrganization.organization.id}/clients/${clientId}/care-team`, { method: 'POST', body: JSON.stringify({ practitionerUserId: coveringId, assignmentType: 'covering', startsAt: coverageStart ? new Date(`${coverageStart}T00:00:00`).toISOString() : undefined, endsAt: coverageEnd ? new Date(`${coverageEnd}T23:59:59`).toISOString() : undefined }) }); setCoveringId(''); setCoverageStart(''); setCoverageEnd(''); await loadCareTeam(); }}>Add coverage</button>
+            </div>}
+            {activeOrganization.role === 'owner' && <div className="care-team-add"><select defaultValue="" onChange={async (event) => { if (!event.target.value) return; await apiRequest(`/api/organizations/${activeOrganization.organization.id}/clients/${clientId}/primary-practitioner`, { method: 'POST', body: JSON.stringify({ practitionerUserId: event.target.value }) }); await loadCareTeam(); }}><option value="">Change primary practitioner…</option>{practitioners.map((person) => <option value={person.user_id} key={person.user_id}>{person.profiles?.full_name || 'Practitioner'}</option>)}</select></div>}
+          </div>
+        </section>
 
         <footer className="client-profile-footer">
           <span>Changes are scoped to {activeOrganization.organization.name}.</span>

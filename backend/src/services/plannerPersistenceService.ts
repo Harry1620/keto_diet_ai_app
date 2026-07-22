@@ -11,6 +11,9 @@ import {
   KetoRecipe,
 } from '../types/ketoPlanning';
 import type { AiDraftRecipe, AiPlanGenerationResult } from './dualPlanAiService';
+import {
+  canAccessClinicalClient,
+} from './tenantAccessService';
 
 export interface PlannerOwnership {
   userId: string;
@@ -614,58 +617,10 @@ export async function fetchGeneratedKetoPlan(
   if (!data) return null;
 
   const organizationId = nullable(data.organization_id);
-  const workspaceId = nullable(data.workspace_id);
-  if (organizationId && workspaceId) {
-
-    const [
-      organizationMembershipResult,
-      workspaceMembershipResult,
-      clientResult,
-    ] = await Promise.all([
-      supabaseAdmin
-        .from('organization_memberships')
-        .select('role')
-        .eq('organization_id', organizationId)
-        .eq('user_id', userId)
-        .maybeSingle(),
-      supabaseAdmin
-        .from('workspace_memberships')
-        .select('id')
-        .eq('organization_id', organizationId)
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId)
-        .maybeSingle(),
-      supabaseAdmin
-        .from('clients')
-        .select('id')
-        .eq('organization_id', organizationId)
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId)
-        .maybeSingle(),
-    ]);
-
-    if (
-      organizationMembershipResult.error ||
-      workspaceMembershipResult.error ||
-      clientResult.error
-    ) {
-      throw (
-        organizationMembershipResult.error ??
-        workspaceMembershipResult.error ??
-        clientResult.error
-      );
-    }
-
-    const organizationRole = organizationMembershipResult.data?.role;
-    const isOrganizationAdmin =
-      organizationRole === 'owner' || organizationRole === 'admin';
-    const hasWorkspaceAccess = Boolean(workspaceMembershipResult.data);
-    const isLinkedClient =
-      Boolean(clientResult.data) &&
-      data.status === 'released' &&
-      data.selected_for_release === true;
-
-    if (!isOrganizationAdmin && !hasWorkspaceAccess && !isLinkedClient) {
+  if (organizationId) {
+    const clientId = nullable(data.client_id);
+    if (!clientId) return null;
+    if (!(await canAccessClinicalClient(userId, organizationId, clientId))) {
       return null;
     }
   } else if (data.user_id !== userId) {

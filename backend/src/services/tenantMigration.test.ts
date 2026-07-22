@@ -41,6 +41,19 @@ const coverageJobMigration = fs.readFileSync(
   'utf8',
 );
 
+const patientCareMigration = fs.readFileSync(
+  path.resolve(
+    __dirname,
+    '..',
+    '..',
+    '..',
+    'supabase',
+    'migrations',
+    '202607220001_github_style_tenancy_and_patient_care.sql',
+  ),
+  'utf8',
+);
+
 describe('tenant migration security contracts', () => {
   it('uses client-scoped access for plans, markers, exports and events', () => {
     expect(migration).toContain('public.can_access_client');
@@ -82,5 +95,37 @@ describe('AI recipe coverage job migration contracts', () => {
     expect(coverageJobMigration.toLowerCase()).toContain('for update skip locked');
     expect(coverageJobMigration).toContain("array['owner', 'admin', 'practitioner']");
     expect(coverageJobMigration).toContain('to service_role');
+  });
+});
+
+describe('patient care assignment migration contracts', () => {
+  it('uses assignment windows and active practitioner memberships for clinical access', () => {
+    expect(patientCareMigration).toContain('client_practitioner_assignments');
+    expect(patientCareMigration).toContain("membership.role = 'practitioner'");
+    expect(patientCareMigration).toContain("membership.status = 'active'");
+    expect(patientCareMigration).toContain('assignment.starts_at <= now()');
+    expect(patientCareMigration).toContain('assignment.ends_at > now()');
+    expect(patientCareMigration).not.toMatch(/workspace_memberships[\s\S]{0,300}can_access_clinical_client/);
+  });
+
+  it('keeps raw clinical tables staff-only and adds report release metadata for safe APIs', () => {
+    expect(patientCareMigration).toContain('released_to_patient_at timestamptz');
+    const generatedPlanPolicy = patientCareMigration.match(
+      /create policy "Users can read authorized generated plans"[\s\S]*?\n\);/,
+    )?.[0];
+    const reportPolicy = patientCareMigration.match(
+      /create policy "Authorized users read blood reports"[\s\S]*?\n\);/,
+    )?.[0];
+    expect(generatedPlanPolicy).not.toContain('can_access_own_client');
+    expect(reportPolicy).not.toContain('can_access_own_client');
+  });
+
+  it('prevents direct primary assignment and removes admin patient policies', () => {
+    expect(patientCareMigration).toContain("assignment_type = 'covering'");
+    expect(patientCareMigration).toContain("array['owner']::public.organization_role[]");
+    const clinicalFunction = patientCareMigration.match(
+      /create or replace function public\.can_access_clinical_client[\s\S]*?\$\$;/,
+    )?.[0];
+    expect(clinicalFunction).not.toContain("'admin'");
   });
 });

@@ -3,24 +3,17 @@ import { createContext } from 'react';
 export type OrganizationRole =
   | 'owner'
   | 'admin'
-  | 'dietitian'
-  | 'nutritionist'
-  | 'assistant'
   | 'viewer'
-  | 'practitioner'
-  | 'client';
+  | 'practitioner';
 export type PlanTier = 'free' | 'starter' | 'professional' | 'enterprise';
 
 const ORGANIZATION_WIDE_ROLES = new Set<OrganizationRole>(['owner', 'admin']);
 const PATIENT_INVITE_ROLES = new Set<OrganizationRole>([
   'owner',
-  'admin',
-  'dietitian',
   'practitioner',
 ]);
 const KNOWLEDGE_MANAGER_ROLES = new Set<OrganizationRole>([
   'owner',
-  'admin',
   'practitioner',
 ]);
 
@@ -53,6 +46,8 @@ export interface TenantOrganization {
   membershipId: string;
   role: OrganizationRole;
   defaultWorkspaceId: string | null;
+  defaultOfficeId?: string | null;
+  permissions?: string[];
   organization: {
     id: string;
     name: string;
@@ -60,6 +55,14 @@ export interface TenantOrganization {
     plan: PlanTier;
   };
   workspaces: TenantWorkspace[];
+  offices?: TenantWorkspace[];
+}
+
+export interface CareConnection {
+  clientId: string;
+  status: string;
+  organization: { id: string; name: string } | null;
+  office: { id: string; name: string } | null;
 }
 
 export interface PersonalAccountContext {
@@ -81,6 +84,7 @@ export interface Account {
   };
   personal?: PersonalAccountContext;
   organizations: TenantOrganization[];
+  careConnections?: CareConnection[];
 }
 
 export interface AccountContextValue {

@@ -8,7 +8,7 @@ import {
   Sparkles,
   UsersRound,
 } from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
   canManageOrganization,
   useAccount,
@@ -51,13 +51,11 @@ interface CreatedTeamInvitation extends TeamInvitation {
 type SettingsPanel = 'overview' | 'team' | 'offices';
 
 const TEAM_ROLE_OPTIONS: Array<{
-  value: Exclude<OrganizationRole, 'owner' | 'practitioner' | 'client'>;
+  value: Exclude<OrganizationRole, 'owner'>;
   label: string;
 }> = [
   { value: 'admin', label: 'Admin' },
-  { value: 'dietitian', label: 'Dietitian' },
-  { value: 'nutritionist', label: 'Nutritionist' },
-  { value: 'assistant', label: 'Assistant' },
+  { value: 'practitioner', label: 'Practitioner' },
   { value: 'viewer', label: 'Viewer' },
 ];
 
@@ -190,6 +188,7 @@ function OfficeRow({
 }
 
 export default function OrganizationSettingsPage() {
+  const location = useLocation();
   const { activeOrganization, refreshAccount } = useAccount();
   const [newOfficeName, setNewOfficeName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -200,10 +199,10 @@ export default function OrganizationSettingsPage() {
   const [teamError, setTeamError] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] =
-    useState<CreatedTeamInvitation['role']>('dietitian');
+    useState<CreatedTeamInvitation['role']>('practitioner');
   const [inviteLink, setInviteLink] = useState('');
   const [invitingMember, setInvitingMember] = useState(false);
-  const [activePanel, setActivePanel] = useState<SettingsPanel>('overview');
+  const [activePanel, setActivePanel] = useState<SettingsPanel>(location.pathname.endsWith('/team') ? 'team' : 'overview');
 
   const canManage = Boolean(
     activeOrganization && canManageOrganization(activeOrganization.role),
@@ -239,6 +238,10 @@ export default function OrganizationSettingsPage() {
   useEffect(() => {
     void loadTeam();
   }, [loadTeam]);
+
+  useEffect(() => {
+    setActivePanel(location.pathname.endsWith('/team') ? 'team' : 'overview');
+  }, [location.pathname]);
 
   async function createOffice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -316,8 +319,8 @@ export default function OrganizationSettingsPage() {
   return (
     <main className="organization-settings-page">
       <header className="organization-settings-hero">
-        <Link className="organization-settings-back" to="/">
-          <ArrowLeft size={15} /> Home
+        <Link className="organization-settings-back" to={`/orgs/${activeOrganization.organization.slug}`}>
+          <ArrowLeft size={15} /> Organization overview
         </Link>
         <span>Organization</span>
         <h1>{activeOrganization.organization.name}</h1>
@@ -341,17 +344,17 @@ export default function OrganizationSettingsPage() {
 
       {activePanel === 'overview' && (
         <section className="settings-overview-grid" aria-label="Organization setup choices">
-          <article className="settings-hub-card settings-hub-vault">
+          {activeOrganization.role === 'owner' && <article className="settings-hub-card settings-hub-vault">
             <div className="settings-hub-icon"><BookOpen size={21} /></div>
             <span className="settings-section-label">Recipe vault</span>
             <h2>Add recipes your way</h2>
             <p>Use trusted web links, or let AI prepare missing recipes as drafts for review.</p>
             <div className="settings-hub-actions">
-              <Link to="/knowledge?setup=recipes&source=url#knowledge-import"><Link2 size={15} /> Add recipe URLs</Link>
-              <Link to="/knowledge?setup=recipes&source=ai"><Sparkles size={15} /> Use AI</Link>
+              <Link to={`/orgs/${activeOrganization.organization.slug}/knowledge?setup=recipes&source=url#knowledge-import`}><Link2 size={15} /> Add recipe URLs</Link>
+              <Link to={`/orgs/${activeOrganization.organization.slug}/knowledge?setup=recipes&source=ai`}><Sparkles size={15} /> Use AI</Link>
             </div>
             <small>You can add more sources or change this choice at any time.</small>
-          </article>
+          </article>}
 
           <button className="settings-hub-card" type="button" onClick={() => setActivePanel('team')}>
             <div className="settings-hub-icon"><UsersRound size={21} /></div>

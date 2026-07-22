@@ -7,25 +7,31 @@ import {
   sendInvitationEmail,
 } from '../services/invitationEmail';
 import {
+  canAccessClinicalClient,
+  canAccessOwnCareConnection,
+  canManageClientCareTeam,
+  canReadReleasedPatientPlan,
   getOrganizationRole,
   hasTenantPermission,
-  isClinicalContributorRole,
   isOrganizationStaffRole,
+  listAccessibleClinicalClientIds,
+  normalizeOrganizationRole,
+  permissionsForRole,
 } from '../services/tenantAccessService';
 import type { OrganizationRole } from '../types/tenant';
+import { listPlansForContext } from '../services/planWorkflowService';
 
 const router = Router();
 
 const VALID_PLANS = new Set(['starter', 'professional', 'enterprise']);
 const INVITABLE_ORGANIZATION_ROLES = new Set<OrganizationRole>([
   'admin',
-  'dietitian',
-  'nutritionist',
-  'assistant',
+  'practitioner',
   'viewer',
 ]);
 const VALID_PRACTITIONER_TYPES = new Set([
   'coach',
+  'dietitian',
   'doctor',
   'nutritionist',
   'other',
@@ -56,6 +62,12 @@ async function requireOrganizationAdmin(
 
 function hashInvitationToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+function maskEmail(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 }
 
 async function getAccessibleWorkspaceIds(
@@ -126,28 +138,6 @@ async function isActiveOrganizationWorkspace(
   return Boolean(data);
 }
 
-async function isPractitionerAssignedToWorkspace(
-  organizationId: string,
-  workspaceId: string,
-  practitionerId: string,
-): Promise<boolean> {
-  if (!practitionerId) return false;
-
-  const [role, assignmentResult] = await Promise.all([
-    getOrganizationRole(organizationId, practitionerId),
-    supabaseAdmin
-      .from('workspace_memberships')
-      .select('id')
-      .eq('organization_id', organizationId)
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', practitionerId)
-      .maybeSingle(),
-  ]);
-
-  if (assignmentResult.error) throw assignmentResult.error;
-  return isClinicalContributorRole(role) && Boolean(assignmentResult.data);
-}
-
 async function enrichClients<T extends {
   workspace_id: string;
   assigned_practitioner_id: string | null;
@@ -207,9 +197,27 @@ function invitationStatus(invitation: {
   return 'pending';
 }
 
+async function recordAudit(input: {
+  organizationId: string;
+  actorUserId: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  metadata?: Record<string, unknown>;
+}) {
+  const { error } = await supabaseAdmin.from('audit_logs').insert({
+    organization_id: input.organizationId,
+    actor_user_id: input.actorUserId,
+    action: input.action,
+    target_type: input.targetType,
+    target_id: input.targetId,
+    metadata: input.metadata ?? {},
+  });
+  if (error) console.error('Audit log write failed:', error);
+}
+
 router.get('/me', requireAuth, async (req, res) => {
   const userId = req.user!.id;
-  const userEmail = req.user!.email?.trim().toLowerCase() ?? '';
   const fallbackFullName =
     getText(req.user?.user_metadata?.full_name) ||
     getText(req.user?.user_metadata?.name) ||
@@ -240,11 +248,7 @@ router.get('/me', requireAuth, async (req, res) => {
     supabaseAdmin
       .from('clients')
       .select('id, organization_id, workspace_id, user_id, email')
-      .or(
-        userEmail
-          ? `user_id.eq.${userId},email.eq.${userEmail}`
-          : `user_id.eq.${userId}`,
-      ),
+      .eq('user_id', userId),
   ]);
 
   if (profileError) {
@@ -284,69 +288,17 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 
   const clientHomesWithUser = clientHomes ?? [];
-  const unlinkedClientIds = clientHomesWithUser
-    .filter(
-      (client) =>
-        !client.user_id &&
-        userEmail &&
-        client.email?.trim().toLowerCase() === userEmail,
-    )
-    .map((client) => client.id);
 
-  if (unlinkedClientIds.length) {
-    const { error: linkClientError } = await supabaseAdmin
-      .from('clients')
-      .update({ user_id: userId })
-      .in('id', unlinkedClientIds);
-
-    if (linkClientError) {
-      res.status(500).json({ error: 'Unable to link client account' });
-      return;
-    }
-  }
-
-  let resolvedMemberships = memberships ?? [];
-  const membershipOrganizationIds = new Set(
-    resolvedMemberships.map((membership) => membership.organization_id),
+  const resolvedMemberships = (memberships ?? []).filter(
+    (membership) => membership.role !== 'client',
   );
-  const missingClientOrganizationIds = [
-    ...new Set(
-      clientHomesWithUser
-        .map((client) => client.organization_id)
-        .filter(
-          (organizationId) => !membershipOrganizationIds.has(organizationId),
-        ),
-    ),
-  ];
-
-  if (missingClientOrganizationIds.length) {
-    const { data: repairedMemberships, error: repairError } =
-      await supabaseAdmin
-        .from('organization_memberships')
-        .upsert(
-          missingClientOrganizationIds.map((organizationId) => ({
-            organization_id: organizationId,
-            user_id: userId,
-            role: 'client',
-          })),
-          { onConflict: 'organization_id,user_id' },
-        )
-        .select('id, role, organization_id, status');
-
-    if (repairError) {
-      res.status(500).json({ error: 'Unable to repair tenant access' });
-      return;
-    }
-
-    resolvedMemberships = [
-      ...resolvedMemberships,
-      ...(repairedMemberships ?? []),
-    ];
-  }
 
   const organizationIds = [
     ...new Set(
-      resolvedMemberships.map((membership) => membership.organization_id),
+      [
+        ...resolvedMemberships.map((membership) => membership.organization_id),
+        ...clientHomesWithUser.map((client) => client.organization_id),
+      ],
     ),
   ];
 
@@ -384,7 +336,9 @@ router.get('/me', requireAuth, async (req, res) => {
   const workspaces = workspaceResult.data ?? [];
 
   const organizations = resolvedMemberships.map((membership) => {
-    const role = membership.role as OrganizationRole;
+    const role = normalizeOrganizationRole(
+      membership.role as OrganizationRole,
+    );
     const organization = organizationById.get(membership.organization_id);
     const accessibleWorkspaceIds = new Set<string>();
 
@@ -417,7 +371,12 @@ router.get('/me', requireAuth, async (req, res) => {
     return {
       membershipId: membership.id,
       role,
+      permissions: permissionsForRole(role),
       organization,
+      defaultOfficeId:
+        organizationWorkspaces.find((workspace) => workspace.is_default)?.id ??
+        null,
+      offices: organizationWorkspaces,
       defaultWorkspaceId:
         organizationWorkspaces.find((workspace) => workspace.is_default)?.id ??
         null,
@@ -430,18 +389,287 @@ router.get('/me', requireAuth, async (req, res) => {
     return;
   }
 
+  const careConnections = clientHomesWithUser.map((client) => ({
+    clientId: client.id,
+    status: 'active',
+    organization: organizationById.get(client.organization_id) ?? null,
+    office:
+      workspaces.find((workspace) => workspace.id === client.workspace_id) ??
+      null,
+  }));
+
   res.json({
     user: {
       id: req.user!.id,
       email: req.user!.email,
     },
-    profile: resolvedProfile,
+    profile: {
+      ...resolvedProfile,
+      practitionerTitle: resolvedProfile.practitioner_type,
+    },
     personal: {
       available: true,
       label: 'Personal',
       workspaceLabel: 'Wellness',
     },
     organizations,
+    careConnections,
+  });
+});
+
+router.get('/me/care-connections', requireAuth, async (req, res) => {
+  const { data: clients, error } = await supabaseAdmin
+    .from('clients')
+    .select('id, organization_id, workspace_id, status')
+    .eq('user_id', req.user!.id)
+    .order('created_at', { ascending: false });
+  if (error) {
+    res.status(500).json({ error: 'Unable to load care connections' });
+    return;
+  }
+
+  const organizationIds = [
+    ...new Set((clients ?? []).map((client) => client.organization_id)),
+  ];
+  const officeIds = [
+    ...new Set((clients ?? []).map((client) => client.workspace_id)),
+  ];
+  const [organizationResult, officeResult] = await Promise.all([
+    organizationIds.length
+      ? supabaseAdmin
+          .from('organizations')
+          .select('id, name')
+          .in('id', organizationIds)
+      : Promise.resolve({ data: [], error: null }),
+    officeIds.length
+      ? supabaseAdmin.from('workspaces').select('id, name').in('id', officeIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (organizationResult.error || officeResult.error) {
+    res.status(500).json({ error: 'Unable to load care connection details' });
+    return;
+  }
+
+  const organizations = new Map(
+    (organizationResult.data ?? []).map((item) => [item.id, item]),
+  );
+  const offices = new Map(
+    (officeResult.data ?? []).map((item) => [item.id, item]),
+  );
+  res.json(
+    (clients ?? []).map((client) => ({
+      clientId: client.id,
+      status: client.status,
+      organization: organizations.get(client.organization_id) ?? null,
+      office: offices.get(client.workspace_id) ?? null,
+    })),
+  );
+});
+
+router.get('/me/care/:clientId', requireAuth, async (req, res) => {
+  if (!(await canAccessOwnCareConnection(req.user!.id, req.params.clientId))) {
+    res.status(404).json({ error: 'Care connection not found' });
+    return;
+  }
+
+  const { data: client, error } = await supabaseAdmin
+    .from('clients')
+    .select(
+      'id, organization_id, workspace_id, full_name, email, phone, health_goal, diet_preference, height_cm, weight_kg, status',
+    )
+    .eq('id', req.params.clientId)
+    .eq('user_id', req.user!.id)
+    .single();
+  if (error || !client) {
+    res.status(404).json({ error: 'Care connection not found' });
+    return;
+  }
+
+  const [organizationResult, officeResult, assignmentResult] =
+    await Promise.all([
+      supabaseAdmin
+        .from('organizations')
+        .select('id, name')
+        .eq('id', client.organization_id)
+        .single(),
+      supabaseAdmin
+        .from('workspaces')
+        .select('id, name')
+        .eq('id', client.workspace_id)
+        .single(),
+      supabaseAdmin
+        .from('client_practitioner_assignments')
+        .select('practitioner_user_id, assignment_type, starts_at, ends_at')
+        .eq('client_id', client.id)
+        .is('revoked_at', null)
+        .lte('starts_at', new Date().toISOString())
+        .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`),
+    ]);
+
+  if (
+    organizationResult.error ||
+    officeResult.error ||
+    assignmentResult.error
+  ) {
+    res.status(500).json({ error: 'Unable to load care connection details' });
+    return;
+  }
+
+  const practitionerIds = [
+    ...new Set(
+      (assignmentResult.data ?? []).map((item) => item.practitioner_user_id),
+    ),
+  ];
+  const profileResult = practitionerIds.length
+    ? await supabaseAdmin
+        .from('profiles')
+        .select('id, full_name, practitioner_type')
+        .in('id', practitionerIds)
+    : { data: [], error: null };
+  if (profileResult.error) {
+    res.status(500).json({ error: 'Unable to load care-team contacts' });
+    return;
+  }
+  const profiles = new Map(
+    (profileResult.data ?? []).map((item) => [item.id, item]),
+  );
+
+  res.json({
+    client: {
+      id: client.id,
+      fullName: client.full_name,
+      email: client.email,
+      phone: client.phone,
+      healthGoal: client.health_goal,
+      dietPreference: client.diet_preference,
+      heightCm: client.height_cm,
+      weightKg: client.weight_kg,
+      status: client.status,
+    },
+    organization: organizationResult.data,
+    office: officeResult.data,
+    careTeam: (assignmentResult.data ?? []).map((assignment) => ({
+      assignmentType: assignment.assignment_type,
+      startsAt: assignment.starts_at,
+      endsAt: assignment.ends_at,
+      practitioner: profiles.get(assignment.practitioner_user_id) ?? null,
+    })),
+  });
+});
+
+router.get('/me/care/:clientId/plans', requireAuth, async (req, res) => {
+  if (!(await canAccessOwnCareConnection(req.user!.id, req.params.clientId))) {
+    res.status(404).json({ error: 'Care connection not found' });
+    return;
+  }
+  const { data, error } = await supabaseAdmin
+    .from('generated_plans')
+    .select(
+      'id, goal, diet_type, status, recommendations, recommended_foods, foods_to_avoid, released_at, created_at',
+    )
+    .eq('client_id', req.params.clientId)
+    .eq('status', 'released')
+    .eq('selected_for_release', true)
+    .order('released_at', { ascending: false });
+  if (error) {
+    res.status(500).json({ error: 'Unable to load released plans' });
+    return;
+  }
+  res.json(data ?? []);
+});
+
+router.get('/me/care/:clientId/plans/:planId', requireAuth, async (req, res) => {
+  const { clientId, planId } = req.params;
+  if (!(await canReadReleasedPatientPlan(req.user!.id, clientId, planId))) {
+    res.status(404).json({ error: 'Released plan not found' });
+    return;
+  }
+  const { data, error } = await supabaseAdmin
+    .from('generated_plans')
+    .select(
+      'id, organization_id, goal, diet_type, non_veg_days, targets, conditions, plan, recommendations, recommended_foods, foods_to_avoid, released_at, created_at',
+    )
+    .eq('id', planId)
+    .single();
+  if (error || !data) {
+    res.status(404).json({ error: 'Released plan not found' });
+    return;
+  }
+  void recordAudit({
+    organizationId: data.organization_id,
+    actorUserId: req.user!.id,
+    action: 'patient_plan_viewed',
+    targetType: 'generated_plan',
+    targetId: planId,
+  });
+  res.json(data);
+});
+
+router.get('/me/care/:clientId/reports', requireAuth, async (req, res) => {
+  if (!(await canAccessOwnCareConnection(req.user!.id, req.params.clientId))) {
+    res.status(404).json({ error: 'Care connection not found' });
+    return;
+  }
+  const { data, error } = await supabaseAdmin
+    .from('blood_reports')
+    .select('id, original_filename, mime_type, created_at, released_to_patient_at')
+    .eq('client_id', req.params.clientId)
+    .not('released_to_patient_at', 'is', null)
+    .order('released_to_patient_at', { ascending: false });
+  if (error) {
+    res.status(500).json({ error: 'Unable to load released reports' });
+    return;
+  }
+  res.json(
+    (data ?? []).map((report) => ({
+      id: report.id,
+      filename: report.original_filename,
+      mimeType: report.mime_type,
+      createdAt: report.created_at,
+      releasedAt: report.released_to_patient_at,
+    })),
+  );
+});
+
+router.get('/me/care/:clientId/reports/:reportId', requireAuth, async (req, res) => {
+  if (!(await canAccessOwnCareConnection(req.user!.id, req.params.clientId))) {
+    res.status(404).json({ error: 'Released report not found' });
+    return;
+  }
+  const { data: report, error } = await supabaseAdmin
+    .from('blood_reports')
+    .select(
+      'id, organization_id, client_id, storage_bucket, storage_path, original_filename, mime_type, created_at, released_to_patient_at',
+    )
+    .eq('id', req.params.reportId)
+    .eq('client_id', req.params.clientId)
+    .not('released_to_patient_at', 'is', null)
+    .maybeSingle();
+  if (error || !report) {
+    res.status(404).json({ error: 'Released report not found' });
+    return;
+  }
+  const signedResult = await supabaseAdmin.storage
+    .from(report.storage_bucket)
+    .createSignedUrl(report.storage_path, 60 * 10);
+  if (signedResult.error) {
+    res.status(500).json({ error: 'Unable to open released report' });
+    return;
+  }
+  void recordAudit({
+    organizationId: report.organization_id,
+    actorUserId: req.user!.id,
+    action: 'patient_report_viewed',
+    targetType: 'blood_report',
+    targetId: report.id,
+  });
+  res.json({
+    id: report.id,
+    filename: report.original_filename,
+    mimeType: report.mime_type,
+    createdAt: report.created_at,
+    signedUrl: signedResult.data.signedUrl,
+    expiresInSeconds: 600,
   });
 });
 
@@ -729,7 +957,7 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('id, organization_id, assigned_practitioner_id')
+    .select('id, organization_id')
     .eq('id', clientId)
     .single();
 
@@ -738,8 +966,8 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
     return;
   }
 
-  if (!(await requireOrganizationAdmin(client.organization_id, req.user!.id))) {
-    res.status(403).json({ error: 'Organization admin access required' });
+  if ((await getOrganizationRole(client.organization_id, req.user!.id)) !== 'owner') {
+    res.status(403).json({ error: 'Organization owner access required' });
     return;
   }
 
@@ -750,24 +978,9 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
     return;
   }
 
-  let assignedPractitionerId = client.assigned_practitioner_id;
-  if (
-    assignedPractitionerId &&
-    !(await isPractitionerAssignedToWorkspace(
-      client.organization_id,
-      workspaceId,
-      assignedPractitionerId,
-    ))
-  ) {
-    assignedPractitionerId = null;
-  }
-
   const { data, error } = await supabaseAdmin
     .from('clients')
-    .update({
-      workspace_id: workspaceId,
-      assigned_practitioner_id: assignedPractitionerId,
-    })
+    .update({ workspace_id: workspaceId })
     .eq('id', clientId)
     .eq('organization_id', client.organization_id)
     .select()
@@ -781,29 +994,47 @@ router.patch('/clients/:clientId/workspace', requireAuth, async (req, res) => {
   res.json(data);
 });
 
-router.get('/clients', requireAuth, async (req, res) => {
-  const organizationId = getText(req.query.organizationId);
+router.get(
+  ['/clients', '/organizations/:organizationId/clients'],
+  requireAuth,
+  async (req, res) => {
+  const pathOrganizationId = getText(req.params.organizationId);
+  const queryOrganizationId = getText(req.query.organizationId);
+  if (
+    pathOrganizationId &&
+    queryOrganizationId &&
+    pathOrganizationId !== queryOrganizationId
+  ) {
+    res.status(400).json({ error: 'Conflicting organization context' });
+    return;
+  }
+  const organizationId = pathOrganizationId || queryOrganizationId;
   const workspaceId = getText(req.query.workspaceId);
   const search = getText(req.query.search).replace(/[,%]/g, ' ');
 
   const role = await getOrganizationRole(organizationId, req.user!.id);
-  if (!role) {
-    res.status(403).json({ error: 'Organization access required' });
+  if (!role || !['owner', 'practitioner'].includes(role)) {
+    res.status(403).json({ error: 'Clinical patient access required' });
     return;
   }
 
-  const accessibleWorkspaceIds = await getAccessibleWorkspaceIds(
+  if (
+    workspaceId &&
+    !(await isActiveOrganizationWorkspace(organizationId, workspaceId))
+  ) {
+    res.status(400).json({ error: 'Invalid office filter' });
+    return;
+  }
+
+  const accessibleClientIds = await listAccessibleClinicalClientIds(
     organizationId,
     req.user!.id,
-    role,
   );
-
-  if (workspaceId && !accessibleWorkspaceIds.includes(workspaceId)) {
-    res.status(403).json({ error: 'Office access required' });
+  if (accessibleClientIds === null) {
+    res.status(403).json({ error: 'Clinical patient access required' });
     return;
   }
-
-  if (!accessibleWorkspaceIds.length) {
+  if (role === 'practitioner' && !accessibleClientIds.length) {
     res.json([]);
     return;
   }
@@ -828,14 +1059,10 @@ router.get('/clients', requireAuth, async (req, res) => {
       created_at
     `)
     .eq('organization_id', organizationId)
-    .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
     .order('full_name');
 
-  if (isClinicalContributorRole(role)) {
-    query = query.eq('assigned_practitioner_id', req.user!.id);
-  } else if (role === 'client') {
-    query = query.eq('user_id', req.user!.id);
-  }
+  if (workspaceId) query = query.eq('workspace_id', workspaceId);
+  if (role === 'practitioner') query = query.in('id', accessibleClientIds);
   if (search) {
     query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
   }
@@ -855,7 +1082,10 @@ router.get('/clients', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/clients/:clientId', requireAuth, async (req, res) => {
+router.get(
+  ['/clients/:clientId', '/organizations/:organizationId/clients/:clientId'],
+  requireAuth,
+  async (req, res) => {
   const { data: client, error } = await supabaseAdmin
     .from('clients')
     .select(`
@@ -894,23 +1124,30 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
     return;
   }
 
-  const access = await canAccessWorkspace(
-    client.organization_id,
-    client.workspace_id,
-    req.user!.id,
-  );
-  const isSelf = client.user_id === req.user!.id;
-  const isAssignedPractitioner =
-    isClinicalContributorRole(access.role) &&
-    client.assigned_practitioner_id === req.user!.id;
   if (
-    !access.allowed ||
-    (access.role === 'client' && !isSelf) ||
-    (isClinicalContributorRole(access.role) && !isAssignedPractitioner)
+    req.params.organizationId &&
+    req.params.organizationId !== client.organization_id
   ) {
-    res.status(403).json({ error: 'Client access required' });
+    res.status(404).json({ error: 'Client not found' });
     return;
   }
+
+  const allowed = await canAccessClinicalClient(
+    req.user!.id,
+    client.organization_id,
+    client.id,
+  );
+  if (!allowed) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+  void recordAudit({
+    organizationId: client.organization_id,
+    actorUserId: req.user!.id,
+    action: 'patient_record_viewed',
+    targetType: 'client',
+    targetId: client.id,
+  });
   try {
     const [enrichedClient] = await enrichClients([client]);
     res.json(enrichedClient);
@@ -920,7 +1157,10 @@ router.get('/clients/:clientId', requireAuth, async (req, res) => {
   }
 });
 
-router.patch('/clients/:clientId', requireAuth, async (req, res) => {
+router.patch(
+  ['/clients/:clientId', '/organizations/:organizationId/clients/:clientId'],
+  requireAuth,
+  async (req, res) => {
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
     .select(
@@ -934,27 +1174,25 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     return;
   }
 
-  const access = await canAccessWorkspace(
-    client.organization_id,
-    client.workspace_id,
-    req.user!.id,
-  );
-  const isSelf = client.user_id === req.user!.id;
-  const isAssignedPractitioner =
-    isClinicalContributorRole(access.role) &&
-    client.assigned_practitioner_id === req.user!.id;
   if (
-    !access.allowed ||
-    (access.role === 'client' && !isSelf) ||
-    (isClinicalContributorRole(access.role) && !isAssignedPractitioner)
+    req.params.organizationId &&
+    req.params.organizationId !== client.organization_id
   ) {
-    res.status(403).json({ error: 'Client access required' });
+    res.status(404).json({ error: 'Client not found' });
     return;
   }
-  if (
-    access.role !== 'client' &&
-    (!access.role || !hasTenantPermission(access.role, 'patients:update'))
-  ) {
+
+  const allowed = await canAccessClinicalClient(
+    req.user!.id,
+    client.organization_id,
+    client.id,
+  );
+  if (!allowed) {
+    res.status(404).json({ error: 'Client not found' });
+    return;
+  }
+  const role = await getOrganizationRole(client.organization_id, req.user!.id);
+  if (!role || !hasTenantPermission(role, 'patients:update')) {
     res.status(403).json({ error: 'Patient update access required' });
     return;
   }
@@ -971,8 +1209,8 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
   let destinationWorkspaceId = client.workspace_id;
 
   if ('workspace_id' in req.body) {
-    if (access.role !== 'owner' && access.role !== 'admin') {
-      res.status(403).json({ error: 'Organization admin access required' });
+    if (role !== 'owner') {
+      res.status(403).json({ error: 'Organization owner access required' });
       return;
     }
 
@@ -1001,7 +1239,7 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
     }
   }
 
-  if (access.role && hasTenantPermission(access.role, 'patients:update')) {
+  if (hasTenantPermission(role, 'patients:update')) {
     if ('medical_notes' in req.body) {
       updates.medical_notes = getText(req.body.medical_notes) || null;
     }
@@ -1009,31 +1247,10 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
       updates.status = req.body.status;
     }
     if ('assigned_practitioner_id' in req.body) {
-      const practitionerId = getText(req.body.assigned_practitioner_id);
-      if (
-        practitionerId &&
-        !(await isPractitionerAssignedToWorkspace(
-          client.organization_id,
-          destinationWorkspaceId,
-          practitionerId,
-        ))
-      ) {
-        res.status(400).json({
-          error: 'Practitioner is not assigned to this office',
-        });
-        return;
-      }
-      updates.assigned_practitioner_id = practitionerId || null;
-    } else if (
-      destinationWorkspaceId !== client.workspace_id &&
-      client.assigned_practitioner_id &&
-      !(await isPractitionerAssignedToWorkspace(
-        client.organization_id,
-        destinationWorkspaceId,
-        client.assigned_practitioner_id,
-      ))
-    ) {
-      updates.assigned_practitioner_id = null;
+      res.status(400).json({
+        error: 'Use the care-team endpoint to change the primary practitioner',
+      });
+      return;
     }
   }
 
@@ -1058,55 +1275,356 @@ router.patch('/clients/:clientId', requireAuth, async (req, res) => {
 });
 
 router.get(
+  '/organizations/:organizationId/clients/:clientId/care-team',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId } = req.params;
+    const allowed = await canAccessClinicalClient(
+      req.user!.id,
+      organizationId,
+      clientId,
+    );
+    if (!allowed) {
+      res.status(404).json({ error: 'Client not found' });
+      return;
+    }
+
+    const { data: assignments, error } = await supabaseAdmin
+      .from('client_practitioner_assignments')
+      .select(
+        'id, organization_id, client_id, practitioner_user_id, assignment_type, assigned_by, starts_at, ends_at, revoked_at, created_at',
+      )
+      .eq('organization_id', organizationId)
+      .eq('client_id', clientId)
+      .is('revoked_at', null)
+      .order('assignment_type')
+      .order('created_at');
+
+    if (error) {
+      res.status(500).json({ error: 'Unable to load care team' });
+      return;
+    }
+
+    const practitionerIds = [
+      ...new Set((assignments ?? []).map((item) => item.practitioner_user_id)),
+    ];
+    const profileResult = practitionerIds.length
+      ? await supabaseAdmin
+          .from('profiles')
+          .select('id, full_name, practitioner_type')
+          .in('id', practitionerIds)
+      : { data: [], error: null };
+
+    if (profileResult.error) {
+      res.status(500).json({ error: 'Unable to load care team profiles' });
+      return;
+    }
+
+    const profiles = new Map(
+      (profileResult.data ?? []).map((profile) => [profile.id, profile]),
+    );
+    res.json(
+      (assignments ?? []).map((assignment) => ({
+        ...assignment,
+        practitioner: profiles.get(assignment.practitioner_user_id) ?? null,
+      })),
+    );
+  },
+);
+
+router.get(
+  '/organizations/:organizationId/clients/:clientId/plans',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId } = req.params;
+    if (!(await canAccessClinicalClient(req.user!.id, organizationId, clientId))) {
+      res.status(404).json({ error: 'Client not found' });
+      return;
+    }
+    try {
+      res.json(await listPlansForContext({
+        userId: req.user!.id,
+        organizationId,
+        clientId,
+      }));
+    } catch (error) {
+      res.status(403).json({
+        error: error instanceof Error ? error.message : 'Unable to load plans',
+      });
+    }
+  },
+);
+
+router.get(
+  '/organizations/:organizationId/clients/:clientId/reports',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId } = req.params;
+    if (!(await canAccessClinicalClient(req.user!.id, organizationId, clientId))) {
+      res.status(404).json({ error: 'Client not found' });
+      return;
+    }
+    const { data, error } = await supabaseAdmin
+      .from('blood_reports')
+      .select('id, original_filename, mime_type, created_at, released_to_patient_at')
+      .eq('organization_id', organizationId)
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      res.status(500).json({ error: 'Unable to load reports' });
+      return;
+    }
+    res.json(data ?? []);
+  },
+);
+
+router.get(
+  '/organizations/:organizationId/clients/:clientId/reports/:reportId',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId, reportId } = req.params;
+    if (!(await canAccessClinicalClient(req.user!.id, organizationId, clientId))) {
+      res.status(404).json({ error: 'Report not found' });
+      return;
+    }
+    const { data: report, error } = await supabaseAdmin
+      .from('blood_reports')
+      .select('id, storage_bucket, storage_path, original_filename, mime_type, created_at')
+      .eq('id', reportId)
+      .eq('organization_id', organizationId)
+      .eq('client_id', clientId)
+      .maybeSingle();
+    if (error || !report) {
+      res.status(404).json({ error: 'Report not found' });
+      return;
+    }
+    const signed = await supabaseAdmin.storage.from(report.storage_bucket).createSignedUrl(report.storage_path, 600);
+    if (signed.error) {
+      res.status(500).json({ error: 'Unable to open report' });
+      return;
+    }
+    void recordAudit({ organizationId, actorUserId: req.user!.id, action: 'patient_report_viewed', targetType: 'blood_report', targetId: report.id });
+    res.json({ id: report.id, filename: report.original_filename, mimeType: report.mime_type, createdAt: report.created_at, signedUrl: signed.data.signedUrl, expiresInSeconds: 600 });
+  },
+);
+
+router.post(
+  '/organizations/:organizationId/clients/:clientId/reports/:reportId/release',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId, reportId } = req.params;
+    if (!(await canAccessClinicalClient(req.user!.id, organizationId, clientId))) {
+      res.status(404).json({ error: 'Report not found' });
+      return;
+    }
+    const { data, error } = await supabaseAdmin
+      .from('blood_reports')
+      .update({ released_to_patient_at: new Date().toISOString(), released_to_patient_by: req.user!.id })
+      .eq('id', reportId)
+      .eq('organization_id', organizationId)
+      .eq('client_id', clientId)
+      .select('id, released_to_patient_at')
+      .maybeSingle();
+    if (error || !data) {
+      res.status(404).json({ error: 'Report not found' });
+      return;
+    }
+    res.json(data);
+  },
+);
+
+router.post(
+  '/organizations/:organizationId/clients/:clientId/care-team',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId } = req.params;
+    if (
+      !(await canManageClientCareTeam(
+        req.user!.id,
+        organizationId,
+        clientId,
+      ))
+    ) {
+      res.status(403).json({ error: 'Care-team management access required' });
+      return;
+    }
+
+    const practitionerUserId = getText(req.body.practitionerUserId);
+    if (
+      !practitionerUserId ||
+      req.body.assignmentType !== 'covering' ||
+      (await getOrganizationRole(organizationId, practitionerUserId)) !==
+        'practitioner'
+    ) {
+      res.status(400).json({ error: 'An active covering practitioner is required' });
+      return;
+    }
+
+    const startsAt = req.body.startsAt
+      ? new Date(req.body.startsAt)
+      : new Date();
+    const endsAt = req.body.endsAt ? new Date(req.body.endsAt) : null;
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      (endsAt &&
+        (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt))
+    ) {
+      res.status(400).json({ error: 'Coverage dates are invalid' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('client_practitioner_assignments')
+      .insert({
+        organization_id: organizationId,
+        client_id: clientId,
+        practitioner_user_id: practitionerUserId,
+        assignment_type: 'covering',
+        assigned_by: req.user!.id,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt?.toISOString() ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      res.status(400).json({
+        error: 'Unable to add covering practitioner; they may already be assigned',
+      });
+      return;
+    }
+
+    await recordAudit({
+      organizationId,
+      actorUserId: req.user!.id,
+      action: 'patient_access_granted',
+      targetType: 'client_practitioner_assignment',
+      targetId: data.id,
+      metadata: {
+        assignmentType: 'covering',
+        practitionerUserId,
+        startsAt: data.starts_at,
+        endsAt: data.ends_at,
+      },
+    });
+    res.status(201).json(data);
+  },
+);
+
+router.delete(
+  '/organizations/:organizationId/clients/:clientId/care-team/:assignmentId',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId, assignmentId } = req.params;
+    if (
+      !(await canManageClientCareTeam(
+        req.user!.id,
+        organizationId,
+        clientId,
+      ))
+    ) {
+      res.status(403).json({ error: 'Care-team management access required' });
+      return;
+    }
+
+    const { data: assignment, error: lookupError } = await supabaseAdmin
+      .from('client_practitioner_assignments')
+      .select('id, assignment_type, practitioner_user_id')
+      .eq('id', assignmentId)
+      .eq('organization_id', organizationId)
+      .eq('client_id', clientId)
+      .is('revoked_at', null)
+      .maybeSingle();
+
+    if (lookupError || !assignment) {
+      res.status(404).json({ error: 'Care-team assignment not found' });
+      return;
+    }
+    if (assignment.assignment_type === 'primary') {
+      res.status(400).json({
+        error: 'Use primary-practitioner transfer instead of removing the primary',
+      });
+      return;
+    }
+
+    const { error } = await supabaseAdmin
+      .from('client_practitioner_assignments')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('id', assignmentId);
+    if (error) {
+      res.status(400).json({ error: 'Unable to end coverage' });
+      return;
+    }
+
+    await recordAudit({
+      organizationId,
+      actorUserId: req.user!.id,
+      action: 'patient_access_revoked',
+      targetType: 'client_practitioner_assignment',
+      targetId: assignmentId,
+      metadata: { practitionerUserId: assignment.practitioner_user_id },
+    });
+    res.status(204).send();
+  },
+);
+
+router.post(
+  '/organizations/:organizationId/clients/:clientId/primary-practitioner',
+  requireAuth,
+  async (req, res) => {
+    const { organizationId, clientId } = req.params;
+    const role = await getOrganizationRole(organizationId, req.user!.id);
+    if (role !== 'owner') {
+      res.status(403).json({ error: 'Organization owner access required' });
+      return;
+    }
+
+    const practitionerUserId = getText(req.body.practitionerUserId);
+    if (
+      !practitionerUserId ||
+      (await getOrganizationRole(organizationId, practitionerUserId)) !==
+        'practitioner'
+    ) {
+      res.status(400).json({ error: 'An active practitioner is required' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin.rpc(
+      'set_client_primary_practitioner',
+      {
+        target_organization_id: organizationId,
+        target_client_id: clientId,
+        target_practitioner_user_id: practitionerUserId,
+        actor_user_id: req.user!.id,
+      },
+    );
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+
+    await recordAudit({
+      organizationId,
+      actorUserId: req.user!.id,
+      action: 'primary_practitioner_changed',
+      targetType: 'client',
+      targetId: clientId,
+      metadata: { practitionerUserId },
+    });
+    res.json(data);
+  },
+);
+
+router.get(
   '/organizations/:organizationId/practitioners',
   requireAuth,
   async (req, res) => {
-    const workspaceId = getText(req.query.workspaceId);
     const role = await getOrganizationRole(
       req.params.organizationId,
       req.user!.id,
     );
-    if (!role || !hasTenantPermission(role, 'patients:read')) {
+    if (!role || !['owner', 'practitioner'].includes(role)) {
       res.status(403).json({ error: 'Organization staff access required' });
-      return;
-    }
-
-    if (
-      !(await isActiveOrganizationWorkspace(
-        req.params.organizationId,
-        workspaceId,
-      ))
-    ) {
-      res.status(400).json({ error: 'Invalid office' });
-      return;
-    }
-
-    const access = await canAccessWorkspace(
-      req.params.organizationId,
-      workspaceId,
-      req.user!.id,
-    );
-    if (!access.allowed) {
-      res.status(403).json({ error: 'Office access required' });
-      return;
-    }
-
-    const { data: assignments, error: assignmentError } = await supabaseAdmin
-      .from('workspace_memberships')
-      .select('user_id')
-      .eq('organization_id', req.params.organizationId)
-      .eq('workspace_id', workspaceId);
-
-    if (assignmentError) {
-      res.status(500).json({ error: 'Unable to load practitioners' });
-      return;
-    }
-
-    const practitionerIds = (assignments ?? []).map(
-      (assignment) => assignment.user_id,
-    );
-    if (!practitionerIds.length) {
-      res.json([]);
       return;
     }
 
@@ -1114,8 +1632,8 @@ router.get(
       .from('organization_memberships')
       .select('user_id, profiles (id, full_name)')
       .eq('organization_id', req.params.organizationId)
-      .in('role', ['practitioner', 'dietitian', 'nutritionist'])
-      .in('user_id', practitionerIds)
+      .eq('role', 'practitioner')
+      .eq('status', 'active')
       .order('created_at');
 
     if (error) {
@@ -1145,6 +1663,7 @@ router.get(
         'id, organization_id, user_id, role, status, joined_at, created_at, profiles (id, full_name)',
       )
       .eq('organization_id', req.params.organizationId)
+      .neq('role', 'client')
       .order('created_at');
 
     if (error) {
@@ -1152,7 +1671,12 @@ router.get(
       return;
     }
 
-    res.json(data ?? []);
+    res.json(
+      (data ?? []).map((membership) => ({
+        ...membership,
+        role: normalizeOrganizationRole(membership.role as OrganizationRole),
+      })),
+    );
   },
 );
 
@@ -1292,8 +1816,10 @@ router.get('/member-invitations/:token', async (req, res) => {
   }
 
   res.json({
-    ...data,
-    organization,
+    emailHint: maskEmail(data.email),
+    role: normalizeOrganizationRole(data.role),
+    expiresAt: data.expires_at,
+    organization: organization ? { name: organization.name } : null,
     status: invitationStatus(data),
   });
 });
@@ -1321,13 +1847,16 @@ router.post('/member-invitations/:token/accept', requireAuth, async (req, res) =
   res.json(data);
 });
 
-router.get('/invitations', requireAuth, async (req, res) => {
-  const organizationId = getText(req.query.organizationId);
+router.get(
+  ['/invitations', '/organizations/:organizationId/invitations'],
+  requireAuth,
+  async (req, res) => {
+  const organizationId = getText(req.params.organizationId) || getText(req.query.organizationId);
   const workspaceId = getText(req.query.workspaceId);
   const role = await getOrganizationRole(organizationId, req.user!.id);
 
-  if (!role || !hasTenantPermission(role, 'patients:read')) {
-    res.status(403).json({ error: 'Organization staff access required' });
+  if (role !== 'owner' && role !== 'practitioner') {
+    res.status(403).json({ error: 'Clinical access required' });
     return;
   }
 
@@ -1345,7 +1874,7 @@ router.get('/invitations', requireAuth, async (req, res) => {
     return;
   }
 
-  const { data, error } = await supabaseAdmin
+  let invitationQuery = supabaseAdmin
     .from('invitations')
     .select(`
       id,
@@ -1362,6 +1891,10 @@ router.get('/invitations', requireAuth, async (req, res) => {
     .eq('organization_id', organizationId)
     .in('workspace_id', workspaceId ? [workspaceId] : accessibleWorkspaceIds)
     .order('created_at', { ascending: false });
+  if (role === 'practitioner') {
+    invitationQuery = invitationQuery.eq('invited_by', req.user!.id);
+  }
+  const { data, error } = await invitationQuery;
 
   if (error) {
     res.status(500).json({ error: 'Unable to load invitations' });
@@ -1376,8 +1909,11 @@ router.get('/invitations', requireAuth, async (req, res) => {
   );
 });
 
-router.post('/invitations', requireAuth, async (req, res) => {
-  const organizationId = getText(req.body.organizationId);
+router.post(
+  ['/invitations', '/organizations/:organizationId/invitations'],
+  requireAuth,
+  async (req, res) => {
+  const organizationId = getText(req.params.organizationId) || getText(req.body.organizationId);
   const workspaceId = getText(req.body.workspaceId);
   const email = getText(req.body.email).toLowerCase();
   const fullName = getText(req.body.fullName);
@@ -1400,9 +1936,23 @@ router.post('/invitations', requireAuth, async (req, res) => {
   if (
     !access.allowed ||
     !access.role ||
-    !hasTenantPermission(access.role, 'patients:create')
+    !['owner', 'practitioner'].includes(access.role)
   ) {
     res.status(403).json({ error: 'Office staff access required' });
+    return;
+  }
+
+  const primaryPractitionerUserId = access.role === 'practitioner'
+    ? req.user!.id
+    : getText(req.body.primaryPractitionerUserId);
+  if (
+    !primaryPractitionerUserId ||
+    (await getOrganizationRole(organizationId, primaryPractitionerUserId)) !==
+      'practitioner'
+  ) {
+    res.status(400).json({
+      error: 'Choose an active primary practitioner before inviting a patient',
+    });
     return;
   }
 
@@ -1433,6 +1983,7 @@ router.post('/invitations', requireAuth, async (req, res) => {
       full_name: fullName,
       token_hash: hashInvitationToken(token),
       invited_by: req.user!.id,
+      primary_practitioner_user_id: primaryPractitionerUserId,
       expires_at: expiresAt.toISOString(),
     })
     .select('id, email, full_name, expires_at, created_at')
@@ -1534,14 +2085,12 @@ router.get('/invitations/:token', async (req, res) => {
   }
 
   res.json({
-    id: data.id,
-    email: data.email,
-    full_name: data.full_name,
-    expires_at: data.expires_at,
-    accepted_at: data.accepted_at,
-    revoked_at: data.revoked_at,
-    organizations: organizationResult.data,
-    workspaces: workspaceResult.data,
+    emailHint: maskEmail(data.email),
+    expiresAt: data.expires_at,
+    organization: organizationResult.data
+      ? { name: organizationResult.data.name }
+      : null,
+    office: workspaceResult.data ? { name: workspaceResult.data.name } : null,
     status: invitationStatus(data),
   });
 });
@@ -1569,10 +2118,16 @@ router.post('/invitations/:token/accept', requireAuth, async (req, res) => {
   res.json(data);
 });
 
-router.delete('/invitations/:invitationId', requireAuth, async (req, res) => {
+router.delete(
+  [
+    '/invitations/:invitationId',
+    '/organizations/:organizationId/invitations/:invitationId',
+  ],
+  requireAuth,
+  async (req, res) => {
   const { data: invitation, error } = await supabaseAdmin
     .from('invitations')
-    .select('id, organization_id, workspace_id, accepted_at, revoked_at')
+    .select('id, organization_id, workspace_id, invited_by, accepted_at, revoked_at')
     .eq('id', req.params.invitationId)
     .single();
 
@@ -1589,7 +2144,8 @@ router.delete('/invitations/:invitationId', requireAuth, async (req, res) => {
   if (
     !access.allowed ||
     !access.role ||
-    !hasTenantPermission(access.role, 'patients:create')
+    !['owner', 'practitioner'].includes(access.role) ||
+    (access.role === 'practitioner' && invitation.invited_by !== req.user!.id)
   ) {
     res.status(403).json({ error: 'Office staff access required' });
     return;
