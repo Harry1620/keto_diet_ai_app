@@ -247,8 +247,8 @@ export default function KnowledgeBasePage() {
           <ShieldCheck size={24} />
           <span>Knowledge permissions</span>
           <h1>This vault needs a knowledge manager.</h1>
-          <p>Your {activeOrganization.role} role cannot import sources or generate recipes. Ask an owner, admin, or practitioner to complete this setup.</p>
-          <button type="button" onClick={() => navigate('/')}>Return home</button>
+          <p>Your {activeOrganization.role} role cannot import sources or generate recipes. Ask an owner or practitioner to complete this setup.</p>
+          <button type="button" onClick={() => navigate(`/orgs/${activeOrganization.organization.slug}`)}>Return to overview</button>
         </section>
       </main>
     );
@@ -497,7 +497,7 @@ export default function KnowledgeBasePage() {
   return (
     <main className="knowledge-page">
       <header className="knowledge-header">
-        <button type="button" onClick={() => navigate('/organization/settings')}>
+        <button type="button" onClick={() => navigate(`/orgs/${activeOrganization.organization.slug}`)}>
           Back to organization
         </button>
         <div>
@@ -601,7 +601,7 @@ export default function KnowledgeBasePage() {
             >
               Use AI for missing recipes
             </button>
-            <button type="button" onClick={() => navigate('/knowledge', { replace: true })}>
+            <button type="button" onClick={() => navigate(`/orgs/${activeOrganization.organization.slug}/knowledge`, { replace: true })}>
               I’ll do this later
             </button>
           </div>

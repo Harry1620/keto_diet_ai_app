@@ -1,11 +1,14 @@
-export type OrganizationRole =
+export type CanonicalOrganizationRole =
   | 'owner'
   | 'admin'
+  | 'practitioner'
+  | 'viewer';
+
+export type OrganizationRole =
+  | CanonicalOrganizationRole
   | 'dietitian'
   | 'nutritionist'
   | 'assistant'
-  | 'viewer'
-  | 'practitioner'
   | 'client';
 
 export type MembershipStatus = 'active' | 'pending' | 'suspended';
@@ -41,3 +44,5 @@ export interface TenantContext {
   status: MembershipStatus;
   permissions: TenantPermission[];
 }
+
+export type CareAssignmentType = 'primary' | 'covering';

@@ -28,7 +28,7 @@ export default function PlannerPage() {
 
     try {
       setClients(
-        await apiRequest<ClientRecord[]>(`/api/clients?${params.toString()}`),
+        await apiRequest<ClientRecord[]>(`/api/organizations/${activeOrganization.organization.id}/clients?${params.toString()}`),
       );
     } catch (caughtError) {
       setError(
@@ -57,6 +57,7 @@ export default function PlannerPage() {
   }, [clients, search]);
 
   if (!activeOrganization) return null;
+  const organizationRoot = `/orgs/${activeOrganization.organization.slug}`;
 
   const scopeLabel = allOfficesSelected
     ? 'All offices'
@@ -111,7 +112,7 @@ export default function PlannerPage() {
             <span>Planning roster</span>
             <h2>Select a client</h2>
           </div>
-          <Link to="/clients">Manage client directory</Link>
+          <Link to={`${organizationRoot}/clients`}>Manage client directory</Link>
         </div>
 
         {loading ? (
@@ -129,7 +130,7 @@ export default function PlannerPage() {
             {visibleClients.map((client, index) => (
               <Link
                 className="planner-client-card"
-                to={`/clients/${client.id}/plans`}
+                to={`${organizationRoot}/clients/${client.id}/plans`}
                 key={client.id}
               >
                 <div className="planner-client-card-topline">
@@ -169,7 +170,7 @@ export default function PlannerPage() {
                 ? 'Try another name, email, or office.'
                 : 'Add a client in the directory before creating a meal plan.'}
             </p>
-            <Link to="/clients">Open client directory</Link>
+            <Link to={`${organizationRoot}/clients`}>Open client directory</Link>
           </div>
         )}
       </section>

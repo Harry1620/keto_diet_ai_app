@@ -49,6 +49,9 @@ function triggerDownload(blob: Blob, filename: string) {
 export default function PlanStudioPage() {
   const { clientId = '' } = useParams();
   const { activeOrganization, activeWorkspace } = useAccount();
+  const organizationRoot = activeOrganization
+    ? `/orgs/${activeOrganization.organization.slug}`
+    : '';
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [plans, setPlans] = useState<StoredPlan[]>([]);
   const [selected, setSelected] = useState<StoredPlan | null>(null);
@@ -79,17 +82,14 @@ export default function PlanStudioPage() {
   const [activeVariant, setActiveVariant] = useState<'vault' | 'ai'>('vault');
 
   const organizationId = activeOrganization?.organization.id ?? '';
-  const isPatient = activeOrganization?.role === 'client';
+  const isPatient = false;
 
   const load = useCallback(async () => {
     if (!organizationId || !clientId) return;
     const [clientData, planData] = await Promise.all([
-      apiRequest<ClientRecord>(`/api/clients/${clientId}`),
+      apiRequest<ClientRecord>(`/api/organizations/${activeOrganization!.organization.id}/clients/${clientId}`),
       apiRequest<StoredPlan[]>(
-        `/api/planner/plans?${new URLSearchParams({
-          organization_id: organizationId,
-          client_id: clientId,
-        })}`,
+        `/api/organizations/${activeOrganization!.organization.id}/clients/${clientId}/plans`,
       ),
     ]);
     setClient(clientData);
@@ -105,7 +105,7 @@ export default function PlanStudioPage() {
         null
       );
     });
-  }, [activeVariant, clientId, organizationId]);
+  }, [activeOrganization, activeVariant, clientId, organizationId]);
 
   useEffect(() => {
     void load().catch((caughtError) =>
@@ -478,7 +478,7 @@ export default function PlanStudioPage() {
     <main className="plan-studio">
       <header className="plan-studio-header">
         <div>
-          <Link to={`/clients/${clientId}`}>Back to patient</Link>
+          <Link to={`${organizationRoot}/clients/${clientId}`}>Back to patient</Link>
           <span>Clinical meal planning</span>
           <h1>{client?.full_name || client?.email || 'Patient plan'}</h1>
         </div>
@@ -508,9 +508,9 @@ export default function PlanStudioPage() {
             </p>
           </div>
           <div>
-            <Link to="/knowledge?setup=url">Add recipe links</Link>
+            <Link to={`${organizationRoot}/knowledge?setup=url`}>Add recipe links</Link>
             {coverageRecovery.aiAvailable && (
-              <Link className="primary" to={`/knowledge?setup=ai&diet_type=${encodeURIComponent(dietType)}`}>
+              <Link className="primary" to={`${organizationRoot}/knowledge?setup=ai&diet_type=${encodeURIComponent(dietType)}`}>
                 Use AI to fill missing recipes
               </Link>
             )}
@@ -696,7 +696,7 @@ export default function PlanStudioPage() {
                         {meal.ingredients?.length ? <details><summary>Ingredients</summary><ul>{meal.ingredients.map((ingredient, index) => <li key={index}>{ingredient.quantity} {ingredient.item}</li>)}</ul></details> : null}
                         {meal.instructions?.length ? <details><summary>Instructions</summary><ol>{meal.instructions.map((instruction, index) => <li key={index}>{instruction}</li>)}</ol></details> : null}
                       </div>
-                      {meal.publicationStatus && meal.publicationStatus !== 'published' && <p className="meal-draft-warning meal-wide">This AI recipe must be reviewed and published before release. <Link to="/knowledge">Open review queue</Link></p>}
+                      {meal.publicationStatus && meal.publicationStatus !== 'published' && <p className="meal-draft-warning meal-wide">This AI recipe must be reviewed and published before release. <Link to={`${organizationRoot}/knowledge`}>Open review queue</Link></p>}
                     </div>
                   )}
                 </article>
