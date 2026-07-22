@@ -49,6 +49,13 @@ export type KetoCondition =
   | 'crp_high';
 
 export type CanonicalMealType = 'breakfast' | 'lunch' | 'snack' | 'dinner';
+export type PlanVariant = 'vault' | 'ai';
+export type RecipeOrigin = 'vault' | 'ai_generated';
+export type RecipePublicationStatus =
+  | 'draft'
+  | 'published'
+  | 'quarantined'
+  | 'archived';
 
 export interface KetoRecipe {
   id: string;
@@ -72,6 +79,8 @@ export interface KetoRecipe {
   containsMeat: boolean;
   containsSeafood: boolean;
   ketoSafe: boolean;
+  origin?: RecipeOrigin;
+  publicationStatus?: RecipePublicationStatus;
   foods?: string[];
   ingredients?: Array<{ item: string; quantity: string }>;
   instructions?: string[];
@@ -109,6 +118,9 @@ export interface PlannedKetoMeal {
   fat: number;
   netCarbs: number;
   calories: number;
+  portionMultiplier?: number;
+  recipeOrigin?: RecipeOrigin;
+  publicationStatus?: RecipePublicationStatus;
   supports: string[];
   conditions: string[];
   foods?: string[];

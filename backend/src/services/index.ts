@@ -9,9 +9,7 @@
  */
 
 export * from './aiService';
-export * from './recipeService';
 export * from './pdfService';
-export * from './plannerService';
 export * from './mentalWellnessService';
 export * from './sportsIntelligenceService';
 export * from './knowledgeGraphService';
@@ -22,3 +20,7 @@ export * from './ketoValidationService';
 export * from './mealPlanGenerator';
 export * from './bloodMarkerService';
 export * from './plannerPersistenceService';
+export * from './claudeService';
+export * from './dualPlanAiService';
+export * from './recipeCoverageService';
+export * from './aiRecipeCoverageJobService';

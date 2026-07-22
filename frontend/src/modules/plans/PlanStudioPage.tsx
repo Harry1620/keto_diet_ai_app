@@ -22,6 +22,7 @@ import type {
   Goal,
   MealType,
   ReplacementRecipe,
+  ReplacementRecipePage,
   StoredPlan,
   Weekday,
 } from './types';
@@ -62,6 +63,10 @@ export default function PlanStudioPage() {
   const [nonVegDays, setNonVegDays] = useState<Weekday[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [coverageRecovery, setCoverageRecovery] = useState<{
+    missingMealTypes: string[];
+    aiAvailable: boolean;
+  } | null>(null);
   const [markerReview, setMarkerReview] = useState<{
     markers: Record<string, number | null>;
     conflicts: Array<{ marker: string; values: number[] }>;
@@ -71,6 +76,7 @@ export default function PlanStudioPage() {
   const [replacementRecipes, setReplacementRecipes] = useState<
     ReplacementRecipe[]
   >([]);
+  const [activeVariant, setActiveVariant] = useState<'vault' | 'ai'>('vault');
 
   const organizationId = activeOrganization?.organization.id ?? '';
   const isPatient = activeOrganization?.role === 'client';
@@ -92,9 +98,14 @@ export default function PlanStudioPage() {
     setPlans(planData);
     setSelected((current) => {
       const currentId = current ? planId(current) : '';
-      return planData.find((plan) => planId(plan) === currentId) ?? planData[0] ?? null;
+      return (
+        planData.find((plan) => planId(plan) === currentId) ??
+        planData.find((plan) => plan.plan_variant === activeVariant) ??
+        planData[0] ??
+        null
+      );
     });
-  }, [clientId, organizationId]);
+  }, [activeVariant, clientId, organizationId]);
 
   useEffect(() => {
     void load().catch((caughtError) =>
@@ -114,20 +125,22 @@ export default function PlanStudioPage() {
       setReplacementRecipes([]);
       return;
     }
+    if (!selected) return;
     const params = new URLSearchParams({
-      organization_id: organizationId,
-      diet_type: selectedDietType,
       day: activeDay,
-      non_veg_days: JSON.stringify(
-        selectedNonVegDaysKey
-          ? selectedNonVegDaysKey.split(',')
-          : [],
-      ),
+      meal_type: MEALS.join(','),
+      include_drafts: String(selected.plan_variant === 'ai'),
+      limit: '100',
     });
-    void apiRequest<ReplacementRecipe[]>(
-      `/api/planner/recipes?${params.toString()}`,
+    void Promise.all(
+      MEALS.map((mealType) => {
+        params.set('meal_type', mealType);
+        return apiRequest<ReplacementRecipePage>(
+          `/api/planner/plans/${planId(selected)}/replacements?${params.toString()}`,
+        );
+      }),
     )
-      .then(setReplacementRecipes)
+      .then((pages) => setReplacementRecipes(pages.flatMap((page) => page.items)))
       .catch(() => setReplacementRecipes([]));
   }, [
     activeDay,
@@ -135,6 +148,7 @@ export default function PlanStudioPage() {
     organizationId,
     selectedDietType,
     selectedNonVegDaysKey,
+    selected,
   ]);
 
   if (!activeOrganization) return <Navigate to="/" replace />;
@@ -148,6 +162,7 @@ export default function PlanStudioPage() {
     }
     setBusy('Generating plan');
     setError('');
+    setCoverageRecovery(null);
     try {
       const formData = new FormData();
       formData.set('file', report);
@@ -171,8 +186,9 @@ export default function PlanStudioPage() {
         '/api/planner/analyze-keto',
         formData,
       );
+      setActiveVariant('vault');
       const created = await apiRequest<StoredPlan>(
-        `/api/planner/plans/${result.generated_plan_id}`,
+        `/api/planner/plans/${result.vaultPlan.planId || result.generated_plan_id}`,
       );
       setSelected(created);
       await load();
@@ -198,18 +214,26 @@ export default function PlanStudioPage() {
         setError('');
         return;
       }
+      if (
+        caughtError instanceof ApiRequestError &&
+        caughtError.body?.code === 'KNOWLEDGE_COVERAGE_GAP'
+      ) {
+        setCoverageRecovery({
+          missingMealTypes: Array.isArray(caughtError.body.missing_meal_types)
+            ? caughtError.body.missing_meal_types.map(String)
+            : [],
+          aiAvailable: caughtError.body.ai_recipe_generation_available === true,
+        });
+        setError('');
+        return;
+      }
       setError(caughtError instanceof Error ? caughtError.message : 'Generation failed');
     } finally {
       setBusy('');
     }
   }
 
-  function updateMeal(
-    dayName: Weekday,
-    mealType: MealType,
-    field: string,
-    value: unknown,
-  ) {
+  function updatePortion(dayName: Weekday, mealType: MealType, multiplier: number) {
     setSelected((current) => {
       if (!current) return current;
       return {
@@ -217,13 +241,31 @@ export default function PlanStudioPage() {
         plan: current.plan.map((day) =>
           day.day !== dayName
             ? day
-            : {
-                ...day,
-                meals: {
-                  ...day.meals,
-                  [mealType]: { ...day.meals[mealType], [field]: value },
-                },
-              },
+            : (() => {
+                const meal = day.meals[mealType];
+                const previous = meal.portionMultiplier ?? 1;
+                const scale = multiplier / previous;
+                const nextMeal = {
+                  ...meal,
+                  portionMultiplier: multiplier,
+                  protein: Math.round(meal.protein * scale * 10) / 10,
+                  fat: Math.round(meal.fat * scale * 10) / 10,
+                  netCarbs: Math.round(meal.netCarbs * scale * 10) / 10,
+                  calories: Math.round(meal.calories * scale),
+                };
+                const meals = { ...day.meals, [mealType]: nextMeal };
+                const values = Object.values(meals);
+                return {
+                  ...day,
+                  meals,
+                  totals: {
+                    protein: Math.round(values.reduce((sum, item) => sum + item.protein, 0)),
+                    fat: Math.round(values.reduce((sum, item) => sum + item.fat, 0)),
+                    netCarbs: Math.round(values.reduce((sum, item) => sum + item.netCarbs, 0)),
+                    calories: Math.round(values.reduce((sum, item) => sum + item.calories, 0)),
+                  },
+                };
+              })(),
         ),
       };
     });
@@ -239,10 +281,18 @@ export default function PlanStudioPage() {
         {
           method: 'PATCH',
           body: JSON.stringify({
-            plan: selected.plan,
+            expectedVersion: selected.version,
+            mealChanges: selected.plan.flatMap((day) =>
+              MEALS.map((mealType) => ({
+                day: day.day,
+                mealType,
+                recipeId: day.meals[mealType].recipeId,
+                portionMultiplier: day.meals[mealType].portionMultiplier ?? 1,
+              })),
+            ),
             recommendations: selected.recommendations,
-            recommended_foods: selected.recommended_foods,
-            foods_to_avoid: selected.foods_to_avoid,
+            recommendedFoods: selected.recommended_foods,
+            foodsToAvoid: selected.foods_to_avoid,
           }),
         },
       );
@@ -274,17 +324,30 @@ export default function PlanStudioPage() {
 
   async function release() {
     if (!selected) return;
+    const warningsAcknowledged =
+      selected.validation.warnings.length === 0 ||
+      window.confirm(
+        `This plan has ${selected.validation.warnings.length} validation warning(s). Review and acknowledge them before release.`,
+      );
+    if (!warningsAcknowledged) return;
     const overrideReason = selected.validation.errors.length
       ? window.prompt('Record the clinical reason for overriding validation errors:')
       : '';
     if (selected.validation.errors.length && !overrideReason) return;
+    if (overrideReason && overrideReason.trim().length < 20) {
+      setError('The clinical override reason must be at least 20 characters.');
+      return;
+    }
     setBusy('Releasing');
     try {
       const updated = await apiRequest<StoredPlan>(
         `/api/planner/plans/${planId(selected)}/release`,
         {
           method: 'POST',
-          body: JSON.stringify({ override_reason: overrideReason || null }),
+          body: JSON.stringify({
+            override_reason: overrideReason || null,
+            warnings_acknowledged: warningsAcknowledged,
+          }),
         },
       );
       setSelected(updated);
@@ -327,6 +390,41 @@ export default function PlanStudioPage() {
     );
   }
 
+  async function regenerateMeal(mealType: MealType) {
+    if (!selected) return;
+    setBusy(`Refreshing ${mealType}`);
+    setError('');
+    try {
+      const updated = await apiRequest<StoredPlan>(
+        `/api/planner/plans/${planId(selected)}/meals/${activeDay}/${mealType}/regenerate`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ expectedVersion: selected.version }),
+        },
+      );
+      setSelected(updated);
+      await load();
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : 'Unable to refresh meal');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  function selectVariant(variant: 'vault' | 'ai') {
+    setActiveVariant(variant);
+    const sameGeneration = plans.find(
+      (plan) =>
+        plan.plan_variant === variant &&
+        plan.generation_group_id === selected?.generation_group_id &&
+        plan.status !== 'superseded',
+    );
+    const latest = plans.find(
+      (plan) => plan.plan_variant === variant && plan.status !== 'superseded',
+    );
+    setSelected(sameGeneration ?? latest ?? null);
+  }
+
   function replaceMeal(mealType: MealType, recipeId: string) {
     const recipe = replacementRecipes.find(
       (candidate) =>
@@ -359,6 +457,9 @@ export default function PlanStudioPage() {
                     fat: recipe.fat,
                     netCarbs: recipe.netCarbs,
                     calories: recipe.calories,
+                    portionMultiplier: 1,
+                    recipeOrigin: recipe.origin ?? 'vault',
+                    publicationStatus: recipe.publicationStatus ?? 'published',
                     supports: recipe.supports,
                     conditions: recipe.conditions,
                     foods: recipe.foods ?? [],
@@ -383,6 +484,9 @@ export default function PlanStudioPage() {
         </div>
         {selected && (
           <div className="plan-status-block">
+            <span className={`plan-origin plan-origin-${selected.plan_variant}`}>
+              {selected.plan_variant === 'vault' ? 'Vault recipe plan' : 'Claude AI plan'}
+            </span>
             <span className={`plan-status plan-${selected.status}`}>{selected.status}</span>
             <small>Version {selected.version}</small>
           </div>
@@ -390,6 +494,29 @@ export default function PlanStudioPage() {
       </header>
 
       {error && <p className="plan-studio-alert">{error}</p>}
+
+      {coverageRecovery && (
+        <section className="plan-coverage-recovery">
+          <div>
+            <span>Vault coverage gap</span>
+            <h2>Your vault needs more recipes before a safe plan can be built.</h2>
+            <p>
+              {coverageRecovery.missingMealTypes.length
+                ? `Missing eligible choices for: ${coverageRecovery.missingMealTypes.join(', ')}.`
+                : 'Published recipe coverage does not yet meet this diet’s planning requirements.'}
+              {' '}Draft recipes must be reviewed and published before retrying this plan.
+            </p>
+          </div>
+          <div>
+            <Link to="/knowledge?setup=url">Add recipe links</Link>
+            {coverageRecovery.aiAvailable && (
+              <Link className="primary" to={`/knowledge?setup=ai&diet_type=${encodeURIComponent(dietType)}`}>
+                Use AI to fill missing recipes
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
 
       {!isPatient && (
         <section className="plan-generation">
@@ -443,10 +570,41 @@ export default function PlanStudioPage() {
         </section>
       )}
 
+      {plans.length > 0 && (
+        <section className="plan-variant-switch" aria-label="Plan variants">
+          <button
+            type="button"
+            className={activeVariant === 'vault' ? 'active' : ''}
+            onClick={() => selectVariant('vault')}
+          >
+            <strong>Vault recipe plan</strong>
+            <span>Approved organization recipes</span>
+          </button>
+          <button
+            type="button"
+            className={activeVariant === 'ai' ? 'active' : ''}
+            onClick={() => selectVariant('ai')}
+            disabled={!plans.some((plan) => plan.plan_variant === 'ai')}
+          >
+            <strong>Claude AI plan</strong>
+            <span>
+              {plans.some(
+                (plan) =>
+                  plan.plan_variant === 'ai' && plan.generation_status === 'ready',
+              )
+                ? 'AI-ranked recipes and draft ideas'
+                : plans.some((plan) => plan.plan_variant === 'ai')
+                  ? 'Generation failed — open to retry'
+                  : 'AI variant unavailable'}
+            </span>
+          </button>
+        </section>
+      )}
+
       <section className="plan-history">
         <span>Versions</span>
         <div>
-          {plans.map((plan) => (
+          {plans.filter((plan) => plan.plan_variant === activeVariant).map((plan) => (
             <button type="button" className={planId(plan) === (selected && planId(selected)) ? 'active' : ''} onClick={() => setSelected(plan)} key={planId(plan)}>
               v{plan.version} - {plan.status}
             </button>
@@ -457,6 +615,15 @@ export default function PlanStudioPage() {
 
       {selected && (
         <section className="plan-editor">
+          {selected.generation_status === 'failed' && (
+            <div className="plan-generation-failed">
+              <strong>Claude could not create this variant.</strong>
+              <p>
+                The Vault Recipe Plan is still usable. Retry this AI variant when
+                the Claude connection is available.
+              </p>
+            </div>
+          )}
           <div className="plan-day-tabs">
             {DAYS.map((day) => <button type="button" className={day === activeDay ? 'active' : ''} onClick={() => setActiveDay(day)} key={day}>{day.slice(0, 3)}</button>)}
           </div>
@@ -468,24 +635,41 @@ export default function PlanStudioPage() {
             </div>
           </div>
 
+          {(selected.validation.errors.length > 0 ||
+            selected.validation.warnings.length > 0 ||
+            (Array.isArray(selected.generation_metadata.coverage_warnings) &&
+              selected.generation_metadata.coverage_warnings.length > 0)) && (
+            <details className="plan-validation-ledger" open={selected.validation.errors.length > 0}>
+              <summary>Validation and coverage notes</summary>
+              {selected.validation.errors.map((message) => <p className="error" key={`error-${message}`}>{message}</p>)}
+              {selected.validation.warnings.map((message) => <p className="warning" key={`warning-${message}`}>{message}</p>)}
+              {(Array.isArray(selected.generation_metadata.coverage_warnings)
+                ? selected.generation_metadata.coverage_warnings
+                : []).map((message) => <p className="coverage" key={`coverage-${String(message)}`}>{String(message)}</p>)}
+            </details>
+          )}
+
           <div className="meal-editor-list">
             {currentDay && MEALS.map((mealType) => {
               const meal = currentDay.meals[mealType];
               return (
                 <article key={mealType}>
-                  <header><span>{mealType}</span>{!isPatient && <button type="button" title="Save as organization recipe" onClick={() => void saveMealAsRecipe(mealType)}><BookPlus size={16} /></button>}</header>
+                  <header>
+                    <span>{mealType}</span>
+                    <div className="meal-origin-actions">
+                      <small className={`meal-origin meal-origin-${meal.recipeOrigin ?? 'vault'}`}>
+                        {meal.recipeOrigin === 'ai_generated' ? 'AI draft' : 'Vault'}
+                      </small>
+                      {!isPatient && <><button type="button" title={selected.plan_variant === 'ai' ? 'Request another AI suggestion' : 'Suggest another approved recipe'} onClick={() => void regenerateMeal(mealType)}><RefreshCw size={15} /></button>{meal.publicationStatus === 'published' && <button type="button" title="Save as organization recipe" onClick={() => void saveMealAsRecipe(mealType)}><BookPlus size={16} /></button>}</>}
+                    </div>
+                  </header>
                   {isPatient ? (
                     <div className="patient-meal"><h3>{meal.title}</h3><p>{meal.calories} kcal - P {meal.protein}g - F {meal.fat}g - NC {meal.netCarbs}g</p>{meal.ingredients?.length ? <ul>{meal.ingredients.map((ingredient, index) => <li key={index}>{ingredient.quantity} {ingredient.item}</li>)}</ul> : null}</div>
                   ) : (
                     <div className="meal-fields">
                       <label className="meal-wide">
-                        Replace from approved recipes
-                        <select
-                          value=""
-                          onChange={(event) =>
-                            replaceMeal(mealType, event.target.value)
-                          }
-                        >
+                        Replace from eligible recipes
+                        <select value="" onChange={(event) => replaceMeal(mealType, event.target.value)}>
                           <option value="">Choose a replacement</option>
                           {replacementRecipes
                             .filter(
@@ -494,18 +678,25 @@ export default function PlanStudioPage() {
                             .map((recipe) => (
                               <option value={recipe.id} key={recipe.id}>
                                 {recipe.title} - {recipe.netCarbs}g net carbs
+                                {recipe.origin === 'ai_generated' ? ' - AI draft' : ''}
                               </option>
                             ))}
                         </select>
                       </label>
-                      <label className="meal-title">Meal name<input value={meal.title} onChange={(event) => updateMeal(activeDay, mealType, 'title', event.target.value)} /></label>
-                      <label>Calories<input type="number" value={meal.calories} onChange={(event) => updateMeal(activeDay, mealType, 'calories', Number(event.target.value))} /></label>
-                      <label>Protein<input type="number" value={meal.protein} onChange={(event) => updateMeal(activeDay, mealType, 'protein', Number(event.target.value))} /></label>
-                      <label>Fat<input type="number" value={meal.fat} onChange={(event) => updateMeal(activeDay, mealType, 'fat', Number(event.target.value))} /></label>
-                      <label>Net carbs<input type="number" value={meal.netCarbs} onChange={(event) => updateMeal(activeDay, mealType, 'netCarbs', Number(event.target.value))} /></label>
-                      <label className="meal-wide">Portion<input value={meal.portionText ?? ''} onChange={(event) => updateMeal(activeDay, mealType, 'portionText', event.target.value)} /></label>
-                      <label className="meal-wide">Ingredients<textarea value={(meal.ingredients ?? []).map((item) => `${item.quantity}|${item.item}`).join('\n')} onChange={(event) => updateMeal(activeDay, mealType, 'ingredients', event.target.value.split('\n').filter(Boolean).map((line) => { const [quantity, ...item] = line.split('|'); return { quantity: quantity.trim(), item: item.join('|').trim() }; }))} /></label>
-                      <label className="meal-wide">Instructions<textarea value={(meal.instructions ?? []).join('\n')} onChange={(event) => updateMeal(activeDay, mealType, 'instructions', event.target.value.split('\n').filter(Boolean))} /></label>
+                      <div className="meal-trusted-summary meal-wide">
+                        <strong>{meal.title}</strong><span>{meal.calories} kcal</span><span>P {meal.protein}g</span><span>F {meal.fat}g</span><span>NC {meal.netCarbs}g</span>
+                      </div>
+                      <label className="meal-wide">
+                        Portion multiplier
+                        <select value={meal.portionMultiplier ?? 1} onChange={(event) => updatePortion(activeDay, mealType, Number(event.target.value))}>
+                          {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => <option value={value} key={value}>{value}× serving</option>)}
+                        </select>
+                      </label>
+                      <div className="meal-reference meal-wide">
+                        {meal.ingredients?.length ? <details><summary>Ingredients</summary><ul>{meal.ingredients.map((ingredient, index) => <li key={index}>{ingredient.quantity} {ingredient.item}</li>)}</ul></details> : null}
+                        {meal.instructions?.length ? <details><summary>Instructions</summary><ol>{meal.instructions.map((instruction, index) => <li key={index}>{instruction}</li>)}</ol></details> : null}
+                      </div>
+                      {meal.publicationStatus && meal.publicationStatus !== 'published' && <p className="meal-draft-warning meal-wide">This AI recipe must be reviewed and published before release. <Link to="/knowledge">Open review queue</Link></p>}
                     </div>
                   )}
                 </article>
@@ -520,8 +711,8 @@ export default function PlanStudioPage() {
           </div>
 
           <footer className="plan-studio-actions">
-            {!isPatient && selected.status === 'draft' && <><button type="button" onClick={() => void regenerate()}><RefreshCw size={16} />Regenerate</button><button type="button" onClick={() => void saveDraft()}><Save size={16} />Save version</button><button type="button" className="release-action" onClick={() => void release()}><Send size={16} />Release to patient</button></>}
-            {(selected.status === 'released' || !isPatient) && <button type="button" onClick={() => void downloadPdf()}><Download size={16} />Download PDF</button>}
+            {!isPatient && selected.status === 'draft' && <><button type="button" onClick={() => void regenerate()}><RefreshCw size={16} />{selected.generation_status === 'failed' ? 'Retry AI generation' : 'Regenerate'}</button>{selected.generation_status === 'ready' && <><button type="button" onClick={() => void saveDraft()}><Save size={16} />Save version</button><button type="button" className="release-action" onClick={() => void release()}><Send size={16} />Release to patient</button></>}</>}
+            {selected.status === 'released' && selected.selected_for_release && <button type="button" onClick={() => void downloadPdf()}><Download size={16} />Download PDF</button>}
           </footer>
         </section>
       )}

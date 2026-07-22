@@ -2,7 +2,11 @@ import { createHash } from 'crypto';
 import { supabaseAdmin } from '../config/supabase';
 import { validateRecipeNote } from './knowledgeGraphService';
 import { extractKnowledgeSource } from './knowledgeExtractionService';
-import { structureKnowledgeDocument } from './knowledgeAiService';
+import {
+  structureKnowledgeDocument,
+  StructuredKnowledgeDocument,
+  StructuredKnowledgeRecipe,
+} from './knowledgeAiService';
 import { embedKnowledgeChunks } from './knowledgeEmbeddingService';
 import {
   getMissingExtractionFields,
@@ -57,12 +61,48 @@ async function addEvent(
   if (error) throw error;
 }
 
-function buildRecipeMarkdown(recipe: {
-  title: string;
-  ingredients: Array<{ item: string; quantity: string }>;
-  instructions: string[];
-}): string {
+function slug(value: string): string {
+  return value
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 70) || 'untitled';
+}
+
+function yamlList(values: string[]): string {
+  return values.length
+    ? `\n${values.map((value) => `  - ${JSON.stringify(value)}`).join('\n')}`
+    : ' []';
+}
+
+function buildRecipeMarkdown(
+  recipe: StructuredKnowledgeRecipe,
+  status: 'published' | 'quarantined',
+): string {
   return [
+    '---',
+    'type: recipe',
+    `title: ${JSON.stringify(recipe.title)}`,
+    `meal_type: ${recipe.meal_type}`,
+    `diet:${yamlList(recipe.diet)}`,
+    `supports:${yamlList(recipe.supports)}`,
+    `conditions:${yamlList(recipe.conditions)}`,
+    `foods:${yamlList(recipe.foods)}`,
+    `protein: ${recipe.protein}`,
+    `fat: ${recipe.fat}`,
+    `net_carbs: ${recipe.net_carbs}`,
+    `calories: ${recipe.calories}`,
+    `vegetarian: ${recipe.vegetarian}`,
+    `vegan: ${recipe.vegan}`,
+    `non_veg: ${recipe.non_veg}`,
+    `contains_dairy: ${recipe.contains_dairy}`,
+    `contains_eggs: ${recipe.contains_eggs}`,
+    `contains_meat: ${recipe.contains_meat}`,
+    `contains_seafood: ${recipe.contains_seafood}`,
+    `keto_safe: ${recipe.keto_safe}`,
+    `review_status: ${status}`,
+    'origin: imported',
+    '---',
+    '',
     `# ${recipe.title}`,
     '',
     '## Ingredients',
@@ -73,6 +113,74 @@ function buildRecipeMarkdown(recipe: {
     '## Instructions',
     ...recipe.instructions.map((instruction, index) => `${index + 1}. ${instruction}`),
   ].join('\n');
+}
+
+function documentCategory(type: StructuredKnowledgeDocument['type']): string {
+  const categories: Record<StructuredKnowledgeDocument['type'], string> = {
+    recipe: 'Recipe Notes',
+    clinical_note: 'Clinical Nutrition Notes',
+    research: 'Research',
+    blog: 'Articles',
+    youtube_summary: 'YouTube Summaries',
+  };
+  return categories[type];
+}
+
+function buildDocumentMarkdown(document: StructuredKnowledgeDocument): string {
+  return [
+    '---',
+    `type: ${document.type}`,
+    `title: ${JSON.stringify(document.title)}`,
+    `topics:${yamlList(document.topics)}`,
+    `supports:${yamlList(document.supports)}`,
+    `confidence: ${document.confidence}`,
+    '---',
+    '',
+    `# ${document.title}`,
+    '',
+    document.summary,
+  ].join('\n');
+}
+
+async function upsertVaultMarkdown(input: {
+  organizationId: string;
+  sourceId: string;
+  noteId: string;
+  relativePath: string;
+  category: string;
+  title: string;
+  markdown: string;
+  status: 'published' | 'quarantined';
+  userId: string;
+}): Promise<void> {
+  const storagePath = `${input.organizationId}/${input.relativePath}`;
+  const contentHash = createHash('sha256').update(input.markdown).digest('hex');
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('organization-vaults')
+    .upload(storagePath, Buffer.from(input.markdown), {
+      contentType: 'text/markdown; charset=utf-8',
+      upsert: true,
+    });
+  if (uploadError) throw uploadError;
+  const { error } = await supabaseAdmin
+    .from('organization_vault_files')
+    .upsert(
+      {
+        organization_id: input.organizationId,
+        source_id: input.sourceId,
+        knowledge_note_id: input.noteId,
+        storage_path: storagePath,
+        category: input.category,
+        title: input.title,
+        content_hash: contentHash,
+        publication_status: input.status,
+        created_by: input.userId,
+        updated_by: input.userId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'organization_id,storage_path' },
+    );
+  if (error) throw error;
 }
 
 async function persistDocument(input: {
@@ -88,10 +196,10 @@ async function persistDocument(input: {
   quarantined: number;
   embeddingTokens: number;
 }> {
-  const contentHash = createHash('sha256')
-    .update(input.rawText)
-    .digest('hex');
-  const notePath = `${input.source.id}/${input.documentIndex}-${input.sourcePath}`;
+  const category = documentCategory(input.document.type);
+  const notePath = `${category}/${input.source.id}-${input.documentIndex}-${slug(input.document.title)}.md`;
+  const noteMarkdown = buildDocumentMarkdown(input.document);
+  const contentHash = createHash('sha256').update(noteMarkdown).digest('hex');
   const missingFields = getMissingExtractionFields(
     input.document as unknown as Record<string, unknown>,
     MEAL_PLANNING_EXTRACTION_PROFILE.requiredDocumentFields,
@@ -120,7 +228,7 @@ async function persistDocument(input: {
           topics: input.document.topics,
           supports: input.document.supports,
         },
-        body: `# ${input.document.title}\n\n${input.document.summary}`,
+        body: noteMarkdown,
         validation_errors: missingFields.map(
           (field) => `Missing extracted document field: ${field}`,
         ),
@@ -128,6 +236,8 @@ async function persistDocument(input: {
         extraction_confidence: input.document.confidence,
         provenance: {
           sourceUrl: input.sourceUrl,
+          source_path: input.sourcePath,
+          raw_source_hash: createHash('sha256').update(input.rawText).digest('hex'),
           extraction_profile_version:
             MEAL_PLANNING_EXTRACTION_PROFILE.version,
           extracted_fields: extractedFields,
@@ -140,6 +250,17 @@ async function persistDocument(input: {
     .select('id')
     .single();
   if (noteError) throw noteError;
+  await upsertVaultMarkdown({
+    organizationId: input.job.organization_id,
+    sourceId: input.source.id,
+    noteId: note.id,
+    relativePath: notePath,
+    category,
+    title: input.document.title,
+    markdown: noteMarkdown,
+    status: noteStatus,
+    userId: input.source.created_by,
+  });
 
   const chunkContents =
     input.document.summary
@@ -171,16 +292,23 @@ async function persistDocument(input: {
   let quarantinedRecipes = 0;
   await updateJob(input.job.id, { stage: 'persisting' });
   for (const [recipeIndex, recipe] of input.document.recipes.entries()) {
-    const recipeBody = buildRecipeMarkdown(recipe);
+    const mealFolders = {
+      breakfast: 'Breakfast',
+      lunch: 'Lunch',
+      snack: 'Snacks',
+      dinner: 'Dinner',
+    } as const;
+    const baseFilename = `${input.source.id}-${input.documentIndex}-${recipeIndex}-${slug(recipe.title)}.md`;
+    const provisionalBody = buildRecipeMarkdown(recipe, 'quarantined');
     const parsed = {
       absolutePath: '',
       relativePath: `${notePath}/recipe-${recipeIndex}`,
-      contentHash: createHash('sha256').update(recipeBody).digest('hex'),
+      contentHash: createHash('sha256').update(provisionalBody).digest('hex'),
       frontmatter: {
         type: 'recipe',
         ...recipe,
       } as unknown as Record<string, unknown>,
-      body: recipeBody,
+      body: provisionalBody,
       wikilinks: [],
     };
     const validation = validateRecipeNote(parsed);
@@ -190,7 +318,16 @@ async function persistDocument(input: {
         MEAL_PLANNING_EXTRACTION_PROFILE.confidenceThresholds
           .autoPublishRecipe &&
       recipe.keto_safe;
-    const sourcePath = `${notePath}/recipe-${recipeIndex}`;
+    const sourcePath = publish
+      ? `Recipes/${mealFolders[recipe.meal_type]}/${baseFilename}`
+      : `Draft Recipes/${baseFilename}`;
+    const recipeBody = buildRecipeMarkdown(
+      recipe,
+      publish ? 'published' : 'quarantined',
+    );
+    parsed.relativePath = sourcePath;
+    parsed.body = recipeBody;
+    parsed.contentHash = createHash('sha256').update(recipeBody).digest('hex');
 
     if (publish) {
       const { error } = await supabaseAdmin.from('recipes').upsert(
@@ -237,6 +374,17 @@ async function persistDocument(input: {
         { onConflict: 'organization_id,source_path' },
       );
       if (error) throw error;
+      await upsertVaultMarkdown({
+        organizationId: input.job.organization_id,
+        sourceId: input.source.id,
+        noteId: note.id,
+        relativePath: sourcePath,
+        category: `Recipes/${mealFolders[recipe.meal_type]}`,
+        title: recipe.title,
+        markdown: recipeBody,
+        status: 'published',
+        userId: input.source.created_by,
+      });
       publishedRecipes += 1;
     } else {
       const errors = validation.errors.length
@@ -267,6 +415,17 @@ async function persistDocument(input: {
           { onConflict: 'organization_id,source_path' },
         );
       if (error) throw error;
+      await upsertVaultMarkdown({
+        organizationId: input.job.organization_id,
+        sourceId: input.source.id,
+        noteId: note.id,
+        relativePath: sourcePath,
+        category: 'Draft Recipes',
+        title: recipe.title,
+        markdown: recipeBody,
+        status: 'quarantined',
+        userId: input.source.created_by,
+      });
       quarantinedRecipes += 1;
     }
   }

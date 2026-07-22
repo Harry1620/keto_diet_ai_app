@@ -35,6 +35,15 @@ export function validateGeneratedKetoPlan(input: {
     }
 
     for (const meal of Object.values(day.meals)) {
+      const portionMultiplier = meal.portionMultiplier ?? 1;
+      if (portionMultiplier < 0.5 || portionMultiplier > 2) {
+        errors.push(
+          `${meal.title} has an invalid portion multiplier of ${portionMultiplier}.`,
+        );
+      }
+      if (meal.publicationStatus && meal.publicationStatus !== 'published') {
+        warnings.push(`${meal.title} is not yet a published vault recipe.`);
+      }
       recipeCounts.set(meal.recipeId, (recipeCounts.get(meal.recipeId) ?? 0) + 1);
 
       const isNonVegRecipe =

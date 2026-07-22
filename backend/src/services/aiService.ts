@@ -21,7 +21,6 @@
  */
 
 import { LabResults, AIAnalysisResult, AIGeneratedMeal } from '../types';
-import { RECIPES } from './recipeService';
 
 // ============================================
 // CONFIGURATION
@@ -127,60 +126,6 @@ export async function analyzeBloodReport(results: LabResults): Promise<string[]>
   }
 
   return summary;
-}
-
-// ============================================
-// AI MEAL GENERATION
-// ============================================
-
-/**
- * Generate personalized meal suggestions.
- * 
- * CURRENT: Random selection from static recipes
- * FUTURE: AI-powered meal generation based on health goals and preferences
- * 
- * @param preferences - User's dietary preferences
- * @param healthContext - Lab results and health goals
- * @returns AI-generated meal suggestion
- * 
- * // TODO: AI PLACEHOLDER - Replace with AI meal generation
- */
-export async function generateAIMeal(
-  mealType: 'breakfast' | 'lunch' | 'dinner',
-  dietType: 'VEG' | 'NON_VEG',
-  _healthContext?: LabResults // Underscore = unused for now
-): Promise<string> {
-  // ─────────────────────────────────────────────────────────────
-  // FUTURE AI IMPLEMENTATION:
-  // ─────────────────────────────────────────────────────────────
-  //
-  // When AI is enabled, this function will:
-  // 1. Consider user's health markers (vitamin deficiencies, etc.)
-  // 2. Generate a meal that addresses nutritional gaps
-  // 3. Ensure variety (no repetition from previous days)
-  // 4. Respect cultural/regional food preferences
-  //
-  // Example future code:
-  //
-  // if (AI_CONFIG.features.useAIForMealGen) {
-  //   const prompt = `Generate a ${mealType} recipe that:
-  //     - Is ${dietType === 'VEG' ? 'vegetarian' : 'non-vegetarian'}
-  //     - Helps with low Vitamin D (include eggs, mushrooms, etc.)
-  //     - Is easy to prepare in 30 minutes
-  //     - Uses Indian ingredients`;
-  //   
-  //   const response = await anthropic.messages.create({
-  //     model: 'claude-3-opus-20240229',
-  //     messages: [{ role: 'user', content: prompt }]
-  //   });
-  //   return response.content[0].text;
-  // }
-  // ─────────────────────────────────────────────────────────────
-
-  // CURRENT: Random selection from static database
-  const meals = RECIPES[dietType][mealType.toUpperCase() as 'BREAKFAST' | 'LUNCH' | 'DINNER'];
-  const recipe = meals[Math.floor(Math.random() * meals.length)];
-  return recipe.name;
 }
 
 // ============================================
@@ -320,10 +265,34 @@ export async function callCustomMLModel<T>(
  * Useful for the frontend to know what features to show.
  */
 export function getAIStatus() {
+  const requestedProvider = process.env.AI_PROVIDER?.trim().toLowerCase();
+  const provider = ['anthropic', 'openrouter', 'openai'].includes(
+    requestedProvider ?? '',
+  )
+    ? requestedProvider!
+    : 'deterministic';
+  const isConfigured =
+    provider === 'anthropic'
+      ? Boolean(process.env.ANTHROPIC_API_KEY?.trim())
+      : provider === 'openrouter'
+        ? Boolean(process.env.OPENROUTER_API_KEY?.trim())
+        : provider === 'openai'
+          ? Boolean(process.env.OPENAI_API_KEY?.trim())
+          : false;
   return {
-    isConfigured: AI_CONFIG.provider !== 'none',
-    provider: AI_CONFIG.provider,
-    features: AI_CONFIG.features,
+    isConfigured,
+    provider,
+    model:
+      provider === 'anthropic'
+        ? process.env.CLAUDE_MODEL?.trim() || 'claude-sonnet-4-6'
+        : null,
+    features: {
+      useAIForAnalysis: isConfigured,
+      useAIForMealGen: isConfigured,
+      useAIForInsights: isConfigured,
+      dualPlanGeneration: true,
+      deterministicVaultPlan: true,
+    },
     
     // FUTURE: Add health checks
     // isHealthy: await checkAIConnection(),

@@ -6,6 +6,11 @@ import {
   getIntentFromSearch,
   setAuthIntent,
 } from '../../lib/authIntent';
+import {
+  getPendingKnowledgeSetup,
+  getPendingKnowledgeSetupRoute,
+  setPendingKnowledgeSetup,
+} from '../../lib/pendingKnowledgeSetup';
 import { supabase } from '../../lib/supabase';
 import './auth.css';
 
@@ -32,11 +37,28 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [setupUrl, setSetupUrl] = useState(() => {
+    const pending = getPendingKnowledgeSetup();
+    return pending?.kind === 'url' ? pending.url : '';
+  });
+  const [setupChoice, setSetupChoice] = useState<'url' | 'ai' | null>(() => {
+    const pending = getPendingKnowledgeSetup();
+    return pending?.kind === 'url'
+      ? 'url'
+      : pending?.kind === 'ai_recipe_coverage'
+        ? 'ai'
+        : null;
+  });
+  const [setupError, setSetupError] = useState('');
 
   const destination =
     (location.state as LocationState | null)?.from || '/';
   const searchIntent = getIntentFromSearch(location.search);
   const currentIntent = searchIntent ?? getAuthIntent();
+  const showKnowledgeSetup =
+    mode !== 'reset' &&
+    currentIntent?.type !== 'individual' &&
+    currentIntent?.type !== 'invitation';
 
   useEffect(() => {
     if (searchIntent) {
@@ -127,6 +149,41 @@ export default function AuthPage() {
     }
   }
 
+  function stageKnowledgeUrl(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSetupError('');
+
+    try {
+      const pending = setPendingKnowledgeSetup({
+        kind: 'url',
+        url: setupUrl,
+      });
+      if (pending.kind !== 'url') return;
+      setSetupUrl(pending.url);
+      setSetupChoice('url');
+      setAuthIntent({
+        type: 'organization',
+        returnTo: getPendingKnowledgeSetupRoute(pending),
+      });
+    } catch (caughtError) {
+      setSetupError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Enter a valid public recipe link.',
+      );
+    }
+  }
+
+  function stageAiCoverage() {
+    const pending = setPendingKnowledgeSetup({ kind: 'ai_recipe_coverage' });
+    setSetupChoice('ai');
+    setSetupError('');
+    setAuthIntent({
+      type: 'organization',
+      returnTo: getPendingKnowledgeSetupRoute(pending),
+    });
+  }
+
   return (
     <div className="auth-page">
       <section className="auth-story" aria-label="Platform introduction">
@@ -161,6 +218,58 @@ export default function AuthPage() {
                 ? 'Sign in with the invited email address to securely join the correct organization.'
                 : 'Invite clients, organize their nutrition plans, and track daily progress without losing the human context behind the numbers.'}
           </p>
+
+          {showKnowledgeSetup && (
+            <section className="auth-vault-setup" aria-labelledby="vault-setup-title">
+              <div className="auth-vault-heading">
+                <span>Optional setup</span>
+                <h2 id="vault-setup-title">Build your recipe vault</h2>
+              </div>
+
+              <form className="auth-vault-url" onSubmit={stageKnowledgeUrl}>
+                <label htmlFor="recipe-source-url">
+                  Paste a recipe page, website, or YouTube link.
+                  <small>We’ll organize it after you securely sign in.</small>
+                </label>
+                <div>
+                  <input
+                    id="recipe-source-url"
+                    type="url"
+                    inputMode="url"
+                    maxLength={2048}
+                    value={setupUrl}
+                    onChange={(event) => setSetupUrl(event.target.value)}
+                    placeholder="https://example.com/recipes"
+                    required
+                  />
+                  <button type="submit">
+                    {setupChoice === 'url' ? 'Link ready' : 'Use link'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="auth-vault-divider"><span>or</span></div>
+
+              <button
+                className={`auth-vault-ai ${setupChoice === 'ai' ? 'selected' : ''}`}
+                type="button"
+                onClick={stageAiCoverage}
+              >
+                <span>
+                  <strong>Use AI to make recipes</strong>
+                  <small>No recipes to upload? AI can prepare a starter set for your review.</small>
+                </span>
+                <b aria-hidden="true">{setupChoice === 'ai' ? 'Ready' : 'Choose'}</b>
+              </button>
+
+              {setupError && <p className="auth-vault-error">{setupError}</p>}
+              {setupChoice && !setupError && (
+                <p className="auth-vault-ready">
+                  Saved for after sign-in. Continue with your account on the right.
+                </p>
+              )}
+            </section>
+          )}
         </div>
 
         <div className="auth-proof">

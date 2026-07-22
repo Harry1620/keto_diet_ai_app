@@ -52,10 +52,9 @@ export const FEATURES: Record<string, FeatureConfig> = {
   mealPlanner: {
     id: 'mealPlanner',
     name: 'Meal Planner',
-    description:
-      'Generate personalized 7-day meal plans based on your health goals',
+    description: 'Open a client profile to create and review vault-backed meal plans',
     isEnabled: true,
-    path: '/planner',
+    path: '/clients',
     isPremium: false,
     status: 'active',
     icon: 'MP',

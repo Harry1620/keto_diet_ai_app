@@ -82,6 +82,8 @@ All migrations must apply in filename order:
 202606250001_harden_plan_access_and_ingestion_metadata.sql
 202606300001_enterprise_multi_tenant_architecture.sql
 202607010001_fix_organization_creation_rpc.sql
+202607160001_dual_editable_meal_plan_pipeline.sql
+202607200001_vault_only_ai_recipe_coverage.sql
 ```
 
 If you previously pasted part of a migration into the Supabase SQL editor and it failed midway, do not rerun blindly if Supabase reports existing types, tables, indexes, or columns. Either reset the database in a disposable project or continue carefully from the failed statement.
@@ -122,9 +124,64 @@ Expected fixture result:
 persisted: true
 ```
 
-The external Obsidian vault is optional. Without `OBSIDIAN_VAULT_PATH`, the included fixture at `backend/fixtures/obsidian-vault` is used.
+The included filesystem fixture is used only by tests and ingestion
+demonstrations. Runtime planning never falls back to it: published Supabase
+recipe rows and the organization's knowledge mode are the recipe source of
+truth. If Supabase is unavailable, planning returns `503 VAULT_NOT_CONFIGURED`.
 
-## 5. Connect OpenAI
+Organization knowledge is also written to the private `organization-vaults`
+bucket as Obsidian-compatible Markdown. Claude categorizes imported URLs,
+YouTube sources, PDFs, and DOCX files into folders such as `Clinical Nutrition
+Notes`, `Research`, `Articles`, `YouTube Summaries`, `Recipes/<meal>`, and
+`Draft Recipes`. Only published recipes participate in the deterministic plan.
+
+## 5. Connect Claude
+
+Add the Anthropic key used for knowledge categorization and the editable AI
+plan variant. From the repository root, create the private file first if it
+does not exist:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Then add:
+
+```env
+AI_PROVIDER=anthropic
+ANTHROPIC_API_KEY=YOUR_ANTHROPIC_KEY
+CLAUDE_MODEL=claude-sonnet-4-6
+CLAUDE_TIMEOUT_MS=60000
+```
+
+Every analysis still produces the deterministic vault-recipe plan when Claude
+is unavailable. OpenAI or OpenRouter remain optional embedding providers.
+
+Never put this key in frontend code, prefix it with `VITE_`, commit
+`backend/.env`, or store it in an organization vault. Restart both processes
+after changing the key:
+
+```powershell
+cd backend
+npm run dev
+```
+
+In a second terminal:
+
+```powershell
+cd backend
+npm run worker:knowledge
+```
+
+Verify at <http://localhost:8000/api/planner/ai-status>. A configured server
+returns `isConfigured: true`, `provider: "anthropic"`, and model
+`claude-sonnet-4-6`.
+
+On Render, add `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, and
+`CLAUDE_TIMEOUT_MS` to both `keto-diet-api` and `keto-knowledge-worker`, then
+redeploy both services.
+
+### OpenAI alternative
 
 Create an API key at <https://platform.openai.com/api-keys> and ensure API billing is enabled.
 

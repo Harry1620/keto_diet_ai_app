@@ -28,6 +28,9 @@ export interface PlanMeal {
   fat: number;
   netCarbs: number;
   calories: number;
+  portionMultiplier?: number;
+  recipeOrigin?: 'vault' | 'ai_generated';
+  publicationStatus?: 'draft' | 'published' | 'quarantined' | 'archived';
   supports: string[];
   conditions: string[];
   foods?: string[];
@@ -77,14 +80,34 @@ export interface StoredPlan {
   override_reason: string | null;
   released_at: string | null;
   created_at: string;
+  generation_group_id: string;
+  plan_variant: 'vault' | 'ai';
+  generation_status: 'generating' | 'ready' | 'failed';
+  generation_metadata: {
+    coverage_warnings?: string[];
+    rationale?: string[];
+    draft_recipe_ids?: string[];
+    fallbackReason?: string;
+  };
+  selected_for_release: boolean;
 }
 
 export interface AnalyzePlanResponse {
+  generationGroupId: string;
   generated_plan_id: string;
   markers: Record<string, number | null>;
   conditions: string[];
-  plan: PlanDay[];
-  validation: StoredPlan['validation'];
+  vaultPlan: {
+    status: 'ready' | 'failed';
+    planId: string | null;
+    coverageWarnings: string[];
+  };
+  aiPlan: {
+    status: 'ready' | 'failed';
+    planId: string | null;
+    draftRecipeIds: string[];
+    error?: string;
+  };
 }
 
 export interface ReplacementRecipe {
@@ -109,4 +132,11 @@ export interface ReplacementRecipe {
   ingredients?: Array<{ item: string; quantity: string }>;
   instructions?: string[];
   portionText?: string | null;
+  origin?: 'vault' | 'ai_generated';
+  publicationStatus?: 'draft' | 'published' | 'quarantined' | 'archived';
+}
+
+export interface ReplacementRecipePage {
+  items: ReplacementRecipe[];
+  nextCursor: string | null;
 }
