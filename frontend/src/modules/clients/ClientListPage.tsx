@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link } from 'react-router-dom';
 import { canInvitePatients, useAccount } from '../../context';
 import { apiRequest } from '../../lib/apiClient';
+import { getInvitationUrl } from '../../lib/invitationUrl';
 import type { ClientRecord, InvitationRecord } from './types';
 import './clients.css';
 
 interface CreatedInvitation {
   id: string;
   acceptancePath: string;
-  acceptanceUrl: string | null;
   token: string;
   emailSent: boolean;
   emailError?: string;
@@ -129,8 +129,7 @@ export default function ClientListPage() {
         }),
       });
       setInviteLink(
-        created.acceptanceUrl ??
-          `${window.location.origin}${created.acceptancePath}`,
+        getInvitationUrl(created.acceptancePath),
       );
       setInvitedEmail(inviteEmail);
       setEmailSent(created.emailSent);

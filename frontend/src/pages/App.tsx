@@ -24,6 +24,7 @@ import PageSkeleton, { type SkeletonPage } from '../components/PageSkeleton';
 import '../App.css';
 
 const Dashboard = lazy(() => import('../components/Dashboard'));
+const PlannerPage = lazy(() => import('../modules/planner/PlannerPage'));
 const AthletePage = lazy(() => import('../modules/athlete/AthletePage'));
 const MentalPage = lazy(() => import('../modules/mental/MentalPage'));
 const AuthPage = lazy(() => import('../modules/auth/AuthPage'));
@@ -237,6 +238,18 @@ function App() {
               element={
                 <AuthenticatedRoute>
                   <Dashboard />
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path={FEATURES.mealPlanner.path}
+              element={
+                <AuthenticatedRoute>
+                  <TenantRoute>
+                    <ProtectedRoute featureId="mealPlanner">
+                      <PlannerPage />
+                    </ProtectedRoute>
+                  </TenantRoute>
                 </AuthenticatedRoute>
               }
             />
