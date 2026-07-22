@@ -1,4 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  HeartHandshake,
+  LockKeyhole,
+  UsersRound,
+} from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context';
 import {
@@ -6,11 +14,6 @@ import {
   getIntentFromSearch,
   setAuthIntent,
 } from '../../lib/authIntent';
-import {
-  getPendingKnowledgeSetup,
-  getPendingKnowledgeSetupRoute,
-  setPendingKnowledgeSetup,
-} from '../../lib/pendingKnowledgeSetup';
 import { supabase } from '../../lib/supabase';
 import './auth.css';
 
@@ -34,29 +37,16 @@ export default function AuthPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [setupUrl, setSetupUrl] = useState(() => {
-    const pending = getPendingKnowledgeSetup();
-    return pending?.kind === 'url' ? pending.url : '';
-  });
-  const [setupChoice, setSetupChoice] = useState<'url' | 'ai' | null>(() => {
-    const pending = getPendingKnowledgeSetup();
-    return pending?.kind === 'url'
-      ? 'url'
-      : pending?.kind === 'ai_recipe_coverage'
-        ? 'ai'
-        : null;
-  });
-  const [setupError, setSetupError] = useState('');
 
   const destination =
     (location.state as LocationState | null)?.from || '/';
   const searchIntent = getIntentFromSearch(location.search);
   const currentIntent = searchIntent ?? getAuthIntent();
-  const showKnowledgeSetup =
-    mode !== 'reset' &&
+  const isPractice =
     currentIntent?.type !== 'individual' &&
     currentIntent?.type !== 'invitation';
 
@@ -100,6 +90,12 @@ export default function AuthPage() {
       }
 
       if (mode === 'signup') {
+        if (isPractice) {
+          setAuthIntent({
+            type: 'organization',
+            returnTo: '/knowledge?setup=recipes',
+          });
+        }
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
@@ -136,6 +132,13 @@ export default function AuthPage() {
     setSubmitting(true);
     setError('');
 
+    if (mode === 'signup' && isPractice) {
+      setAuthIntent({
+        type: 'organization',
+        returnTo: '/knowledge?setup=recipes',
+      });
+    }
+
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -147,41 +150,6 @@ export default function AuthPage() {
       setError(oauthError.message);
       setSubmitting(false);
     }
-  }
-
-  function stageKnowledgeUrl(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSetupError('');
-
-    try {
-      const pending = setPendingKnowledgeSetup({
-        kind: 'url',
-        url: setupUrl,
-      });
-      if (pending.kind !== 'url') return;
-      setSetupUrl(pending.url);
-      setSetupChoice('url');
-      setAuthIntent({
-        type: 'organization',
-        returnTo: getPendingKnowledgeSetupRoute(pending),
-      });
-    } catch (caughtError) {
-      setSetupError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Enter a valid public recipe link.',
-      );
-    }
-  }
-
-  function stageAiCoverage() {
-    const pending = setPendingKnowledgeSetup({ kind: 'ai_recipe_coverage' });
-    setSetupChoice('ai');
-    setSetupError('');
-    setAuthIntent({
-      type: 'organization',
-      returnTo: getPendingKnowledgeSetupRoute(pending),
-    });
   }
 
   return (
@@ -219,57 +187,20 @@ export default function AuthPage() {
                 : 'Invite clients, organize their nutrition plans, and track daily progress without losing the human context behind the numbers.'}
           </p>
 
-          {showKnowledgeSetup && (
-            <section className="auth-vault-setup" aria-labelledby="vault-setup-title">
-              <div className="auth-vault-heading">
-                <span>Optional setup</span>
-                <h2 id="vault-setup-title">Build your recipe vault</h2>
-              </div>
-
-              <form className="auth-vault-url" onSubmit={stageKnowledgeUrl}>
-                <label htmlFor="recipe-source-url">
-                  Paste a recipe page, website, or YouTube link.
-                  <small>We’ll organize it after you securely sign in.</small>
-                </label>
-                <div>
-                  <input
-                    id="recipe-source-url"
-                    type="url"
-                    inputMode="url"
-                    maxLength={2048}
-                    value={setupUrl}
-                    onChange={(event) => setSetupUrl(event.target.value)}
-                    placeholder="https://example.com/recipes"
-                    required
-                  />
-                  <button type="submit">
-                    {setupChoice === 'url' ? 'Link ready' : 'Use link'}
-                  </button>
-                </div>
-              </form>
-
-              <div className="auth-vault-divider"><span>or</span></div>
-
-              <button
-                className={`auth-vault-ai ${setupChoice === 'ai' ? 'selected' : ''}`}
-                type="button"
-                onClick={stageAiCoverage}
-              >
-                <span>
-                  <strong>Use AI to make recipes</strong>
-                  <small>No recipes to upload? AI can prepare a starter set for your review.</small>
-                </span>
-                <b aria-hidden="true">{setupChoice === 'ai' ? 'Ready' : 'Choose'}</b>
-              </button>
-
-              {setupError && <p className="auth-vault-error">{setupError}</p>}
-              {setupChoice && !setupError && (
-                <p className="auth-vault-ready">
-                  Saved for after sign-in. Continue with your account on the right.
-                </p>
-              )}
-            </section>
-          )}
+          {isPractice && <div className="auth-story-points" aria-label="Practice benefits">
+            <article>
+              <HeartHandshake aria-hidden="true" />
+              <span><strong>Human-led planning</strong><small>AI assists. Your care team decides.</small></span>
+            </article>
+            <article>
+              <UsersRound aria-hidden="true" />
+              <span><strong>One client workspace</strong><small>Reports, recipes, plans, and progress together.</small></span>
+            </article>
+            <article>
+              <CheckCircle2 aria-hidden="true" />
+              <span><strong>Review before release</strong><small>Every plan stays editable and accountable.</small></span>
+            </article>
+          </div>}
         </div>
 
         <div className="auth-proof">
@@ -355,17 +286,26 @@ export default function AuthPage() {
             {mode !== 'reset' && (
               <label className="auth-field">
                 <span>Password</span>
-                <input
-                  type="password"
-                  autoComplete={
-                    mode === 'signup' ? 'new-password' : 'current-password'
-                  }
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  minLength={8}
-                  placeholder="At least 8 characters"
-                  required
-                />
+                <div className="auth-password-field">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={
+                      mode === 'signup' ? 'new-password' : 'current-password'
+                    }
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    minLength={8}
+                    placeholder="At least 8 characters"
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </label>
             )}
 
@@ -418,6 +358,11 @@ export default function AuthPage() {
               </button>
             )}
           </div>
+
+          <p className="auth-security-note">
+            <LockKeyhole size={14} aria-hidden="true" />
+            Recipe and client data are added only after secure sign-in.
+          </p>
         </div>
       </main>
     </div>

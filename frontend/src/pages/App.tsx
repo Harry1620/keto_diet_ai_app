@@ -158,7 +158,7 @@ function App() {
 
   return (
     <div className="app-container">
-      <main className="main-content">
+      <main className={`main-content ${isAuthRoute ? 'main-content-auth' : ''}`}>
         <Suspense fallback={<PageSkeleton page={skeletonPage} />}>
           <Routes>
             <Route path="/welcome" element={<WelcomePage />} />

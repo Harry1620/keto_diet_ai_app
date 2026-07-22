@@ -75,6 +75,8 @@ export default function KnowledgeBasePage() {
   const [coverage, setCoverage] = useState<RecipeCoverageResponse | null>(null);
   const [coverageLoading, setCoverageLoading] = useState(false);
   const [generationJob, setGenerationJob] = useState<AiRecipeGenerationJob | null>(null);
+  const showRecipeSetupWelcome =
+    searchParams.get('setup') === 'recipes' && !pendingSetup;
 
   const organizationId = activeOrganization?.organization.id ?? '';
   const canManage = Boolean(
@@ -569,6 +571,40 @@ export default function KnowledgeBasePage() {
         </section>
       )}
 
+      {showRecipeSetupWelcome && (
+        <section className="knowledge-setup-confirmation knowledge-setup-welcome">
+          <div className="knowledge-setup-icon">
+            <Sparkles size={22} />
+          </div>
+          <div className="knowledge-setup-copy">
+            <span>Workspace ready</span>
+            <h2>Build your recipe vault</h2>
+            <p>
+              Add trusted recipe links and documents, or ask AI to prepare only
+              the missing recipes as drafts for your review.
+            </p>
+            <dl>
+              <div><dt>Active organization</dt><dd>{activeOrganization.organization.name}</dd></div>
+              <div><dt>Published coverage</dt><dd>{coverage ? `${Object.values(coverage.mealTypes).reduce((sum, meal) => sum + meal.published, 0)} eligible recipes` : 'Calculating...'}</dd></div>
+              <div><dt>Awaiting review</dt><dd>{aiDrafts.length} AI drafts</dd></div>
+            </dl>
+          </div>
+          <div className="knowledge-setup-actions">
+            <a className="primary" href="#knowledge-import">Add recipe links</a>
+            <button
+              type="button"
+              disabled={submitting || coverageLoading || coverage?.sufficient || coverage?.draftsWouldSatisfy}
+              onClick={() => void queueAiCoverage()}
+            >
+              Use AI for missing recipes
+            </button>
+            <button type="button" onClick={() => navigate('/knowledge', { replace: true })}>
+              I’ll do this later
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="knowledge-metrics" aria-label="Knowledge summary">
         <div><strong>{sources.length}</strong><span>Sources</span></div>
         <div><strong>{totals.published}</strong><span>Published notes</span></div>
@@ -632,7 +668,7 @@ export default function KnowledgeBasePage() {
         </div>
       </section>
 
-      <section className="knowledge-import-band">
+      <section className="knowledge-import-band" id="knowledge-import">
         <form onSubmit={(event) => void submitUrl(event)}>
           <div className="knowledge-section-heading">
             <Link2 size={19} />

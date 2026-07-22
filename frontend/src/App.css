@@ -527,6 +527,22 @@ input:focus {
   box-sizing: border-box;
 }
 
+.main-content.main-content-auth {
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 860px) {
+  .main-content.main-content-auth {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
+
 /* =========================
    HOME PAGE
 ========================= */
