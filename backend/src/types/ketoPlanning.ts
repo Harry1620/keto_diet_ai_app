@@ -59,7 +59,6 @@ export type RecipePublicationStatus =
 
 export interface KetoRecipe {
   id: string;
-  organizationId?: string | null;
   sourcePath: string;
   title: string;
   mealType: CanonicalMealType;
@@ -79,8 +78,6 @@ export interface KetoRecipe {
   containsMeat: boolean;
   containsSeafood: boolean;
   ketoSafe: boolean;
-  origin?: RecipeOrigin;
-  publicationStatus?: RecipePublicationStatus;
   foods?: string[];
   ingredients?: Array<{ item: string; quantity: string }>;
   instructions?: string[];
@@ -88,7 +85,6 @@ export interface KetoRecipe {
 }
 
 export interface KetoMealPlanInput {
-  organizationId?: string | null;
   profile: KetoUserProfile;
   goal: CanonicalGoal;
   dietType: CanonicalDietType;

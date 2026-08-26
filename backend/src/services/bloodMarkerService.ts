@@ -14,7 +14,7 @@ export interface CanonicalBloodReportExtraction {
     code?: BloodMarkerExtractionCode;
     detectedMarkers: string[];
     message?: string;
-    extractionMethod?: 'digital_pdf' | 'google_document_ai';
+    extractionMethod?: 'digital_pdf';
     confidence: number;
     unresolvedMarkers: string[];
     conflicts: Array<{
@@ -254,14 +254,6 @@ export async function extractCanonicalBloodMarkersFromPdf(
       };
     }
 
-    const ocrExtraction = await extractWithGoogleDocumentAi(buffer);
-    if (ocrExtraction) {
-      return {
-        markers: ocrExtraction.markers,
-        reportHash,
-        validation: ocrExtraction.validation,
-      };
-    }
     return { markers: extraction.markers, reportHash, validation: extraction.validation };
   } catch (error) {
     console.error('Canonical blood marker extraction failed:', error);
@@ -282,64 +274,3 @@ export async function extractCanonicalBloodMarkersFromPdf(
   }
 }
 
-async function extractWithGoogleDocumentAi(
-  buffer: Buffer,
-): Promise<Pick<CanonicalBloodReportExtraction, 'markers' | 'validation'> | null> {
-  const text = await extractPdfTextWithGoogleDocumentAi(buffer);
-  if (!text) return null;
-
-  const extraction = extractCanonicalBloodMarkersFromText(text);
-  return {
-    markers: extraction.markers,
-    validation: {
-      ...extraction.validation,
-      extractionMethod: 'google_document_ai',
-      confidence: extraction.validation.readable
-        ? Math.min(extraction.validation.confidence, 0.8)
-        : 0,
-      requiresConfirmation: extraction.validation.readable,
-      message: extraction.validation.readable
-        ? undefined
-        : extraction.validation.message,
-    },
-  };
-}
-
-export async function extractPdfTextWithGoogleDocumentAi(
-  buffer: Buffer,
-): Promise<string | null> {
-  const projectId = process.env.GOOGLE_DOCUMENT_AI_PROJECT_ID?.trim();
-  const location = process.env.GOOGLE_DOCUMENT_AI_LOCATION?.trim();
-  const processorId = process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID?.trim();
-  if (!projectId || !location || !processorId) return null;
-
-  try {
-    const { DocumentProcessorServiceClient } = await import(
-      '@google-cloud/documentai'
-    );
-    const serviceAccountJson =
-      process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
-    const credentials = serviceAccountJson
-      ? (JSON.parse(serviceAccountJson) as {
-          client_email: string;
-          private_key: string;
-        })
-      : undefined;
-    const client = new DocumentProcessorServiceClient({
-      apiEndpoint: `${location}-documentai.googleapis.com`,
-      credentials,
-    });
-    const name = client.processorPath(projectId, location, processorId);
-    const [result] = await client.processDocument({
-      name,
-      rawDocument: {
-        content: buffer.toString('base64'),
-        mimeType: 'application/pdf',
-      },
-    });
-    return result.document?.text ?? null;
-  } catch (error) {
-    console.error('Google Document AI blood report OCR failed:', error);
-    return null;
-  }
-}

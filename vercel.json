@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd frontend && npm install && npm run build",
+  "buildCommand": "cd frontend && pnpm install --frozen-lockfile && pnpm build",
   "outputDirectory": "frontend/dist",
   "framework": "vite",
   "rewrites": [

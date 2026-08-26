@@ -1,23 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import type { CanonicalMealType, KetoRecipe } from '../types/ketoPlanning';
-import { calculateRecipeCoverage } from './recipeCoverageService';
+import type {
+  CanonicalDietType,
+  CanonicalMealType,
+  KetoMealPlanInput,
+  KetoRecipe,
+  Weekday,
+} from '../types/ketoPlanning';
+import { analyzeRecipeCoverage } from './recipeCoverageService';
 
 const mealTypes: CanonicalMealType[] = ['breakfast', 'lunch', 'snack', 'dinner'];
 
 function recipe(input: {
   id: string;
   mealType: CanonicalMealType;
-  status?: 'published' | 'draft';
+  vegan?: boolean;
   nonVeg?: boolean;
 }): KetoRecipe {
   const nonVeg = input.nonVeg ?? false;
+  const vegan = input.vegan ?? !nonVeg;
   return {
     id: input.id,
-    organizationId: 'org-1',
     sourcePath: `Recipes/${input.mealType}/${input.id}.md`,
     title: input.id,
     mealType: input.mealType,
-    diet: nonVeg ? ['keto_non_vegetarian'] : ['keto_vegetarian', 'keto_vegan'],
+    diet: [],
     supports: [],
     conditions: [],
     protein: 20,
@@ -26,50 +32,91 @@ function recipe(input: {
     calories: 380,
     fiber: 5,
     vegetarian: !nonVeg,
-    vegan: !nonVeg,
+    vegan,
     nonVeg,
-    containsDairy: false,
+    containsDairy: !vegan && !nonVeg,
     containsEggs: false,
     containsMeat: nonVeg,
     containsSeafood: false,
     ketoSafe: true,
-    origin: input.status === 'draft' ? 'ai_generated' : 'vault',
-    publicationStatus: input.status ?? 'published',
-    foods: [],
-    ingredients: [{ item: nonVeg ? 'chicken' : 'tofu', quantity: '100 g' }],
-    instructions: ['Cook.'],
-    portionText: '1 serving',
   };
 }
 
-describe('recipe coverage', () => {
-  it('requires four published recipes for every vegetarian meal type', () => {
+function request(
+  dietType: CanonicalDietType,
+  nonVegDays: Weekday[] = [],
+): KetoMealPlanInput {
+  return {
+    profile: { age: 35, gender: 'female', heightCm: 165, weightKg: 70 },
+    goal: 'maintenance',
+    dietType,
+    nonVegDays,
+    markers: {
+      vitamin_d: null,
+      vitamin_b12: null,
+      hba1c: null,
+      fasting_glucose: null,
+      hdl: null,
+      ldl: null,
+      triglycerides: null,
+      hemoglobin: null,
+      ferritin: null,
+      crp: null,
+    },
+  };
+}
+
+describe('standalone recipe coverage', () => {
+  it('accepts complete bundled vegetarian coverage', () => {
     const recipes = mealTypes.flatMap((mealType) =>
-      Array.from({ length: 4 }, (_, index) => recipe({ id: `${mealType}-${index}`, mealType })),
+      Array.from({ length: 4 }, (_, index) =>
+        recipe({ id: `${mealType}-${index}`, mealType, vegan: false }),
+      ),
     );
-    const coverage = calculateRecipeCoverage({ recipes, dietType: 'keto_vegetarian' });
-    expect(coverage.sufficient).toBe(true);
-    expect(coverage.mealTypes.breakfast).toMatchObject({ published: 4, target: 4, missing: 0 });
+
+    expect(
+      analyzeRecipeCoverage({ recipes, request: request('keto_vegetarian') }),
+    ).toEqual({ warnings: [], missingMealTypes: [] });
   });
 
-  it('counts drafts separately and prevents unnecessary generation', () => {
-    const recipes = mealTypes.flatMap((mealType) => [
-      ...Array.from({ length: 3 }, (_, index) => recipe({ id: `${mealType}-p-${index}`, mealType })),
-      recipe({ id: `${mealType}-draft`, mealType, status: 'draft' }),
-    ]);
-    const coverage = calculateRecipeCoverage({ recipes, dietType: 'keto_vegan' });
-    expect(coverage.sufficient).toBe(false);
-    expect(coverage.draftsWouldSatisfy).toBe(true);
-    expect(coverage.mealTypes.lunch).toMatchObject({ published: 3, eligibleDrafts: 1, missing: 0 });
+  it('reports missing meal types for the requested diet', () => {
+    const recipes = mealTypes
+      .filter((mealType) => mealType !== 'snack')
+      .map((mealType) => recipe({ id: mealType, mealType, vegan: true }));
+
+    const coverage = analyzeRecipeCoverage({
+      recipes,
+      request: request('keto_vegan'),
+    });
+
+    expect(coverage.missingMealTypes).toEqual(['snack']);
+    expect(coverage.warnings).toContain(
+      'snack has 0 eligible recipes; four are recommended for weekly variety.',
+    );
   });
 
-  it('requires restricted-day vegetarian and allowed-day non-veg coverage', () => {
-    const recipes = mealTypes.flatMap((mealType) => [
-      ...Array.from({ length: 4 }, (_, index) => recipe({ id: `${mealType}-v-${index}`, mealType })),
-      ...Array.from({ length: 2 }, (_, index) => recipe({ id: `${mealType}-n-${index}`, mealType, nonVeg: true })),
-    ]);
-    const coverage = calculateRecipeCoverage({ recipes, dietType: 'keto_non_vegetarian' });
-    expect(coverage.sufficient).toBe(true);
-    expect(coverage.mealTypes.dinner).toMatchObject({ published: 6, target: 6, nonVegTarget: 2 });
+  it('allows non-vegetarian recipes only on selected days', () => {
+    const nonVegRecipes = mealTypes.map((mealType) =>
+      recipe({ id: `${mealType}-non-veg`, mealType, nonVeg: true }),
+    );
+    const mixedRecipes = [
+      ...nonVegRecipes,
+      ...mealTypes.map((mealType) =>
+        recipe({ id: `${mealType}-vegetarian`, mealType, vegan: false }),
+      ),
+    ];
+
+    expect(
+      analyzeRecipeCoverage({
+        recipes: mixedRecipes,
+        request: request('keto_non_vegetarian', ['friday']),
+      }).missingMealTypes,
+    ).toEqual([]);
+    expect(
+      analyzeRecipeCoverage({
+        recipes: nonVegRecipes,
+        request: request('keto_non_vegetarian', ['friday']),
+      }).missingMealTypes,
+    ).toEqual(mealTypes);
   });
 });

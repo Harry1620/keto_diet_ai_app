@@ -1,9 +1,9 @@
-import { supabase } from './supabase';
-
 const DEFAULT_API_BASE = import.meta.env.DEV
-  ? 'http://localhost:8000'
+  ? ''
   : 'https://keto-diet-api.onrender.com';
-const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).trim();
+export const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE)
+  .trim()
+  .replace(/\/$/, '');
 
 export class ApiRequestError extends Error {
   status: number;
@@ -28,15 +28,15 @@ async function readResponse<T>(response: Response): Promise<T> {
     | null;
 
   if (!response.ok) {
-    const errorMessage =
+    const message =
       body &&
       typeof body === 'object' &&
       'error' in body &&
       typeof body.error === 'string'
         ? body.error
-        : null;
+        : 'Request failed';
     throw new ApiRequestError(
-      errorMessage || 'Request failed',
+      message,
       response.status,
       body && typeof body === 'object'
         ? (body as Record<string, unknown>)
@@ -48,30 +48,6 @@ async function readResponse<T>(response: Response): Promise<T> {
 }
 
 export async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  if (!session) {
-    throw new Error('Authentication required');
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-      ...options.headers,
-    },
-  });
-
-  return readResponse<T>(response);
-}
-
-export async function publicApiRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
@@ -90,44 +66,10 @@ export async function apiFormRequest<T>(
   formData: FormData,
   options: Omit<RequestInit, 'body'> = {},
 ): Promise<T> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) throw new Error('Authentication required');
-
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     method: options.method ?? 'POST',
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      ...options.headers,
-    },
     body: formData,
   });
   return readResponse<T>(response);
-}
-
-export async function apiBlobRequest(
-  path: string,
-  options: RequestInit = {},
-): Promise<Blob> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) throw new Error('Authentication required');
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      ...options.headers,
-    },
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as {
-      error?: string;
-    } | null;
-    throw new Error(body?.error || 'Request failed');
-  }
-  return response.blob();
 }

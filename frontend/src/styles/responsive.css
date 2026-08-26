@@ -43,7 +43,7 @@ body {
   overflow-x: clip;
 }
 
-.main-content:not(.main-content-auth) {
+.main-content {
   width: 100%;
   min-width: 0;
   padding-left: env(safe-area-inset-left, 0px);
@@ -89,29 +89,13 @@ textarea {
   resize: vertical;
 }
 
-:where(.knowledge-page, .plan-studio, .organization-settings-page) {
-  width: min(
-    var(--device-content-max),
-    calc(100% - (var(--device-gutter) * 2))
-  );
-}
-
 :where(.dashboard-page, .planner-page, .mental-page, .page-container) {
   width: min(100%, var(--device-content-max));
-}
-
-:where(.clients-page, .client-profile-page) {
-  padding-left: var(--device-gutter);
-  padding-right: var(--device-gutter);
 }
 
 :where(
   .features-grid,
   .dashboard-grid,
-  .knowledge-metrics,
-  .knowledge-coverage-grid,
-  .plan-generation,
-  .meal-editor-list,
   .sports-goals-grid,
   .sports-session-grid
 ) > * {
@@ -119,11 +103,7 @@ textarea {
 }
 
 :where(
-  .knowledge-source-main,
-  .knowledge-setup-copy,
-  .feature-description,
-  .client-card,
-  .meal-fields
+  .feature-description
 ) {
   overflow-wrap: anywhere;
 }
@@ -146,27 +126,6 @@ textarea {
     grid-template-columns: 1fr;
   }
 
-  .app-container :where(.clients-hero, .plan-studio-header) {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .app-container .plan-status-block {
-    justify-items: start;
-  }
-
-  .app-container .knowledge-header-actions {
-    width: 100%;
-  }
-
-  .app-container .knowledge-header-actions > * {
-    min-width: 0;
-  }
-
-  .app-container .knowledge-coverage-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .app-container .bottom-nav-inner {
     width: 100%;
     max-width: 100%;
@@ -182,11 +141,6 @@ textarea {
 @media (max-width: 379px) {
   :root {
     --device-gutter: 11px;
-  }
-
-  .app-container .knowledge-coverage-grid,
-  .app-container .knowledge-metrics {
-    grid-template-columns: 1fr;
   }
 
   .app-container .hero-metric-chip {
@@ -225,12 +179,8 @@ textarea {
 }
 
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 1023px) {
-  .main-content:not(.main-content-auth) {
+  .main-content {
     padding-top: 12px;
-  }
-
-  .app-container :where(.clients-page, .client-profile-page) {
-    padding-top: 22px;
   }
 }
 
@@ -256,8 +206,7 @@ textarea {
 
 @media print {
   .bottom-nav,
-  .theme-switcher,
-  .knowledge-header-actions {
+  .theme-switcher {
     display: none !important;
   }
 

@@ -59,12 +59,13 @@ function calculateTargets(input: KetoMealPlanInput): NutritionTargets {
     5 * input.profile.age +
     genderOffset;
   const maintenanceCalories = Math.round(bmr * 1.2);
-  const calories =
+  const adjustedCalories =
     input.goal === 'weight_loss'
       ? maintenanceCalories - 500
       : input.goal === 'weight_gain'
         ? maintenanceCalories + 300
         : maintenanceCalories;
+  const calories = Math.min(4000, Math.max(1200, adjustedCalories));
   const hasGlucoseConcern =
     input.markers.hba1c !== null && input.markers.hba1c >= 5.7 ||
     input.markers.fasting_glucose !== null &&
@@ -152,8 +153,6 @@ function scoreRecipe(
   score += Math.max(0, 12 - recipe.netCarbs);
   score += Math.min(recipe.protein / 5, 8);
   score -= recipeUseCount * 10;
-  if (recipe.organizationId) score += 100;
-
   return score;
 }
 
@@ -174,8 +173,8 @@ function toPlannedMeal(recipe: KetoRecipe): PlannedKetoMeal {
     netCarbs: recipe.netCarbs,
     calories: recipe.calories,
     portionMultiplier: 1,
-    recipeOrigin: recipe.origin ?? 'vault',
-    publicationStatus: recipe.publicationStatus ?? 'published',
+    recipeOrigin: 'vault',
+    publicationStatus: 'published',
     supports: recipe.supports,
     conditions: recipe.conditions,
     foods: recipe.foods ?? [],
@@ -209,10 +208,7 @@ function chooseRecipe(input: {
       ),
     );
 
-  const fallbackCandidates = input.recipes.filter(
-    (recipe) => recipe.mealType === input.mealType && recipe.ketoSafe,
-  );
-  let usableCandidates = candidates.length > 0 ? candidates : fallbackCandidates;
+  let usableCandidates = candidates;
 
   const repeatSafeCandidates = usableCandidates.filter(
     (recipe) => (input.useCounts.get(recipe.id) ?? 0) < input.maxRecipeRepeats,
@@ -258,7 +254,7 @@ export async function generateDeterministicKetoPlan(
   recipePool?: KetoRecipe[],
 ): Promise<GeneratedKetoPlan> {
   const recipes =
-    recipePool ?? (await listValidatedRecipes(input.organizationId));
+    recipePool ?? (await listValidatedRecipes());
   const conditions = detectKetoConditions(input.markers, input.profile);
   const targets = calculateTargets(input);
   const useCounts = new Map<string, number>();

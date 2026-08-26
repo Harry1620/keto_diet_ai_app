@@ -8,8 +8,7 @@ import type {
   SportsGoal,
   SportsStats,
 } from './types';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { API_BASE } from '../../lib/apiClient';
 
 const ATHLETE_PROFILE_KEY = 'sports:athlete-profile';
 const ATHLETE_HISTORY_KEY = 'sports:score-history';

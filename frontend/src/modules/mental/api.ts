@@ -9,8 +9,7 @@
  */
 
 import type { WellnessCheckIn, WellnessInsights } from './types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { API_BASE } from '../../lib/apiClient';
 
 interface CheckInResponse {
   success: boolean;
@@ -30,7 +29,7 @@ interface StatusResponse {
  */
 export async function submitCheckIn(checkIn: WellnessCheckIn): Promise<CheckInResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/mental/checkin`, {
+    const response = await fetch(`${API_BASE}/api/mental/checkin`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -61,7 +60,7 @@ export async function submitCheckIn(checkIn: WellnessCheckIn): Promise<CheckInRe
  */
 export async function getInsights(checkIn: WellnessCheckIn): Promise<CheckInResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/mental/insights`, {
+    const response = await fetch(`${API_BASE}/api/mental/insights`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -92,7 +91,7 @@ export async function getInsights(checkIn: WellnessCheckIn): Promise<CheckInResp
  */
 export async function getStatus(): Promise<StatusResponse | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/mental/status`);
+    const response = await fetch(`${API_BASE}/api/mental/status`);
     
     if (!response.ok) {
       return null;
