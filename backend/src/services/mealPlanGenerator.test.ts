@@ -87,4 +87,37 @@ describe('meal plan generation', () => {
     expect(result.validation.keto_compliant).toBe(true);
     expect(elapsedMs).toBeLessThan(5000);
   });
+
+  it.each([
+    ['keto_vegetarian', []],
+    ['keto_vegan', []],
+    ['keto_non_vegetarian', ['tuesday', 'thursday', 'saturday']],
+  ] as const)('generates a bundled %s plan', async (dietType, nonVegDays) => {
+    const result = await generateDeterministicKetoPlan({
+      profile: {
+        age: 35,
+        gender: 'female',
+        heightCm: 165,
+        weightKg: 70,
+      },
+      goal: 'maintenance',
+      dietType,
+      nonVegDays: [...nonVegDays],
+      markers: {
+        vitamin_d: 30,
+        vitamin_b12: 400,
+        hba1c: 5.4,
+        fasting_glucose: 90,
+        hdl: 55,
+        ldl: 100,
+        triglycerides: 100,
+        hemoglobin: 13,
+        ferritin: 50,
+        crp: 1,
+      },
+    });
+
+    expect(result.plan).toHaveLength(7);
+    expect(result.validation.keto_compliant).toBe(true);
+  });
 });

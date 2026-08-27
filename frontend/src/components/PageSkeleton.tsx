@@ -1,6 +1,6 @@
 import '../App.css';
 
-export type SkeletonPage = 'home' | 'planner' | 'recipes' | 'athlete' | 'mental';
+export type SkeletonPage = 'home' | 'planner' | 'athlete' | 'mental';
 
 interface PageSkeletonProps {
   page?: SkeletonPage;
@@ -11,7 +11,6 @@ interface PageSkeletonProps {
 const cardCounts: Record<SkeletonPage, number> = {
   home: 4,
   planner: 3,
-  recipes: 3,
   athlete: 4,
   mental: 5,
 };

@@ -19,7 +19,7 @@ import { Router, Request, Response } from 'express';
 import type { WellnessCheckIn } from '../types';
 import { generateInsights, validateCheckIn } from '../services/mentalWellnessService';
 
-const router = Router();
+const router: Router = Router();
 
 /**
  * POST /api/mental/checkin

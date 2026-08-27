@@ -1,215 +1,150 @@
-import { KetoRecipe } from '../types/ketoPlanning';
-import type { ScannedKnowledgeNote } from './knowledgeGraphService';
+import { createHash } from 'crypto';
+import { promises as fs } from 'fs';
+import path from 'path';
+import type { CanonicalMealType, KetoRecipe } from '../types/ketoPlanning';
 
-export class VaultUnavailableError extends Error {
-  code = 'VAULT_NOT_CONFIGURED' as const;
+const MEAL_TYPES = new Set<CanonicalMealType>([
+  'breakfast',
+  'lunch',
+  'snack',
+  'dinner',
+]);
 
-  constructor(message = 'The organization recipe vault is not configured.') {
-    super(message);
-    this.name = 'VaultUnavailableError';
-  }
+function fixtureRoot(): string {
+  return path.resolve(__dirname, '../../fixtures/obsidian-vault/Recipes');
 }
 
-function getString(value: unknown): string {
+function scalar(value: string): string | number | boolean {
+  const trimmed = value.trim();
+  if (trimmed === 'true') return true;
+  if (trimmed === 'false') return false;
+  const numeric = Number(trimmed);
+  return trimmed !== '' && Number.isFinite(numeric) ? numeric : trimmed;
+}
+
+function parseFrontmatter(source: string): Record<string, unknown> | null {
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return null;
+
+  const result: Record<string, unknown> = {};
+  let activeList: string | null = null;
+  for (const line of match[1].split(/\r?\n/)) {
+    const listItem = line.match(/^\s+-\s+(.+)$/);
+    if (listItem && activeList) {
+      (result[activeList] as unknown[]).push(scalar(listItem[1]));
+      continue;
+    }
+
+    const entry = line.match(/^([a-z_]+):\s*(.*)$/i);
+    if (!entry) continue;
+    const [, key, rawValue] = entry;
+    if (rawValue === '') {
+      result[key] = [];
+      activeList = key;
+    } else {
+      result[key] = scalar(rawValue);
+      activeList = null;
+    }
+  }
+  return result;
+}
+
+function stringValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function getNumber(value: unknown): number {
+function numberValue(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function getOptionalNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+function booleanValue(value: unknown): boolean {
+  return value === true;
 }
 
-function getBoolean(value: unknown): boolean {
-  return typeof value === 'boolean' ? value : false;
-}
-
-function getStringArray(value: unknown): string[] {
+function stringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
     : [];
 }
 
-function toRecipe(note: ScannedKnowledgeNote): KetoRecipe {
+function bodyList(source: string, heading: string): string[] {
+  const match = source.match(new RegExp(`## ${heading}\\r?\\n([\\s\\S]*?)(?=\\r?\\n## |$)`, 'i'));
+  if (!match) return [];
+  return match[1]
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:- |\d+\.\s*)/, '').trim())
+    .filter(Boolean);
+}
+
+function toRecipe(source: string, sourcePath: string): KetoRecipe | null {
+  const data = parseFrontmatter(source);
+  if (!data || data.type !== 'recipe') return null;
+
+  const title = stringValue(data.title);
+  const mealType = stringValue(data.meal_type) as CanonicalMealType;
+  const protein = numberValue(data.protein);
+  const fat = numberValue(data.fat);
+  const netCarbs = numberValue(data.net_carbs);
+  const calories = numberValue(data.calories);
+  if (
+    !title || !MEAL_TYPES.has(mealType) ||
+    protein <= 0 || fat <= 0 || calories <= 0 ||
+    netCarbs < 0 || netCarbs > 12 || data.keto_safe !== true
+  ) {
+    return null;
+  }
+
   return {
-    id: note.contentHash.slice(0, 16),
-    organizationId: null,
-    sourcePath: note.relativePath,
-    title: getString(note.frontmatter.title),
-    mealType: getString(note.frontmatter.meal_type) as KetoRecipe['mealType'],
-    diet: getStringArray(note.frontmatter.diet),
-    supports: getStringArray(note.frontmatter.supports),
-    conditions: getStringArray(note.frontmatter.conditions),
-    protein: getNumber(note.frontmatter.protein),
-    fat: getNumber(note.frontmatter.fat),
-    netCarbs: getNumber(note.frontmatter.net_carbs),
-    calories: getNumber(note.frontmatter.calories),
-    fiber: getOptionalNumber(note.frontmatter.fiber),
-    vegetarian: getBoolean(note.frontmatter.vegetarian),
-    vegan: getBoolean(note.frontmatter.vegan),
-    nonVeg: getBoolean(note.frontmatter.non_veg),
-    containsDairy: getBoolean(note.frontmatter.contains_dairy),
-    containsEggs: getBoolean(note.frontmatter.contains_eggs),
-    containsMeat: getBoolean(note.frontmatter.contains_meat),
-    containsSeafood: getBoolean(note.frontmatter.contains_seafood),
-    ketoSafe: getBoolean(note.frontmatter.keto_safe),
-    origin: 'vault',
-    publicationStatus: 'published',
-    foods: getStringArray(note.frontmatter.foods),
-    ingredients: [],
-    instructions: [],
-    portionText: null,
+    id: createHash('sha256').update(source).digest('hex').slice(0, 16),
+    sourcePath,
+    title,
+    mealType,
+    diet: stringArray(data.diet),
+    supports: stringArray(data.supports),
+    conditions: stringArray(data.conditions),
+    protein,
+    fat,
+    netCarbs,
+    calories,
+    fiber: numberValue(data.fiber) || null,
+    vegetarian: booleanValue(data.vegetarian),
+    vegan: booleanValue(data.vegan),
+    nonVeg: booleanValue(data.non_veg),
+    containsDairy: booleanValue(data.contains_dairy),
+    containsEggs: booleanValue(data.contains_eggs),
+    containsMeat: booleanValue(data.contains_meat),
+    containsSeafood: booleanValue(data.contains_seafood),
+    ketoSafe: true,
+    foods: bodyList(source, 'Ingredients'),
+    ingredients: bodyList(source, 'Ingredients').map((item) => ({ item, quantity: '' })),
+    instructions: bodyList(source, 'Instructions'),
+    portionText: typeof data.servings === 'number' ? `${data.servings} serving${data.servings === 1 ? '' : 's'}` : null,
   };
 }
 
-// Kept as a pure mapper for ingestion scripts and fixture-focused tests. Runtime
-// planning never scans the bundled filesystem vault.
-export function mapValidatedVaultNotes(notes: ScannedKnowledgeNote[]): KetoRecipe[] {
-  return notes
-    .filter((note) => note.noteType === 'recipe' && note.recipeValidation?.valid)
-    .map(toRecipe);
+async function markdownFiles(directory: string): Promise<string[]> {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return markdownFiles(fullPath);
+    return entry.isFile() && entry.name.endsWith('.md') ? [fullPath] : [];
+  }));
+  return nested.flat();
 }
 
-export async function listValidatedVaultRecipes(): Promise<KetoRecipe[]> {
-  const { scanKnowledgeVault } = await import('./knowledgeGraphService');
-  const scanResult = await scanKnowledgeVault();
-  return mapValidatedVaultNotes(scanResult.notes);
+let recipeCache: KetoRecipe[] | null = null;
+
+export async function listValidatedRecipes(): Promise<KetoRecipe[]> {
+  if (recipeCache) return recipeCache;
+  const root = fixtureRoot();
+  const files = await markdownFiles(root);
+  const recipes = await Promise.all(files.map(async (file) => {
+    const source = await fs.readFile(file, 'utf8');
+    const sourcePath = path.relative(path.dirname(root), file).replace(/\\/g, '/');
+    return toRecipe(source, sourcePath);
+  }));
+  recipeCache = recipes.filter((recipe): recipe is KetoRecipe => recipe !== null);
+  return recipeCache;
 }
 
-function hasSupabaseEnvironment(): boolean {
-  return Boolean(
-    process.env.SUPABASE_URL?.trim() &&
-      process.env.SUPABASE_SECRET_KEY?.trim(),
-  );
-}
-
-export function toStoredRecipe(row: Record<string, unknown>): KetoRecipe {
-  return {
-    id: String(row.id),
-    organizationId:
-      typeof row.organization_id === 'string' ? row.organization_id : null,
-    sourcePath: String(row.source_path),
-    title: String(row.title),
-    mealType: row.meal_type as KetoRecipe['mealType'],
-    diet: getStringArray(row.diet),
-    supports: getStringArray(row.supports),
-    conditions: getStringArray(row.conditions),
-    protein: Number(row.protein),
-    fat: Number(row.fat),
-    netCarbs: Number(row.net_carbs),
-    calories: Number(row.calories),
-    fiber: getOptionalNumber(
-      typeof row.fiber === 'string' ? Number(row.fiber) : row.fiber,
-    ),
-    vegetarian: getBoolean(row.vegetarian),
-    vegan: getBoolean(row.vegan),
-    nonVeg: getBoolean(row.non_veg),
-    containsDairy: getBoolean(row.contains_dairy),
-    containsEggs: getBoolean(row.contains_eggs),
-    containsMeat: getBoolean(row.contains_meat),
-    containsSeafood: getBoolean(row.contains_seafood),
-    ketoSafe: getBoolean(row.keto_safe),
-    origin: row.origin === 'ai_generated' ? 'ai_generated' : 'vault',
-    publicationStatus:
-      typeof row.publication_status === 'string'
-        ? (row.publication_status as KetoRecipe['publicationStatus'])
-        : 'published',
-    foods: getStringArray(row.foods),
-    ingredients: Array.isArray(row.ingredients)
-      ? (row.ingredients as Array<{ item: string; quantity: string }>)
-      : [],
-    instructions: getStringArray(row.instructions),
-    portionText:
-      typeof row.portion_text === 'string' ? row.portion_text : null,
-  };
-}
-
-type KnowledgeMode = 'default_only' | 'custom_plus_default' | 'custom_only';
-
-async function loadKnowledgeMode(
-  organizationId?: string | null,
-): Promise<KnowledgeMode> {
-  if (!organizationId) return 'default_only';
-  try {
-    const { supabaseAdmin } = await import('../config/supabase');
-    const { data, error } = await supabaseAdmin
-      .from('organizations')
-      .select('knowledge_mode')
-      .eq('id', organizationId)
-      .single();
-    if (error || !data) throw error ?? new Error('Organization not found.');
-    return data.knowledge_mode as KnowledgeMode;
-  } catch {
-    throw new VaultUnavailableError('The organization recipe vault is unavailable.');
-  }
-}
-
-export async function listReplacementRecipes(input: {
-  organizationId?: string | null;
-  includeDrafts?: boolean;
-}): Promise<KetoRecipe[]> {
-  const published = await listValidatedRecipes(input.organizationId);
-  if (!input.includeDrafts || !input.organizationId || !hasSupabaseEnvironment()) {
-    return published;
-  }
-  if (await loadKnowledgeMode(input.organizationId) === 'default_only') {
-    return published;
-  }
-  let data: Record<string, unknown>[] | null = null;
-  try {
-    const { supabaseAdmin } = await import('../config/supabase');
-    const result = await supabaseAdmin
-      .from('recipes')
-      .select('*')
-      .eq('organization_id', input.organizationId)
-      .in('publication_status', ['draft', 'published'])
-      .eq('origin', 'ai_generated')
-      .eq('keto_safe', true)
-      .limit(500);
-    if (result.error) throw result.error;
-    data = (result.data ?? []) as Record<string, unknown>[];
-  } catch {
-    throw new VaultUnavailableError('The organization recipe vault is unavailable.');
-  }
-  return [
-    ...new Map(
-      [
-        ...published,
-        ...(data ?? []).map((row) => toStoredRecipe(row)),
-      ].map((recipe) => [recipe.id, recipe]),
-    ).values(),
-  ];
-}
-
-export async function listValidatedRecipes(
-  organizationId?: string | null,
-): Promise<KetoRecipe[]> {
-  if (!hasSupabaseEnvironment()) throw new VaultUnavailableError();
-  const knowledgeMode = await loadKnowledgeMode(organizationId);
-  try {
-    const { supabaseAdmin } = await import('../config/supabase');
-    let query = supabaseAdmin
-      .from('recipes')
-      .select('*')
-      .eq('publication_status', 'published')
-      .eq('keto_safe', true);
-
-    if (!organizationId || knowledgeMode === 'default_only') {
-      query = query.is('organization_id', null);
-    } else if (knowledgeMode === 'custom_only') {
-      query = query.eq('organization_id', organizationId);
-    } else {
-      query = query.or(`organization_id.is.null,organization_id.eq.${organizationId}`);
-    }
-
-    const { data, error } = await query.limit(5000);
-    if (error) throw error;
-    return (data ?? []).map((row) =>
-      toStoredRecipe(row as Record<string, unknown>),
-    );
-  } catch {
-    throw new VaultUnavailableError('The organization recipe vault is unavailable.');
-  }
-}
+export const listValidatedVaultRecipes = listValidatedRecipes;

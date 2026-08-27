@@ -1,50 +1,13 @@
-/**
- * ============================================================================
- * FEATURE FLAGS CONFIGURATION
- * ============================================================================
- *
- * This file controls which features are visible and accessible in the app.
- * Feature flags are for internal developer use.
- *
- * Rules:
- * - Disabled features should not render navigation or dashboard actions.
- * - Routes for disabled features should redirect to home.
- * - Beta features may be visible, but must communicate MVP limitations.
- * ============================================================================
- */
-
 export interface FeatureConfig {
-  /** Unique identifier for the feature */
   id: string;
-
-  /** Human-readable name */
   name: string;
-
-  /** Short description of what this feature does */
+  navLabel: string;
   description: string;
-
-  /** Whether this feature is currently enabled */
   isEnabled: boolean;
-
-  /** URL path for this feature */
   path: string;
-
-  /** Whether this is a paid/premium feature */
-  isPremium: boolean;
-
-  /** Development status */
-  status: 'active' | 'placeholder' | 'coming-soon';
-
-  /** Short visual label shown in feature cards */
-  icon: string;
-
-  /** Whether to show on dashboard even if disabled */
+  status: 'active' | 'coming-soon';
   showOnDashboard: boolean;
-
-  /** Product maturity shown when a module is still stabilizing */
   maturity?: 'stable' | 'beta';
-
-  /** Optional user-facing notice for MVP limitations */
   notice?: string;
 }
 
@@ -52,42 +15,36 @@ export const FEATURES: Record<string, FeatureConfig> = {
   mealPlanner: {
     id: 'mealPlanner',
     name: 'Meal Planner',
-    description: 'Create and review vault-backed meal plans for your clients',
+    navLabel: 'Meals',
+    description: 'Build a seven-day keto plan from your profile and blood report.',
     isEnabled: true,
     path: '/planner',
-    isPremium: false,
     status: 'active',
-    icon: '🥗',
     showOnDashboard: true,
     maturity: 'stable',
   },
-
   mentalHealth: {
     id: 'mentalHealth',
     name: 'Mental Wellness',
-    description:
-      'Guided actions for mental wellbeing based on how you feel',
+    navLabel: 'Mental',
+    description: 'Use guided check-ins and practical wellbeing exercises.',
     isEnabled: true,
     path: '/mental',
-    isPremium: false,
     status: 'active',
-    icon: '🧘',
     showOnDashboard: true,
     maturity: 'stable',
   },
-
   athleteModule: {
     id: 'athleteModule',
     name: 'Sports',
-    description: 'Plan workouts, track weekly volume, and view sports stats',
+    navLabel: 'Sports',
+    description: 'Plan training and review readiness and weekly volume.',
     isEnabled: true,
     path: '/athlete',
-    isPremium: false,
     status: 'active',
-    icon: '🏋️',
     showOnDashboard: true,
     maturity: 'beta',
-    notice: 'Beta: goals and readiness data are demo-backed in this MVP.',
+    notice: 'Goals and readiness data may reset in this beta.',
   },
 };
 

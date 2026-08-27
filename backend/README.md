@@ -1,197 +1,54 @@
-# 🥗 Keto Diet AI - TypeScript Backend
+# Nourish public API
 
-A modern, type-safe backend for the Keto Diet AI wellness platform.
+The Express API serves health, standalone meal planning, mental wellness, and sports. It has no authentication or database dependency.
 
-## 🏗️ Architecture
-
-```
-backend-ts/
-├── src/
-│   ├── index.ts              # Express server entry point
-│   ├── types/
-│   │   └── index.ts          # Shared TypeScript interfaces
-│   ├── routes/
-│   │   ├── index.ts          # Route exports
-│   │   └── planner.ts        # Meal planner endpoints
-│   └── services/
-│       ├── index.ts          # Service exports
-│       ├── aiService.ts      # 🔮 AI/ML PLACEHOLDER (future)
-│       ├── recipeService.ts  # Recipe database
-│       ├── pdfService.ts     # PDF parsing & generation
-│       └── plannerService.ts # Meal plan generation logic
-├── package.json
-├── tsconfig.json
-└── .env.example
-```
-
-## 🚀 Quick Start
+## Run locally
 
 ```bash
-# Install dependencies
-cd backend-ts
-npm install
-
-# Copy environment file
+pnpm install
 cp .env.example .env
-
-# Start development server
-npm run dev
+pnpm dev
 ```
 
-Server runs at: `http://localhost:8000`
+The server listens on `http://localhost:8000` by default.
 
-## 📡 API Endpoints
+## Routes
 
-### `POST /analyze`
-Upload blood report and get personalized meal plan.
+- `GET /health`
+- `POST /api/planner/analyze-keto`
+- `POST /api/mental/checkin`
+- `POST /api/mental/insights`
+- `GET /api/mental/status`
+- `/api/sports/*` for goals, profile, check-ins, and scores
 
-**Request:** `multipart/form-data`
-- `files` - PDF file(s)
-- `goal` - "Lose weight" | "Gain weight" | "Maintain weight"
-- `food_pref` - "Mostly vegetarian" | "Includes eggs / meat"
-- `day_preferences` - JSON string of per-day preferences
+Removed account, client, organization, knowledge, stored-plan, and export endpoints return `404`.
 
-**Response:**
-```json
-{
-  "summary": ["Vitamin D could use gentle support"],
-  "plan": [
-    {
-      "day": "Day 1",
-      "breakfast": "Vegetable poha",
-      "lunch": "Rajma chawal",
-      "dinner": "Vegetable khichdi"
-    }
-  ]
-}
-```
+## Planner request
 
-### `POST /download-meal-plan`
-Generate and download meal plan as PDF.
+Send `multipart/form-data` to `POST /api/planner/analyze-keto`:
 
-### `GET /ai-status`
-Check AI feature availability.
+- `file`: one PDF blood report, up to 10 MB
+- `profile`: JSON with numeric `age`, `heightCm`, `weightKg`, and `gender`
+- `goal`: `weight_loss`, `maintenance`, or `weight_gain`
+- `diet_type`: `keto_vegetarian`, `keto_vegan`, or `keto_non_vegetarian`
+- `non_veg_days`: JSON weekday array; only used for the non-vegetarian diet
+- `markers_confirmed`: `false` initially; resend the same form with `true` if the API returns `MARKER_CONFIRMATION_REQUIRED`
 
-### `GET /health`
-Health check endpoint.
+A successful response contains the extracted markers, validation details, coverage warnings, and the complete seven-day plan in `plan`. Nothing is persisted and no follow-up lookup is required.
 
----
+Bundled validated recipes under `fixtures/obsidian-vault/Recipes` are the planner's only recipe source.
 
-## 🔮 AI Integration (Placeholder Pattern)
+## Environment
 
-This backend is designed with **future AI integration** in mind. The `aiService.ts` file contains placeholder functions that:
+- `PORT`: server port
+- `FRONTEND_URLS`: comma-separated CORS origins; scoped wildcards are accepted
+Normal operation requires no API key or external service.
 
-1. **Work now** - Return rule-based results
-2. **Ready for AI** - Have documented integration points
+## Checks
 
-### How the Placeholder Pattern Works
-
-```typescript
-// aiService.ts
-
-export async function analyzeBloodReport(results: LabResults): Promise<string[]> {
-  // ─────────────────────────────────────────────────────────────
-  // FUTURE AI IMPLEMENTATION:
-  // ─────────────────────────────────────────────────────────────
-  // 
-  // When AI is enabled:
-  // 
-  // if (AI_CONFIG.features.useAIForAnalysis) {
-  //   const response = await openai.chat.completions.create({
-  //     model: 'gpt-4',
-  //     messages: [{ role: 'user', content: `Analyze: ${JSON.stringify(results)}` }]
-  //   });
-  //   return parseAIResponse(response);
-  // }
-  // ─────────────────────────────────────────────────────────────
-
-  // CURRENT: Simple rule-based analysis
-  const summary: string[] = [];
-  if (results.vitaminD !== null && results.vitaminD < 30) {
-    summary.push('Vitamin D could use gentle support');
-  }
-  return summary;
-}
-```
-
-### AI Integration Options
-
-When you're ready to add AI, you have three paths:
-
-#### 1. OpenAI / Anthropic / Gemini (Recommended)
 ```bash
-npm install openai
-# or
-npm install @anthropic-ai/sdk
+pnpm lint
+pnpm test
+pnpm build
+pnpm validate:recipes
 ```
-
-Then uncomment the AI code in `aiService.ts`.
-
-#### 2. Custom Python ML Model (Microservice)
-Keep this TypeScript backend and create a separate Python service:
-
-```
-┌──────────────────┐     HTTP      ┌──────────────────┐
-│   TS Backend     │ ──────────►  │  Python ML API   │
-│  (Express)       │              │  (FastAPI)       │
-└──────────────────┘              └──────────────────┘
-```
-
-Use the `callCustomMLModel()` function in `aiService.ts`.
-
-#### 3. TensorFlow.js (In-Process)
-Convert your Python model to TensorFlow.js and run it directly in Node.js.
-
----
-
-## 🛠️ Development
-
-### Scripts
-- `npm run dev` - Start with hot reload
-- `npm run build` - Compile TypeScript
-- `npm start` - Run compiled code
-
-### Environment Variables
-```env
-PORT=8000
-FRONTEND_URL=http://localhost:5173
-
-# Future AI Keys
-# OPENAI_API_KEY=sk-...
-# ANTHROPIC_API_KEY=sk-ant-...
-```
-
----
-
-## 📦 Deployment
-
-### Vercel (Recommended)
-This backend can be deployed as Vercel Serverless Functions.
-
-### Railway / Render
-Standard Node.js deployment.
-
-### Docker
-```dockerfile
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY dist ./dist
-CMD ["node", "dist/index.js"]
-```
-
----
-
-## 🔗 Frontend Connection
-
-The frontend at `frontend/` is configured to call this backend at `http://127.0.0.1:8000`.
-
-Update `frontend/src/modules/planner/api.ts` for production:
-```typescript
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-```
-
----
-
-*Built for the future, works today* 🌿

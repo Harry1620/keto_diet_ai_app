@@ -1,32 +1,18 @@
 import 'dotenv/config';
-import { scanKnowledgeVault } from '../services/knowledgeGraphService';
+import { listValidatedRecipes } from '../services/recipeRepository';
 
 async function main(): Promise<void> {
-  const result = await scanKnowledgeVault();
-  const invalidRecipes = result.notes.filter(
-    (note) => note.noteType === 'recipe' && !note.recipeValidation?.valid,
-  );
+  const recipes = await listValidatedRecipes();
+  const counts = recipes.reduce<Record<string, number>>((result, recipe) => {
+    result[recipe.mealType] = (result[recipe.mealType] ?? 0) + 1;
+    return result;
+  }, {});
 
-  console.log(`Vault: ${result.vaultPath}`);
-  console.log(`Notes: ${result.totalNotes}`);
-  console.log(`Recipes: ${result.recipeCount}`);
-  console.log(`Valid recipes: ${result.validRecipeCount}`);
-  console.log(`Invalid recipes: ${result.invalidRecipeCount}`);
-
-  if (invalidRecipes.length > 0) {
-    console.log('\nInvalid recipe details:');
-    for (const note of invalidRecipes) {
-      console.log(`- ${note.relativePath}`);
-      for (const error of note.recipeValidation?.errors ?? []) {
-        console.log(`  - ${error}`);
-      }
-    }
-
-    process.exitCode = 1;
-    return;
+  console.log(`Validated bundled recipes: ${recipes.length}`);
+  console.log(counts);
+  if (['breakfast', 'lunch', 'snack', 'dinner'].some((type) => !counts[type])) {
+    throw new Error('Every meal type needs at least one validated bundled recipe.');
   }
-
-  console.log('\nAll recipe notes passed validation.');
 }
 
 void main().catch((error) => {

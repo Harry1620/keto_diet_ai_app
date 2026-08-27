@@ -1,6 +1,4 @@
-# Render Blueprint - Deploy with one click
-# https://render.com/docs/blueprint-spec
-
+# Render blueprint for the public API.
 services:
   - type: web
     name: keto-diet-api
@@ -8,8 +6,8 @@ services:
     region: oregon
     plan: free
     rootDir: backend
-    buildCommand: rm -rf node_modules && npm install --include=dev && npm run build && npm prune --omit=dev
-    startCommand: npm start
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build && pnpm prune --prod
+    startCommand: pnpm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -17,74 +15,4 @@ services:
       - key: PORT
         value: 8000
       - key: FRONTEND_URLS
-        sync: false  # Set this manually in Render dashboard
-      - key: FRONTEND_URL
-        sync: false  # Stable production origin used for invitation links
-      - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: AI_PROVIDER
-        value: anthropic
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: CLAUDE_MODEL
-        value: claude-sonnet-4-6
-      - key: CLAUDE_TIMEOUT_MS
-        value: 60000
-      - key: OPENAI_MODEL
-        value: gpt-5-mini
-      - key: OPENAI_EMBEDDING_MODEL
-        value: text-embedding-3-small
-      - key: YOUTUBE_API_KEY
-        sync: false
-      - key: GOOGLE_DOCUMENT_AI_PROJECT_ID
-        sync: false
-      - key: GOOGLE_DOCUMENT_AI_LOCATION
-        value: us
-      - key: GOOGLE_DOCUMENT_AI_PROCESSOR_ID
-        sync: false
-      - key: GOOGLE_SERVICE_ACCOUNT_JSON
-        sync: false
-
-  - type: worker
-    name: keto-knowledge-worker
-    env: node
-    region: oregon
-    plan: starter
-    rootDir: backend
-    buildCommand: rm -rf node_modules && npm install --include=dev && npm run build && npm prune --omit=dev
-    startCommand: node dist/scripts/runKnowledgeWorker.js
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: AI_PROVIDER
-        value: anthropic
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: CLAUDE_MODEL
-        value: claude-sonnet-4-6
-      - key: CLAUDE_TIMEOUT_MS
-        value: 60000
-      - key: OPENAI_MODEL
-        value: gpt-5-mini
-      - key: OPENAI_EMBEDDING_MODEL
-        value: text-embedding-3-small
-      - key: YOUTUBE_API_KEY
-        sync: false
-      - key: KNOWLEDGE_WORKER_CONCURRENCY
-        value: 4
-      - key: KNOWLEDGE_WORKER_POLL_MS
-        value: 3000

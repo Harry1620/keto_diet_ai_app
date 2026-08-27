@@ -1,7 +1,6 @@
-/**
- * Main authenticated navigation hub.
- */
+/** Public navigation hub for the three standalone modules. */
 
+import { Dumbbell, Heart, Utensils } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardFeatures, type FeatureConfig } from '../config/features';
 import ThemeSwitcher from './ThemeSwitcher';
@@ -26,30 +25,24 @@ function FeatureCard({
   const isComingSoon = feature.status === 'coming-soon';
 
   return (
-    <div
+    <button
+      type="button"
       className={`feature-card ${isActive ? 'feature-card-active' : ''} ${
         isComingSoon ? 'feature-card-coming-soon' : ''
       }`}
       onClick={isActive ? onClick : undefined}
-      onKeyDown={
-        isActive
-          ? (event) => {
-              if (event.key === 'Enter' || event.key === ' ') onClick();
-            }
-          : undefined
-      }
-      role={isActive ? 'button' : undefined}
-      tabIndex={isActive ? 0 : undefined}
+      disabled={!isActive}
       title={feature.notice}
     >
       <div className={`card-gradient-accent ${feature.id}`} />
 
       <div className="card-top-row">
-        <span className="feature-icon">{feature.icon}</span>
+        <span className="feature-icon" aria-hidden="true">
+          {feature.id === 'mealPlanner' && <Utensils />}
+          {feature.id === 'mentalHealth' && <Heart />}
+          {feature.id === 'athleteModule' && <Dumbbell />}
+        </span>
         <div className="card-badges">
-          {feature.isPremium && (
-            <span className="badge badge-premium">Premium</span>
-          )}
           {feature.maturity === 'beta' && (
             <span className="badge badge-beta">Beta</span>
           )}
@@ -65,19 +58,13 @@ function FeatureCard({
           <span>Open</span>
         </div>
       )}
-    </div>
+    </button>
   );
 }
 
 function Dashboard() {
   const navigate = useNavigate();
   const dashboardFeatures = getDashboardFeatures();
-  const activeCount = dashboardFeatures.filter(
-    (item) => item.status === 'active',
-  ).length;
-  const upcomingCount = dashboardFeatures.filter(
-    (item) => item.status === 'coming-soon',
-  ).length;
 
   return (
     <div className="dashboard-page">
@@ -95,24 +82,10 @@ function Dashboard() {
           <h1 className="hero-headline">
             Your body.
             <br />
-            <span className="gradient-text">Your rules.</span>
+            <span className="hero-emphasis">Your rules.</span>
           </h1>
           <p className="hero-tagline">Simple tools for a healthier you</p>
 
-          <div className="hero-metrics-row">
-            <div className="hero-metric-chip">
-              <span className="chip-label">Active</span>
-              <strong>{activeCount}</strong>
-            </div>
-            <div className="hero-metric-chip">
-              <span className="chip-label">Soon</span>
-              <strong>{upcomingCount}</strong>
-            </div>
-            <div className="hero-metric-chip">
-              <span className="chip-label">Focus</span>
-              <strong>Weekly consistency</strong>
-            </div>
-          </div>
         </div>
 
         <div className="hero-orb hero-orb-1"></div>
