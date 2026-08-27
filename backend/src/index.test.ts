@@ -6,7 +6,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 // PDF parser itself is kept behind this boundary and marker extraction from text
 // is covered independently in bloodMarkerService.test.ts.
 vi.mock('pdf-parse', () => ({
-  default: vi.fn(async (buffer: Buffer) => ({ text: buffer.toString('utf8') })),
+  PDFParse: class {
+    private readonly data: Uint8Array;
+
+    constructor({ data }: { data: Uint8Array }) {
+      this.data = data;
+    }
+
+    async getText() {
+      return { text: Buffer.from(this.data).toString('utf8') };
+    }
+
+    async destroy() {}
+  },
 }));
 
 import app from './index';
@@ -53,9 +65,17 @@ function createTextPdf(lines: string[]): Buffer {
   return Buffer.from(source);
 }
 
-function plannerForm(pdf: Buffer, markersConfirmed = false): FormData {
+function plannerForm(
+  pdf: Buffer,
+  markersConfirmed = false,
+  fileOptions: { type?: string; name?: string } = {},
+): FormData {
   const data = new FormData();
-  data.set('file', new Blob([pdf], { type: 'application/pdf' }), 'report.pdf');
+  data.set(
+    'file',
+    new Blob([pdf], { type: fileOptions.type ?? 'application/pdf' }),
+    fileOptions.name ?? 'report.pdf',
+  );
   data.set('profile', JSON.stringify({
     age: 35,
     gender: 'female',
@@ -119,6 +139,34 @@ describe('public API surface', () => {
     };
     expect(body.plan.plan).toHaveLength(7);
     expect(body).not.toHaveProperty('generated_plan_id');
+  });
+
+  it.each([
+    {
+      label: 'non-PDF content',
+      file: Buffer.from('plain text'),
+      options: {},
+    },
+    {
+      label: 'non-PDF extension',
+      file: createTextPdf(['HbA1c 5.9 percent']),
+      options: { name: 'report.txt' },
+    },
+    {
+      label: 'non-PDF media type',
+      file: createTextPdf(['HbA1c 5.9 percent']),
+      options: { type: 'text/plain' },
+    },
+  ])('rejects $label', async ({ file, options }) => {
+    const response = await fetch(`${baseUrl}/api/planner/analyze-keto`, {
+      method: 'POST',
+      body: plannerForm(file, false, options),
+    });
+
+    expect(response.status).toBe(415);
+    await expect(response.json()).resolves.toEqual({
+      error: 'Blood report must be a valid PDF.',
+    });
   });
 
   it('supports one marker-confirmation retry with the same report', async () => {

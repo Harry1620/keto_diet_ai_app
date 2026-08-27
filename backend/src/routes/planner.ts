@@ -72,6 +72,13 @@ function parseNonVegDays(value: unknown): Weekday[] {
   return [...new Set(parsed.filter((day): day is Weekday => VALID_WEEKDAYS.has(day)))] ;
 }
 
+function isPdf(file: Express.Multer.File): boolean {
+  const hasPdfName = file.originalname.toLowerCase().endsWith('.pdf');
+  const hasPdfMimeType = file.mimetype === 'application/pdf';
+  const hasPdfSignature = file.buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  return hasPdfName && hasPdfMimeType && hasPdfSignature;
+}
+
 router.post(
   '/analyze-keto',
   upload.single('file'),
@@ -82,8 +89,8 @@ router.post(
         res.status(400).json({ error: 'A blood report PDF is required.' });
         return;
       }
-      if (file.mimetype !== 'application/pdf') {
-        res.status(415).json({ error: 'Blood report must be a PDF.' });
+      if (!isPdf(file)) {
+        res.status(415).json({ error: 'Blood report must be a valid PDF.' });
         return;
       }
 

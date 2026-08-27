@@ -1,4 +1,4 @@
-import pdf from 'pdf-parse';
+import { PDFParse } from 'pdf-parse';
 import { createHash } from 'crypto';
 import { CanonicalBloodMarkers } from '../types/ketoPlanning';
 
@@ -240,21 +240,26 @@ export async function extractCanonicalBloodMarkersFromPdf(
   const reportHash = createHash('sha256').update(buffer).digest('hex');
 
   try {
-    const data = await pdf(buffer);
-    const text = data.text || '';
-    const extraction = extractCanonicalBloodMarkersFromText(text);
-    if (extraction.validation.readable) {
-      return {
-        markers: extraction.markers,
-        reportHash,
-        validation: {
-          ...extraction.validation,
-          extractionMethod: 'digital_pdf',
-        },
-      };
-    }
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    try {
+      const data = await parser.getText();
+      const text = data.text || '';
+      const extraction = extractCanonicalBloodMarkersFromText(text);
+      if (extraction.validation.readable) {
+        return {
+          markers: extraction.markers,
+          reportHash,
+          validation: {
+            ...extraction.validation,
+            extractionMethod: 'digital_pdf',
+          },
+        };
+      }
 
-    return { markers: extraction.markers, reportHash, validation: extraction.validation };
+      return { markers: extraction.markers, reportHash, validation: extraction.validation };
+    } finally {
+      await parser.destroy();
+    }
   } catch (error) {
     console.error('Canonical blood marker extraction failed:', error);
     return {

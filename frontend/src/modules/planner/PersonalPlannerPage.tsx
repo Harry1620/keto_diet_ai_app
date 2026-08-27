@@ -1,5 +1,5 @@
-import { AlertCircle, Check, FileText, Upload } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { AlertCircle, Check, FileText, Upload, X } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiRequestError, apiFormRequest } from '../../lib/apiClient';
 import type {
   AnalyzePlanResponse,
@@ -20,6 +20,29 @@ const WEEKDAYS: Weekday[] = [
   'saturday',
   'sunday',
 ];
+
+const MAX_PDF_SIZE = 10 * 1024 * 1024;
+
+async function validatePdf(file: File): Promise<string> {
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    return 'Choose a file with a .pdf extension.';
+  }
+  if (file.type && file.type !== 'application/pdf') {
+    return 'Only PDF blood reports are accepted.';
+  }
+  if (file.size > MAX_PDF_SIZE) {
+    return 'PDF must be 10 MB or smaller.';
+  }
+
+  const signature = new TextDecoder().decode(
+    await file.slice(0, 5).arrayBuffer(),
+  );
+  return signature === '%PDF-' ? '' : 'This file is not a valid PDF.';
+}
+
+function formatFileSize(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 function labelMarker(marker: string): string {
   return marker.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -70,7 +93,9 @@ function PlanPreview({ plan }: { plan: GeneratedPlan }) {
 }
 
 export default function PersonalPlannerPage() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState('');
   const [age, setAge] = useState('35');
   const [gender, setGender] = useState('female');
   const [height, setHeight] = useState('165');
@@ -91,15 +116,55 @@ export default function PersonalPlannerPage() {
     );
   }
 
+  async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selectedFile = input.files?.[0] ?? null;
+    setConfirmation(null);
+    setPlan(null);
+
+    if (!selectedFile) {
+      setFile(null);
+      setFileError('');
+      return;
+    }
+
+    const validationError = await validatePdf(selectedFile);
+    if (validationError) {
+      input.value = '';
+      setFile(null);
+      setFileError(validationError);
+      return;
+    }
+
+    setFile(selectedFile);
+    setFileError('');
+    setError('');
+  }
+
+  function clearFile() {
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    setFile(null);
+    setFileError('');
+    setConfirmation(null);
+    setPlan(null);
+  }
+
   async function generate(event: FormEvent) {
     event.preventDefault();
     if (!file) {
-      setError('Choose a blood report PDF.');
+      setFileError('Choose a blood report PDF.');
+      return;
+    }
+
+    const validationError = await validatePdf(file);
+    if (validationError) {
+      setFileError(validationError);
       return;
     }
 
     setBusy(true);
     setError('');
+    setFileError('');
     setPlan(null);
     const data = new FormData();
     data.set('file', file);
@@ -152,19 +217,34 @@ export default function PersonalPlannerPage() {
           <h2 id="planner-form-title">Plan details</h2>
         </div>
         <form onSubmit={generate} className="personal-planner-form">
-          <label className="personal-planner-file">
-            Blood report PDF
-            <span><FileText size={17} aria-hidden="true" />{file?.name ?? 'Choose a PDF'}</span>
+          <div className="personal-planner-file-field">
+            <label className="personal-planner-file" htmlFor="blood-report">
+              Blood report PDF
+              <span className={file ? 'has-file' : undefined}>
+                <FileText size={17} aria-hidden="true" />
+                <span>{file?.name ?? 'Choose a PDF'}</span>
+                {file && <small>{formatFileSize(file.size)}</small>}
+              </span>
+            </label>
             <input
+              ref={fileInputRef}
+              id="blood-report"
+              className="personal-planner-file-input"
               type="file"
-              accept="application/pdf"
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setConfirmation(null);
-              }}
+              accept=".pdf,application/pdf"
+              aria-describedby="blood-report-help blood-report-error"
+              aria-invalid={Boolean(fileError)}
+              onChange={chooseFile}
               required
             />
-          </label>
+            {file && (
+              <button className="personal-planner-file-clear" type="button" onClick={clearFile} aria-label="Remove selected PDF">
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+            <small id="blood-report-help" className="personal-planner-file-help">PDF only, up to 10 MB.</small>
+            <span id="blood-report-error" className="personal-planner-file-error" role="alert">{fileError}</span>
+          </div>
           <label>Age<input value={age} onChange={(event) => setAge(event.target.value)} type="number" min="18" max="120" required /></label>
           <label>Gender<select value={gender} onChange={(event) => setGender(event.target.value)}><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
           <label>Height (cm)<input value={height} onChange={(event) => setHeight(event.target.value)} type="number" min="100" max="250" required /></label>
@@ -207,7 +287,7 @@ export default function PersonalPlannerPage() {
             </div>
           )}
 
-          <button disabled={busy}>
+          <button type="submit" disabled={busy}>
             {busy ? 'Building your week...' : confirmation ? <><Check size={17} aria-hidden="true" />Confirm markers and generate</> : 'Generate plan'}
           </button>
         </form>
