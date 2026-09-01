@@ -1,73 +1,48 @@
 # Nourish
 
-Nourish is a public wellness app with three standalone modules:
-
-- Meal Planner builds a seven-day keto plan from a blood report and profile.
-- Mental Wellness offers guided exercises and a rule-based weekly check-in.
-- Sports tracks goals and produces a weekly readiness score.
-
-No account, tenant, client, organization, or database setup is required. Planner requests are processed in memory and return the generated plan directly. Uploaded reports and plans are not stored.
-
-This app provides wellness support, not medical diagnosis, treatment, or emergency care.
+Nourish is a multi-context wellness platform for personal routines, professional care work, and client programs. This branch establishes the production application structure and provider-neutral domain contracts. External service credentials and live data wiring are intentionally deferred.
 
 ## Stack
 
-- Frontend: React 19, TypeScript, Vite, React Router, and plain CSS
-- Backend: Node.js, Express, TypeScript, Multer, and `pdf-parse`
-- Data: bundled validated recipe Markdown; request-local mental and sports state
-- Hosting: Vercel for the frontend and Render for the API
+- Next.js App Router, React 19, and TypeScript
+- Clerk for authentication and professional organizations
+- Convex for data, realtime workflows, and initial file storage
+- Biome, Vitest, and Playwright for verification
+
+The previous standalone Vite and Express applications remain in `frontend/` and `backend/` as reference code. The root Next.js app is the active application.
 
 ## Local development
 
-Requirements: Node.js 18 or newer and pnpm 10.
+Requirements: Node.js 22 or newer and pnpm 10.
 
 ```bash
-cd backend
-pnpm install
-cp .env.example .env
-pnpm dev
-```
-
-In another terminal:
-
-```bash
-cd frontend
 pnpm install
 cp .env.example .env.local
 pnpm dev
 ```
 
-Open `http://localhost:5173`. The frontend calls `http://localhost:8000` by default in development.
+Provider keys are optional for local UI work. Without them, Nourish runs in demo mode with the complete route structure and no external calls.
 
-Only `VITE_API_URL` is needed by the frontend. The backend needs no external service for normal operation. Planner reports must contain selectable text.
+## Main routes
 
-## Public routes
-
-Frontend: `/`, `/planner`, `/mental`, and `/athlete`. Every other path redirects to Home.
-
-Backend: `/health`, `/api/planner`, `/api/mental`, and `/api/sports`. No endpoint requires an authorization header.
-
-The planner accepts `POST /api/planner/analyze-keto` as multipart form data and returns its seven-day plan inline. See [backend/README.md](backend/README.md) for the request contract.
+- `/personal` — private personal wellness workspace
+- `/pro/:workspaceSlug` — tenant-scoped professional workspace
+- `/client/:relationshipId` — relationship-scoped client portal
+- `/sign-in` and `/sign-up` — Clerk entry points when configured
 
 ## Verification
 
 ```bash
-cd frontend
-pnpm lint
-pnpm build
-
-cd ../backend
-pnpm lint
-pnpm test
+pnpm env:check
+pnpm check
+pnpm typecheck
+pnpm test:run
+pnpm exec playwright test
 pnpm build
 ```
 
-Validated meal recipes live in `backend/fixtures/obsidian-vault/Recipes`. Check their coverage with `pnpm validate:recipes` from `backend/`.
+## Integration boundary
 
-## Deployment
+Clerk, Convex, parsing, web scraping, media transcription, model inference, email, and malware scanning are represented by schemas or adapters. This code does not claim those services are connected. Convex File Storage is the initial target; stored-file records remain provider-neutral for a later UploadThing move.
 
-- Root `vercel.json` builds the frontend and rewrites SPA routes to `index.html`.
-- `render.yaml` runs the single public backend web service and checks `/health`.
-- Set `VITE_API_URL` in Vercel and `FRONTEND_URLS` in Render.
-
-No database migration or worker process is part of this stripped application.
+Payments, subscriptions, Supabase, and legacy-data migration are outside this build.

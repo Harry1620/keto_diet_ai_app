@@ -1,11 +1,5 @@
 {
-  "buildCommand": "cd frontend && npx --yes pnpm@10.33.2 install --frozen-lockfile && npx --yes pnpm@10.33.2 run build",
-  "outputDirectory": "frontend/dist",
-  "framework": "vite",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm build"
 }

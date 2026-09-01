@@ -1,0 +1,42 @@
+{
+  "name": "nourish-platform",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "biome lint src convex scripts tests",
+    "check": "biome check src convex scripts tests",
+    "format": "biome format --write src convex scripts tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "env:check": "node scripts/env-check.mjs",
+    "secrets:check": "node scripts/secret-scan.mjs"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.8.4",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "convex": "1.45.0",
+    "lucide-react": "1.39.0",
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.11",
+    "@playwright/test": "1.62.1",
+    "@types/node": "24.10.0",
+    "@types/react": "19.2.5",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11"
+  }
+}
