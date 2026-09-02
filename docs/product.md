@@ -52,7 +52,6 @@ Nourish separates identity, professional relationships, evidence, drafting, and 
 
 ## Evidence on hand
 
-- Existing React and Express implementation in `frontend/` and `backend/` contains meal, mental, and sports rules that can be preserved where pure.
 - Approved rebuild plan is in `reports/nourish-platform-rebuild-plan-v2.html`.
 - Repository structure reference is theSalez at `../velora-ai`, branch `feat/action-plans`, commit `e624f5cd888ef323f7326c70821c2a6848543a41`.
 - No production customer claims, testimonials, pricing, or outcome benchmarks are available. Future surfaces must not invent them.

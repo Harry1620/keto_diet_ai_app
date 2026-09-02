@@ -9,7 +9,7 @@ Nourish is a multi-context wellness platform for personal routines, professional
 - Convex for data, realtime workflows, and initial file storage
 - Biome, Vitest, and Playwright for verification
 
-The previous standalone Vite and Express applications remain in `frontend/` and `backend/` as reference code. The root Next.js app is the active application.
+Root Next.js app is sole active application. Product and design references live in `docs/`.
 
 ## Local development
 

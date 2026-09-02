@@ -44,8 +44,6 @@
   ],
   "exclude": [
     "node_modules",
-    "frontend",
-    "backend",
     "convex/_generated"
   ]
 }

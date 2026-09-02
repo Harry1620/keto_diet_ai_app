@@ -8,6 +8,3 @@ playwright-report
 .impeccable/review
 .env*.local
 .env
-backend/.env
-frontend/.env
-supabase/.temp/
