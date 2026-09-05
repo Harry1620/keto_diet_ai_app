@@ -8,3 +8,5 @@ playwright-report
 .impeccable/review
 .env*.local
 .env
+.env*
+!.env.example

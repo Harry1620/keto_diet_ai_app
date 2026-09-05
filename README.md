@@ -17,9 +17,13 @@ Requirements: Node.js 22 or newer and pnpm 10.
 
 ```bash
 pnpm install
-cp .env.example .env.local
+pnpm exec vercel login
+pnpm exec vercel link --yes --scope digimarketmoz2020-4015s-projects --project keto-diet-ai-app-bzuo
+pnpm env:pull
 pnpm dev
 ```
+
+Vercel stores the project's development environment variables. Run `pnpm env:pull` after credentials change. `.env.local` stays ignored by Git. Use `.env.example` to see the supported variables.
 
 Provider keys are optional for local UI work. Without them, Nourish runs in demo mode with the complete route structure and no external calls.
 

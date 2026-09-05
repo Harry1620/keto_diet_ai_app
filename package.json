@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "env:pull": "vercel env pull .env.local --environment=development",
     "build": "next build",
     "start": "next start",
     "lint": "biome lint src convex scripts tests",
@@ -37,6 +38,7 @@
     "@types/react": "19.2.5",
     "@types/react-dom": "19.2.3",
     "typescript": "5.9.3",
+    "vercel": "58.9.1",
     "vitest": "4.1.11"
   }
 }
