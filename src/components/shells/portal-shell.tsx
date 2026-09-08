@@ -16,7 +16,6 @@ import {
   MessageSquareText,
   NotebookPen,
   Salad,
-  Search,
   Settings,
   Trophy,
   Users,
@@ -26,7 +25,6 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
 import { BrandMark } from "@/components/site/brand-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const portalIcons = {
@@ -77,10 +75,10 @@ export function PortalShell({
     <div data-context={accent} className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px]">
         <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
-          <BrandMark />
+          <BrandMark compact />
 
           <button
-            className="hidden cursor-pointer grid-cols-[12px_1fr_18px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:grid md:w-[220px]"
+            className="hidden cursor-pointer grid-cols-[12px_1fr_16px] items-center gap-2 rounded-[13px] border border-line bg-paper px-2.5 py-2 text-left lg:grid lg:w-[178px]"
             type="button"
           >
             <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
@@ -93,17 +91,48 @@ export function PortalShell({
             <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
           </button>
 
-          <label className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Search aria-hidden="true" className="w-[18px] shrink-0 text-ink-soft" />
-            <span className="sr-only">Search</span>
-            <Input
-              type="search"
-              placeholder="Search clients, plans, or sources"
-              className="min-h-0 rounded-none border-0 bg-transparent p-0 text-[13px] md:text-base"
-            />
-          </label>
+          {/* Primary navigation. The rail scrolls horizontally instead of collapsing
+              into a drawer, so every destination stays one tap away on small screens. */}
+          <nav
+            className="relative min-w-0 flex-1 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-8 after:bg-gradient-to-l after:from-paper after:to-transparent after:content-['']"
+            aria-label={`${contextLabel} navigation`}
+          >
+            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden">
+              {nav.map(({ href, label, icon }) => {
+                const Icon = portalIcons[icon];
+                const active = href === activeHref;
+                return (
+                  <Link
+                    className={cn(
+                      "flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-[650]",
+                      active
+                        ? "bg-context-soft text-context-strong"
+                        : "text-ink-soft hover:bg-surface-strong hover:text-ink",
+                    )}
+                    href={href}
+                    key={href}
+                  >
+                    <Icon aria-hidden="true" className="size-[18px]" />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
 
           <div className="flex shrink-0 items-center gap-2.5">
+            {/* Demo state is never dropped: the signal dot always renders and the label
+                stays in the accessibility tree at every width. Below 800px the label is
+                visually collapsed so the nav rail keeps its room. */}
+            <p className="flex items-center gap-2 text-[11px] text-ink-soft">
+              <span className="size-2 rounded-full bg-leaf" />
+              <strong className="sr-only text-ink md:not-sr-only">
+                {clerkConfigured ? "Connected" : "Demo mode"}
+              </strong>
+              <span className="sr-only">
+                {clerkConfigured ? "Identity service ready" : "Integration keys not required"}
+              </span>
+            </p>
             <ThemeToggle />
             {clerkConfigured ? (
               <UserButton />
@@ -114,40 +143,6 @@ export function PortalShell({
             )}
           </div>
         </div>
-
-        {/* Primary navigation. The rail scrolls horizontally instead of collapsing
-            into a drawer, so every destination stays one tap away on small screens. */}
-        <nav
-          className="mx-auto w-[min(1440px,100%)] px-[18px] md:px-[clamp(22px,4vw,58px)]"
-          aria-label={`${contextLabel} navigation`}
-        >
-          <div className="flex items-center gap-1 overflow-x-auto pb-2 md:gap-2">
-            {nav.map(({ href, label, icon }) => {
-              const Icon = portalIcons[icon];
-              const active = href === activeHref;
-              return (
-                <Link
-                  className={cn(
-                    "flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-[650]",
-                    active
-                      ? "bg-context-soft text-context-strong"
-                      : "text-ink-soft hover:bg-surface-strong hover:text-ink",
-                  )}
-                  href={href}
-                  key={href}
-                >
-                  <Icon aria-hidden="true" className="size-[18px]" />
-                  <span>{label}</span>
-                </Link>
-              );
-            })}
-            <p className="ml-auto flex shrink-0 items-center gap-2 pl-4 text-[11px] text-ink-soft">
-              <span className="size-2 rounded-full bg-leaf" />
-              <strong className="text-ink">{clerkConfigured ? "Connected" : "Demo mode"}</strong>
-              {clerkConfigured ? "Identity service ready" : "Integration keys not required"}
-            </p>
-          </div>
-        </nav>
       </header>
 
       <main className="mx-auto w-[min(1440px,100%)] px-[18px] pb-[70px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]">

@@ -210,13 +210,13 @@ The palette is botanical and low-noise. Saturated color appears in actions, acti
 
 ## Layout
 
-Portal pages use a sticky top navigation bar above a fluid content stage capped at 1440px. The 76px header row carries the brand, context switcher, search, and account controls, with a navigation rail directly beneath it. Main content uses `42px clamp(22px, 4vw, 58px) 80px` padding. Overview pages split into a `1.4fr / 0.6fr` working column and rail with a 22px gap. Panels stack with 18px gaps.
+Portal pages use a sticky top navigation bar above a fluid content stage capped at 1440px. The 76px header row carries the brand, context switcher, navigation rail, connection status, and account controls. Main content uses `42px clamp(22px, 4vw, 58px) 80px` padding. Overview pages split into a `1.4fr / 0.6fr` working column and rail with a 22px gap. Panels stack with 18px gaps.
 
 The public site uses a 1200px maximum width with 40px total viewport inset, reduced to 28px on narrow screens. Its hero is a two-column composition above 1050px and becomes one column below it. The context rail moves from three columns to one at the same breakpoint.
 
 Operational collections choose the structure that fits the data. Tables scroll horizontally, evidence cards use a 12-column board, the meal week becomes a horizontal strip, and messages use a 310px conversation list beside the thread. Avoid squeezing these patterns into narrow columns.
 
-At 800px the header drops to 68px, the context switcher is hidden, and content padding becomes `32px 18px 70px`. The navigation rail scrolls horizontally rather than collapsing, so every destination stays reachable in one tap. Page headings and action areas stack. At 600px, metrics, forms, toolbars, settings, and support options move to one column. Controls keep a minimum height of 44px.
+At 800px the header drops to 68px and content padding becomes `32px 18px 70px`. The navigation rail scrolls horizontally rather than collapsing, so every destination stays reachable. Page headings and action areas stack. At 600px, metrics, forms, toolbars, settings, and support options move to one column. Controls keep a minimum height of 44px.
 
 The spacing rhythm is based on 4px increments, with 8px, 12px, 16px, 20px, 24px, 32px, and 40px doing most of the work. Use 8px to 12px inside compact controls, 16px to 24px inside operational panels, and 32px or more between page-level regions.
 
@@ -291,11 +291,11 @@ Fields are readable, touch-safe, and visibly part of the page.
 
 The portal shell keeps context visible while the content changes.
 
-- **Navigation bar:** Sticky top bar with a 76px header row and a navigation rail beneath it. Rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink.
+- **Navigation bar:** A single sticky 76px row holding the brand, context switcher, navigation rail, connection status, and account controls. Navigation rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink. The rail scrolls horizontally when destinations exceed the available width, with a fade on the trailing edge as the affordance.
 - **Active state:** Personal uses Leaf Wash and Deep Leaf, Professional uses Indigo Wash and Indigo, and Client uses Rose Wash and Rose. Exactly one item is active: the longest route prefix wins, so a portal root never highlights alongside its own children.
-- **Context switcher:** Paper inset control with a colored dot, context label, supporting detail, and chevron. The dot repeats the active context color. It is hidden below 800px.
-- **Header:** Sticky, translucent Paper with a 15px backdrop blur and a faint bottom rule. Search stays visually quiet and borderless.
-- **Mobile:** Below 800px the navigation rail scrolls horizontally. There is no drawer or scrim; destinations stay directly visible.
+- **Context switcher:** Paper inset control with a colored dot, context label, supporting detail, and chevron. The dot repeats the active context color. It is hidden below 1050px so the navigation rail keeps its room.
+- **Header:** Sticky, translucent Paper with a 15px backdrop blur and a faint bottom rule.
+- **Mobile:** Below 800px the wordmark collapses to the brand seed and the connection status collapses to its signal dot, both to protect the navigation rail. There is no drawer or scrim.
 
 ### Empty, loading, and support states
 

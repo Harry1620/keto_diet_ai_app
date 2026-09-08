@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
-export function BrandMark() {
+export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <Link
-      className="inline-flex items-center gap-2.5 text-xl font-[780] tracking-[-0.035em]"
+      className="inline-flex shrink-0 items-center gap-2.5 text-xl font-[780] tracking-[-0.035em]"
       href="/"
       aria-label="Nourish home"
     >
@@ -14,7 +15,9 @@ export function BrandMark() {
       >
         <span className="h-[13px] w-0.5 rotate-[36deg] rounded-[1px] bg-white" />
       </span>
-      <span>nourish</span>
+      {/* In the portal navbar the wordmark yields to the nav rail on small screens.
+          The link keeps its accessible name either way. */}
+      <span className={cn(compact && "hidden sm:inline")}>nourish</span>
     </Link>
   );
 }
