@@ -1,24 +1,18 @@
-import { Activity, Brain, CheckCircle2, Salad } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import { OverviewMeal } from "@/components/personal/overview-meal";
+import { OverviewReflection } from "@/components/personal/overview-reflection";
+import { OverviewWalk } from "@/components/personal/overview-walk";
+import { PersonalGreeting } from "@/components/personal/personal-greeting";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
-import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { TaskCheck, TaskItem, TaskList } from "@/components/ui/task-list";
 
 export default function PersonalOverviewPage() {
   return (
     <>
-      <PageHeading
-        title="Good morning, Aarav."
-        description="Your routine, signals, and private reflections in one quiet place."
-        actions={
-          <Link className="button button-primary" href="/personal/mental">
-            Daily reflection
-          </Link>
-        }
-      />
+      <PersonalGreeting />
       <div className="overview-grid">
         <div className="overview-main">
           <Card>
@@ -42,40 +36,14 @@ export default function PersonalOverviewPage() {
                 <CardDescription>A suggested rhythm, not a rigid schedule.</CardDescription>
               </div>
             </CardHeader>
-            <div className="timeline">
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Salad />
-                </span>
-                <div>
-                  <h3>Lunch · Palak paneer bowl</h3>
-                  <p>Leafy greens, paneer, toasted seeds</p>
-                </div>
-                <time>13:00</time>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Activity />
-                </span>
-                <div>
-                  <h3>Light walk</h3>
-                  <p>Comfortable pace after lunch</p>
-                </div>
-                <time>14:00</time>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Brain />
-                </span>
-                <div>
-                  <h3>Two-minute reflection</h3>
-                  <p>Notice energy and hunger without judgment</p>
-                </div>
-                <time>20:30</time>
-              </article>
+            <div className="overview-day-cards">
+              <OverviewMeal />
+              <OverviewWalk />
+              <OverviewReflection />
             </div>
           </Card>
         </div>
+
         <aside className="grid content-start gap-[18px]">
           <Card>
             <CardHeader>

@@ -1,3 +1,10 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant context-professional (&:where([data-context="professional"], [data-context="professional"] *));
+@custom-variant context-client (&:where([data-context="client"], [data-context="client"] *));
+
 :root {
   color-scheme: light;
   --paper: #f7faf8;
@@ -45,6 +52,68 @@
   --danger: #ff9387;
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
   --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.22);
+}
+
+[data-context="professional"] {
+  --context: var(--indigo);
+  --context-strong: var(--indigo);
+  --context-soft: var(--indigo-soft);
+}
+
+[data-context="client"] {
+  --context: var(--rose);
+  --context-strong: var(--rose);
+  --context-soft: var(--rose-soft);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-leaf: var(--leaf);
+  --color-leaf-deep: var(--leaf-deep);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-danger: var(--danger);
+  --color-context: var(--context);
+  --color-context-strong: var(--context-strong);
+  --color-context-soft: var(--context-soft);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-primary: var(--leaf);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-strong);
+  --color-muted-foreground: var(--ink-soft);
+  --color-accent: var(--leaf-soft);
+  --color-accent-foreground: var(--leaf-deep);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--leaf);
+  --font-display: "Manrope Variable", "Avenir Next", sans-serif;
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --breakpoint-sm: 601px;
+  --breakpoint-md: 801px;
+  --breakpoint-lg: 1051px;
+  --breakpoint-xl: 1280px;
+  --shadow-object: var(--shadow);
+  --shadow-document: var(--shadow-soft);
+  --shadow-action: 0 9px 24px rgba(8, 127, 91, 0.23);
+  --animate-settle: settle 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 * { box-sizing: border-box; }
@@ -188,45 +257,53 @@ button { color: inherit; }
   .timeline { grid-template-columns: 1fr; }
 }
 
-.overview-day-card { display: flex; flex-direction: column; justify-content: space-between; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; min-width: 0; text-decoration: none; }
+.overview-day-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1024px) {
+  .overview-day-cards { grid-template-columns: 1fr; }
+}
+
+.overview-day-card { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; min-width: 0; text-decoration: none; }
 .overview-day-card:hover { border-color: var(--line-strong); background: var(--surface); box-shadow: var(--shadow-soft); transform: translateY(-2px); }
 .overview-day-card:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
 
-.overview-card-header { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-bottom: 12px; }
-.overview-card-icon { display: grid; width: 36px; height: 36px; border-radius: 10px; place-items: center; }
-.overview-icon-meal { background: var(--rose-soft); color: var(--rose); }
-.overview-icon-walk { background: var(--leaf-soft); color: var(--leaf); }
-.overview-icon-reflection { background: var(--indigo-soft); color: var(--indigo); }
-.overview-card-title h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.2; }
-.overview-card-title p { margin: 2px 0 0; font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.overview-card-header time { font-size: 11px; font-weight: 650; color: var(--ink-soft); background: var(--surface-strong); padding: 2px 8px; border-radius: 999px; }
+.overview-card-header { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 12px; }
+.overview-reflection-card .overview-card-header { grid-template-columns: 40px minmax(0, 1fr); }
+.overview-card-icon { display: grid; width: 40px; height: 40px; border-radius: 12px; place-items: center; }
+.overview-icon-meal { background: #fdf0f4; color: #b93e72; }
+[data-theme="dark"] .overview-icon-meal { background: rgba(185, 62, 114, 0.2); color: #ff9cc4; }
+.overview-icon-walk { background: #e6f7ef; color: #087f5b; }
+[data-theme="dark"] .overview-icon-walk { background: rgba(8, 127, 91, 0.2); color: #54d69d; }
+.overview-icon-reflection { background: #e6f7ef; color: #087f5b; }
+[data-theme="dark"] .overview-icon-reflection { background: rgba(8, 127, 91, 0.2); color: #54d69d; }
+.overview-card-title h3 { margin: 0; font-size: 15px; font-weight: 750; color: var(--ink); line-height: 1.25; }
+.overview-card-title p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.overview-time-badge { font-size: 12px; font-weight: 700; color: var(--ink); background: #edf4f0; padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+[data-theme="dark"] .overview-time-badge { background: var(--surface-strong); color: var(--ink); }
+.overview-time-text { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
-.overview-card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; margin: 8px 0 14px; min-width: 0; }
+.overview-card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; margin: 10px 0 16px; min-width: 0; }
 
-.meal-nutrition-compact { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.meal-nutrition-compact .meal-nutrition-ring { position: relative; flex: 0 0 76px; width: 76px; height: 76px; }
+.meal-nutrition-compact { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.meal-nutrition-compact .meal-nutrition-ring { position: relative; flex: 0 0 84px; width: 84px; height: 84px; }
 .meal-nutrition-compact .meal-nutrition-ring svg { display: block; width: 100%; height: 100%; }
-.meal-nutrition-compact .meal-nutrition-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.meal-nutrition-compact .meal-nutrition-ring strong { font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.meal-nutrition-compact .meal-nutrition-ring small { font-size: 10px; }
-.meal-legend-vertical { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
-.meal-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
-.macro-dot-label { display: flex; align-items: center; gap: 5px; color: var(--ink-soft); }
-.macro-dot-label i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.meal-legend-row strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.meal-nutrition-compact .meal-nutrition-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.meal-nutrition-compact .meal-nutrition-center strong { font-size: 20px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.meal-nutrition-compact .meal-nutrition-center small { font-size: 11px; font-weight: 500; color: var(--ink-soft); margin-top: 2px; }
+.meal-legend-vertical { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.meal-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+.macro-dot-label { display: flex; align-items: center; gap: 7px; color: var(--ink-soft); font-weight: 500; }
+.macro-dot-label i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.meal-legend-row strong { font-variant-numeric: tabular-nums; font-weight: 750; color: var(--ink); }
 
 .walking-chart-card { margin: 0; min-width: 0; }
-.walking-chart-card figcaption { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; font-weight: 650; margin-bottom: 6px; }
-.walking-chart-card figcaption span { color: var(--leaf); font-weight: 700; }
-.walking-chart-card svg { display: block; width: 100%; height: auto; max-height: 80px; }
+.walking-chart-card figcaption { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 750; margin-bottom: 10px; color: var(--ink); }
+.walking-stat-highlight { color: var(--leaf); font-weight: 750; }
+.walking-chart-card svg { display: block; width: 100%; height: 60px; }
 .walking-chart-card text { fill: var(--ink-soft); font-family: var(--font-body); font-size: 10px; }
 
-.reflection-card-content { margin: 0; min-width: 0; }
-.reflection-card-content figcaption { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; font-weight: 650; margin-bottom: 6px; }
-.reflection-card-content figcaption span { color: var(--indigo); font-weight: 700; }
-.reflection-card-quote { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-strong); border-left: 3px solid var(--indigo); font-size: 12px; line-height: 1.5; color: var(--ink); font-style: italic; }
+.overview-reflection-quote { margin: 8px 0 0 0; font-size: 15px; line-height: 1.55; color: var(--ink); font-weight: 450; }
 
-.overview-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-soft); }
+.overview-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
 
 .overview-meal { display: block; margin: 0; padding: 17px 0; }
 .overview-meal:hover, .overview-day-link:hover { background: var(--paper); }

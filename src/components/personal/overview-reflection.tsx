@@ -9,33 +9,31 @@ export function OverviewReflection() {
   const today = entry?.date === localDay() ? entry : null;
 
   return (
-    <Link className="overview-day-card" href="/personal/mental">
+    <Link
+      className="overview-day-card overview-reflection-card"
+      href="/personal/mental"
+      aria-label="View daily reflection in Mental"
+    >
       <div className="overview-card-header">
         <span className="overview-card-icon overview-icon-reflection" aria-hidden="true">
-          <Brain size={18} />
+          <Brain size={19} />
         </span>
         <div className="overview-card-title">
-          <h3>Two-minute reflection</h3>
+          <div className="flex items-center justify-between">
+            <h3>Two-minute reflection</h3>
+            <span className="overview-time-text">20:30</span>
+          </div>
           <p>{today ? "Today's saved note" : "A thought for today"}</p>
         </div>
-        <time dateTime="20:30">20:30</time>
       </div>
 
       <div className="overview-card-body">
-        <div className="reflection-card-content">
-          <figcaption>
-            Mindset check-in <span>2m</span>
-          </figcaption>
-          <blockquote className="reflection-card-quote">
-            “{today?.body ??
-              "You don’t have to do everything today. Give yourself room for one small, kind step."}”
-          </blockquote>
-        </div>
-      </div>
-
-      <div className="overview-card-footer">
-        <span>{today?.energy !== undefined ? `Energy · ${today.energy}/5` : "Quiet moment"}</span>
+        <p className="overview-reflection-quote">
+          {today?.body ??
+            "You don’t have to do everything today. Give yourself room for one small, kind step."}
+        </p>
       </div>
     </Link>
   );
 }
+
