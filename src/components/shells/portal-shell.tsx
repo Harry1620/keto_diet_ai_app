@@ -23,7 +23,6 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
-import { BrandMark } from "@/components/site/brand-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -75,10 +74,8 @@ export function PortalShell({
     <div data-context={accent} className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px]">
         <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
-          <BrandMark compact />
-
           <button
-            className="hidden cursor-pointer grid-cols-[12px_1fr_16px] items-center gap-2 rounded-[13px] border border-line bg-paper px-2.5 py-2 text-left lg:grid lg:w-[178px]"
+            className="hidden cursor-pointer grid-cols-[12px_1fr_18px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left lg:grid lg:w-[170px] xl:w-[210px]"
             type="button"
           >
             <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />

@@ -210,7 +210,7 @@ The palette is botanical and low-noise. Saturated color appears in actions, acti
 
 ## Layout
 
-Portal pages use a sticky top navigation bar above a fluid content stage capped at 1440px. The 76px header row carries the brand, context switcher, navigation rail, connection status, and account controls. Main content uses `42px clamp(22px, 4vw, 58px) 80px` padding. Overview pages split into a `1.4fr / 0.6fr` working column and rail with a 22px gap. Panels stack with 18px gaps.
+Portal pages use a sticky top navigation bar above a fluid content stage capped at 1440px. The 76px header row carries the context switcher, navigation rail, connection status, and account controls. Main content uses `42px clamp(22px, 4vw, 58px) 80px` padding. Overview pages split into a `1.4fr / 0.6fr` working column and rail with a 22px gap. Panels stack with 18px gaps.
 
 The public site uses a 1200px maximum width with 40px total viewport inset, reduced to 28px on narrow screens. Its hero is a two-column composition above 1050px and becomes one column below it. The context rail moves from three columns to one at the same breakpoint.
 
@@ -291,11 +291,11 @@ Fields are readable, touch-safe, and visibly part of the page.
 
 The portal shell keeps context visible while the content changes.
 
-- **Navigation bar:** A single sticky 76px row holding the brand, context switcher, navigation rail, connection status, and account controls. Navigation rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink. The rail scrolls horizontally when destinations exceed the available width, with a fade on the trailing edge as the affordance.
+- **Navigation bar:** A single sticky 76px row holding the context switcher, navigation rail, connection status, and account controls. The portal carries no wordmark; the brand appears on the public site and auth screens only. Navigation rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink. The rail scrolls horizontally when destinations exceed the available width, with a fade on the trailing edge as the affordance.
 - **Active state:** Personal uses Leaf Wash and Deep Leaf, Professional uses Indigo Wash and Indigo, and Client uses Rose Wash and Rose. Exactly one item is active: the longest route prefix wins, so a portal root never highlights alongside its own children.
 - **Context switcher:** Paper inset control with a colored dot, context label, supporting detail, and chevron. The dot repeats the active context color. It is hidden below 1050px so the navigation rail keeps its room.
 - **Header:** Sticky, translucent Paper with a 15px backdrop blur and a faint bottom rule.
-- **Mobile:** Below 800px the wordmark collapses to the brand seed and the connection status collapses to its signal dot, both to protect the navigation rail. There is no drawer or scrim.
+- **Mobile:** Below 800px the connection status collapses to its signal dot to protect the navigation rail. There is no drawer or scrim.
 
 ### Empty, loading, and support states
 
