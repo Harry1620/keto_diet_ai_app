@@ -32,7 +32,9 @@ export function OverviewMeal() {
           <h3>Lunch</h3>
           <p>Palak paneer bowl</p>
         </div>
-        <time className="overview-time-badge" dateTime="13:00">13:00</time>
+        <time className="overview-time-badge" dateTime="13:00">
+          13:00
+        </time>
       </div>
 
       <div className="overview-card-body">
@@ -80,4 +82,3 @@ export function OverviewMeal() {
     </Link>
   );
 }
-

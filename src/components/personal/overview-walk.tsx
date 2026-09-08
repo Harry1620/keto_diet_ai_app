@@ -15,7 +15,11 @@ const polylinePoints = chartPoints.map((p) => `${p.x},${p.y}`).join(" ");
 
 export function OverviewWalk() {
   return (
-    <Link className="overview-day-card" href="/personal/sports" aria-label="View activity in Sports">
+    <Link
+      className="overview-day-card"
+      href="/personal/sports"
+      aria-label="View activity in Sports"
+    >
       <div className="overview-card-header">
         <span className="overview-card-icon overview-icon-walk" aria-hidden="true">
           <Activity size={19} />
@@ -24,7 +28,9 @@ export function OverviewWalk() {
           <h3>Light walk</h3>
           <p>Post-lunch stroll</p>
         </div>
-        <time className="overview-time-badge" dateTime="14:00">14:00</time>
+        <time className="overview-time-badge" dateTime="14:00">
+          14:00
+        </time>
       </div>
 
       <div className="overview-card-body">
@@ -59,13 +65,7 @@ export function OverviewWalk() {
               strokeLinecap="round"
             />
             {chartPoints.map((p) => (
-              <circle
-                key={p.day}
-                cx={p.x}
-                cy={p.y}
-                r="3.5"
-                fill="var(--leaf)"
-              />
+              <circle key={p.day} cx={p.x} cy={p.y} r="3.5" fill="var(--leaf)" />
             ))}
           </svg>
         </figure>
@@ -77,4 +77,3 @@ export function OverviewWalk() {
     </Link>
   );
 }
-
