@@ -1,20 +1,14 @@
-import { Activity, Brain, CheckCircle2, Salad } from "lucide-react";
-import Link from "next/link";
-import { PageHeading } from "@/components/ui/page-heading";
+import { CheckCircle2 } from "lucide-react";
+import { OverviewMeal } from "@/components/personal/overview-meal";
+import { OverviewReflection } from "@/components/personal/overview-reflection";
+import { OverviewWalk } from "@/components/personal/overview-walk";
+import { PersonalGreeting } from "@/components/personal/personal-greeting";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 export default function PersonalOverviewPage() {
   return (
     <>
-      <PageHeading
-        title="Good morning, Aarav."
-        description="Your routine, signals, and private reflections in one quiet place."
-        actions={
-          <Link className="button button-primary" href="/personal/mental">
-            Daily reflection
-          </Link>
-        }
-      />
+      <PersonalGreeting />
       <div className="overview-grid">
         <div className="overview-main">
           <section className="panel">
@@ -51,36 +45,9 @@ export default function PersonalOverviewPage() {
               </div>
             </div>
             <div className="timeline">
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Salad />
-                </span>
-                <div>
-                  <h3>Lunch · Palak paneer bowl</h3>
-                  <p>Leafy greens, paneer, toasted seeds</p>
-                </div>
-                <time>13:00</time>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Activity />
-                </span>
-                <div>
-                  <h3>Light walk</h3>
-                  <p>Comfortable pace after lunch</p>
-                </div>
-                <time>14:00</time>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <Brain />
-                </span>
-                <div>
-                  <h3>Two-minute reflection</h3>
-                  <p>Notice energy and hunger without judgment</p>
-                </div>
-                <time>20:30</time>
-              </article>
+              <OverviewMeal />
+              <OverviewWalk />
+              <OverviewReflection />
             </div>
           </section>
         </div>

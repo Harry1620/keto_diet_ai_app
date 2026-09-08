@@ -13,7 +13,7 @@ export default function MentalPage() {
           <div className="panel-header">
             <div>
               <h2>Today’s reflection</h2>
-              <p>September 2 · about two minutes</p>
+              <p>About two minutes</p>
             </div>
           </div>
           <ReflectionForm />

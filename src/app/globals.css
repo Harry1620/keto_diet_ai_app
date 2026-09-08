@@ -183,7 +183,85 @@ button { color: inherit; }
 .caseload-status strong { font-size: 14px; }
 .caseload-status b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .caseload-status small { color: var(--ink-soft); }
-.timeline { display: grid; }
+.timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+@media (max-width: 1024px) {
+  .timeline { grid-template-columns: 1fr; }
+}
+
+.overview-day-card { display: flex; flex-direction: column; justify-content: space-between; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; min-width: 0; text-decoration: none; }
+.overview-day-card:hover { border-color: var(--line-strong); background: var(--surface); box-shadow: var(--shadow-soft); transform: translateY(-2px); }
+.overview-day-card:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+
+.overview-card-header { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-bottom: 12px; }
+.overview-card-icon { display: grid; width: 36px; height: 36px; border-radius: 10px; place-items: center; }
+.overview-icon-meal { background: var(--rose-soft); color: var(--rose); }
+.overview-icon-walk { background: var(--leaf-soft); color: var(--leaf); }
+.overview-icon-reflection { background: var(--indigo-soft); color: var(--indigo); }
+.overview-card-title h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.overview-card-title p { margin: 2px 0 0; font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.overview-card-header time { font-size: 11px; font-weight: 650; color: var(--ink-soft); background: var(--surface-strong); padding: 2px 8px; border-radius: 999px; }
+
+.overview-card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; margin: 8px 0 14px; min-width: 0; }
+
+.meal-nutrition-compact { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.meal-nutrition-compact .meal-nutrition-ring { position: relative; flex: 0 0 76px; width: 76px; height: 76px; }
+.meal-nutrition-compact .meal-nutrition-ring svg { display: block; width: 100%; height: 100%; }
+.meal-nutrition-compact .meal-nutrition-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.meal-nutrition-compact .meal-nutrition-ring strong { font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.meal-nutrition-compact .meal-nutrition-ring small { font-size: 10px; }
+.meal-legend-vertical { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.meal-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+.macro-dot-label { display: flex; align-items: center; gap: 5px; color: var(--ink-soft); }
+.macro-dot-label i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.meal-legend-row strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.walking-chart-card { margin: 0; min-width: 0; }
+.walking-chart-card figcaption { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; font-weight: 650; margin-bottom: 6px; }
+.walking-chart-card figcaption span { color: var(--leaf); font-weight: 700; }
+.walking-chart-card svg { display: block; width: 100%; height: auto; max-height: 80px; }
+.walking-chart-card text { fill: var(--ink-soft); font-family: var(--font-body); font-size: 10px; }
+
+.reflection-card-content { margin: 0; min-width: 0; }
+.reflection-card-content figcaption { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; font-weight: 650; margin-bottom: 6px; }
+.reflection-card-content figcaption span { color: var(--indigo); font-weight: 700; }
+.reflection-card-quote { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-strong); border-left: 3px solid var(--indigo); font-size: 12px; line-height: 1.5; color: var(--ink); font-style: italic; }
+
+.overview-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-soft); }
+
+.overview-meal { display: block; margin: 0; padding: 17px 0; }
+.overview-meal:hover, .overview-day-link:hover { background: var(--paper); }
+.overview-meal:focus-visible { outline-color: var(--leaf); }
+.overview-meal-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.overview-meal-icon { display: grid; width: 36px; height: 36px; place-items: center; color: var(--rose); }
+.overview-meal h3 { margin: 0 0 4px; font-size: 14px; }
+.overview-meal p { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.overview-meal time { font-size: 11px; color: var(--ink-soft); }
+.overview-meal-details { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding-left: 48px; }
+.meal-nutrition { display: flex; align-items: center; gap: 20px; }
+.meal-nutrition-ring { position: relative; flex: 0 0 88px; width: 88px; height: 88px; }
+.meal-nutrition-ring svg { display: block; width: 100%; height: 100%; }
+.meal-nutrition-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.meal-nutrition-ring strong { font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.meal-nutrition-ring small { font-size: 11px; }
+.overview-meal .meal-nutrition-caption { font-weight: 650; }
+.meal-nutrition-caption > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.meal-nutrition-legend { display: flex; gap: 24px; margin: 8px 0 6px; }
+.meal-nutrition-legend dt { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.meal-nutrition-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.meal-nutrition-legend dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.meal-nutrition-legend dd span { font-size: 12px; font-weight: 400; }
+.overview-meal .meal-nutrition-note { font-size: 10px; }
+@media (max-width: 1100px) {
+  .overview-meal-details { flex-wrap: wrap; padding-left: 0; gap: 12px; }
+}
+@media (max-width: 480px) {
+  .overview-meal { padding: 17px 0; }
+  .overview-meal-heading { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .overview-meal-icon { display: none; }
+  .meal-nutrition { gap: 12px; }
+  .meal-nutrition-ring { flex-basis: 72px; width: 72px; height: 72px; }
+  .meal-nutrition-legend { gap: 14px; }
+}
 .timeline-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 17px 0; border-top: 1px solid var(--line); }
 .timeline-item:first-child { border-top: 0; }
 .timeline-mark { display: grid; width: 34px; height: 34px; border-radius: 11px; place-items: center; background: var(--surface-strong); color: var(--leaf); }
@@ -409,4 +487,16 @@ button { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+.walking-chart { grid-column: 2 / -1; margin: 8px 0 0; min-width: 0; }
+.walking-chart figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; font-size: 12px; font-weight: 650; }
+.walking-chart figcaption span { color: var(--ink-soft); font-size: 11px; font-weight: 400; }
+.walking-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.walking-chart text { fill: var(--ink-soft); font-family: var(--font-body); font-size: 11px; }
+.overview-reflection-thought { margin: 14px 0 8px; font-size: 15px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 600px) {
+  .walking-chart { grid-column: 1 / -1; }
+  .walking-chart svg { min-height: 125px; }
+  .walking-chart text { font-size: 18px; }
 }
