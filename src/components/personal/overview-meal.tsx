@@ -1,84 +1,79 @@
+"use client";
+
 import { Salad } from "lucide-react";
 import Link from "next/link";
+import { Pie, PieChart } from "recharts";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 
-// Macro values matching the reference design
+const chartConfig = {
+  carbs: { label: "Carbs", color: "var(--rose)" },
+  protein: { label: "Protein", color: "var(--indigo)" },
+  fat: { label: "Fat", color: "var(--amber)" },
+} satisfies ChartConfig;
+
 const sampleMacros = [
-  { label: "Carbs", grams: 18, caloriesPerGram: 4, color: "var(--rose)" },
-  { label: "Protein", grams: 26, caloriesPerGram: 4, color: "var(--indigo)" },
-  { label: "Fat", grams: 28, caloriesPerGram: 9, color: "var(--amber)" },
+  { name: "carbs", label: "Carbs", grams: 18, calories: 72, fill: "var(--color-carbs)" },
+  { name: "protein", label: "Protein", grams: 26, calories: 104, fill: "var(--color-protein)" },
+  { name: "fat", label: "Fat", grams: 28, calories: 252, fill: "var(--color-fat)" },
 ];
-
-const totalCalories = sampleMacros.reduce(
-  (total, macro) => total + macro.grams * macro.caloriesPerGram,
-  0,
-);
+const totalCalories = sampleMacros.reduce((total, macro) => total + macro.calories, 0);
 
 export function OverviewMeal() {
-  let cumulativeOffset = 0;
-  const segments = sampleMacros.map((macro) => {
-    const share = ((macro.grams * macro.caloriesPerGram) / totalCalories) * 100;
-    const start = cumulativeOffset;
-    cumulativeOffset += share;
-    return { ...macro, share, start };
-  });
-
   return (
-    <Link className="overview-day-card" href="/personal/meals" aria-label="View lunch in Meals">
-      <div className="overview-card-header">
-        <span className="overview-card-icon overview-icon-meal" aria-hidden="true">
-          <Salad size={19} />
-        </span>
-        <div className="overview-card-title">
-          <h3>Lunch</h3>
-          <p>Palak paneer bowl</p>
+    <Card
+      render={<Link href="/personal/meals" aria-label="View lunch in Meals" />}
+      className="flex min-w-0 flex-col transition-colors hover:border-leaf"
+    >
+      <CardHeader className="items-start gap-2">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Salad size={18} className="shrink-0 text-leaf" aria-hidden="true" />
+            Lunch
+          </CardTitle>
+          <CardDescription>Palak paneer bowl</CardDescription>
         </div>
-        <time className="overview-time-badge" dateTime="13:00">
-          13:00
-        </time>
-      </div>
-
-      <div className="overview-card-body">
-        <div className="meal-nutrition-compact">
-          <div className="meal-nutrition-ring" aria-hidden="true">
-            <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              {segments.map((seg) => (
-                <circle
-                  key={seg.label}
-                  cx="50"
-                  cy="50"
-                  r="38"
-                  pathLength="100"
-                  stroke={seg.color}
-                  strokeWidth="11"
-                  strokeDasharray={`${seg.share - 2.5} ${102.5 - seg.share}`}
-                  strokeDashoffset={-seg.start}
-                  strokeLinecap="round"
-                  transform="rotate(-90 50 50)"
-                />
-              ))}
-            </svg>
-            <span className="meal-nutrition-center">
-              <strong>{totalCalories}</strong>
-              <small>kcal</small>
-            </span>
-          </div>
-          <div className="meal-legend-vertical">
-            {sampleMacros.map((macro) => (
-              <div key={macro.label} className="meal-legend-row">
-                <span className="macro-dot-label">
-                  <i style={{ background: macro.color }} aria-hidden="true" />
-                  {macro.label}
-                </span>
-                <strong>{macro.grams}g</strong>
-              </div>
-            ))}
-          </div>
+        <Badge render={<time dateTime="13:00" />}>13:00</Badge>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="relative mx-auto size-32">
+          <ChartContainer config={chartConfig} className="size-full" aria-hidden="true">
+            <PieChart accessibilityLayer={false}>
+              <Pie
+                data={sampleMacros}
+                dataKey="calories"
+                nameKey="name"
+                innerRadius="68%"
+                outerRadius="95%"
+                paddingAngle={4}
+                stroke="none"
+                isAnimationActive={false}
+              />
+            </PieChart>
+          </ChartContainer>
+          <p className="pointer-events-none absolute inset-0 grid content-center text-center">
+            <strong className="text-2xl tabular-nums">{totalCalories}</strong>
+            <span className="text-xs text-ink-soft">kcal</span>
+          </p>
         </div>
-      </div>
-
-      <div className="overview-card-footer">
-        <span>Leafy greens & seeds</span>
-      </div>
-    </Link>
+        <dl className="grid gap-2 text-sm">
+          {sampleMacros.map((macro) => (
+            <div key={macro.name} className="flex justify-between gap-4">
+              <dt className="text-ink-soft">{macro.label}</dt>
+              <dd className="font-semibold tabular-nums">{macro.grams}g</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+      <CardFooter className="mt-auto pt-5 text-xs text-ink-soft">Leafy greens & seeds</CardFooter>
+    </Card>
   );
 }

@@ -1,79 +1,86 @@
+"use client";
+
 import { Activity } from "lucide-react";
 import Link from "next/link";
+import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 
 const chartPoints = [
-  { day: "Mon", x: 12, y: 44, value: 20 },
-  { day: "Tue", x: 48, y: 32, value: 30 },
-  { day: "Wed", x: 84, y: 46, value: 15 },
-  { day: "Thu", x: 120, y: 28, value: 35 },
-  { day: "Fri", x: 156, y: 38, value: 25 },
-  { day: "Sat", x: 192, y: 12, value: 45 },
-  { day: "Sun", x: 228, y: 28, value: 30 },
+  { day: "Mon", minutes: 20 },
+  { day: "Tue", minutes: 30 },
+  { day: "Wed", minutes: 15 },
+  { day: "Thu", minutes: 35 },
+  { day: "Fri", minutes: 25 },
+  { day: "Sat", minutes: 45 },
+  { day: "Sun", minutes: 30 },
 ];
-
-const polylinePoints = chartPoints.map((p) => `${p.x},${p.y}`).join(" ");
+const averageMinutes = Math.round(
+  chartPoints.reduce((total, point) => total + point.minutes, 0) / chartPoints.length,
+);
+const chartConfig = { minutes: { label: "Minutes", color: "var(--leaf)" } } satisfies ChartConfig;
 
 export function OverviewWalk() {
   return (
-    <Link
-      className="overview-day-card"
-      href="/personal/sports"
-      aria-label="View activity in Sports"
+    <Card
+      render={<Link href="/personal/sports" aria-label="View activity in Sports" />}
+      className="flex min-w-0 flex-col transition-colors hover:border-leaf"
     >
-      <div className="overview-card-header">
-        <span className="overview-card-icon overview-icon-walk" aria-hidden="true">
-          <Activity size={19} />
-        </span>
-        <div className="overview-card-title">
-          <h3>Light walk</h3>
-          <p>Post-lunch stroll</p>
+      <CardHeader className="items-start gap-2">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Activity size={18} className="shrink-0 text-leaf" aria-hidden="true" />
+            Light walk
+          </CardTitle>
+          <CardDescription>Post-lunch stroll</CardDescription>
         </div>
-        <time className="overview-time-badge" dateTime="14:00">
-          14:00
-        </time>
-      </div>
-
-      <div className="overview-card-body">
-        <figure className="walking-chart-card">
-          <figcaption>
+        <Badge render={<time dateTime="14:00" />}>14:00</Badge>
+      </CardHeader>
+      <CardContent>
+        <figure>
+          <figcaption className="mb-4 flex flex-wrap justify-between gap-2 text-xs text-ink-soft">
             <span>Weekly walking</span>
-            <span className="walking-stat-highlight">38m avg</span>
+            <span className="font-semibold text-leaf-deep">{averageMinutes}m avg</span>
           </figcaption>
-          <svg
-            viewBox="0 0 240 60"
-            role="img"
-            aria-label="Weekly walking trend: 38 minutes average"
-          >
-            {[18, 38].map((yVal) => (
-              <line
-                key={yVal}
-                x1="4"
-                x2="236"
-                y1={yVal}
-                y2={yVal}
-                stroke="var(--line)"
-                strokeDasharray="3 3"
-                strokeWidth="1"
+          <ChartContainer config={chartConfig} className="h-36 w-full" aria-hidden="true">
+            <LineChart
+              data={chartPoints}
+              accessibilityLayer={false}
+              margin={{ left: 8, right: 8, top: 8 }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="day"
+                interval="preserveStartEnd"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                minTickGap={8}
               />
-            ))}
-            <polyline
-              points={polylinePoints}
-              fill="none"
-              stroke="var(--leaf)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            {chartPoints.map((p) => (
-              <circle key={p.day} cx={p.x} cy={p.y} r="3.5" fill="var(--leaf)" />
-            ))}
-          </svg>
+              <Line
+                dataKey="minutes"
+                type="linear"
+                stroke="var(--color-minutes)"
+                strokeWidth={2}
+                dot={{ fill: "var(--color-minutes)", r: 3 }}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ChartContainer>
+          <p className="sr-only">
+            {chartPoints.map((point) => `${point.day}: ${point.minutes} minutes`).join(", ")}
+          </p>
         </figure>
-      </div>
-
-      <div className="overview-card-footer">
-        <span>12 min above goal</span>
-      </div>
-    </Link>
+      </CardContent>
+      <CardFooter className="mt-auto pt-5 text-xs text-ink-soft">12 min above goal</CardFooter>
+    </Card>
   );
 }

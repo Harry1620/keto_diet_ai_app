@@ -1,4 +1,5 @@
 import { ReflectionForm } from "@/components/features/reflection-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
 
 export default function MentalPage() {
@@ -8,29 +9,33 @@ export default function MentalPage() {
         title="Notice first. Judge less."
         description="A private check-in for patterns that numbers cannot capture."
       />
-      <div className="overview-grid">
-        <section className="panel">
-          <div className="panel-header">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <Card>
+          <CardHeader>
             <div>
-              <h2>Today’s reflection</h2>
-              <p>About two minutes</p>
+              <CardTitle>Today’s reflection</CardTitle>
+              <CardDescription>About two minutes</CardDescription>
             </div>
-          </div>
-          <ReflectionForm />
-        </section>
-        <aside className="overview-rail">
-          <section className="panel">
-            <div className="panel-header">
+          </CardHeader>
+          <CardContent>
+            <ReflectionForm />
+          </CardContent>
+        </Card>
+        <aside className="grid content-start gap-5">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>Recent pattern</h2>
-                <p>From your own entries</p>
+                <CardTitle>Recent pattern</CardTitle>
+                <CardDescription>From your own entries</CardDescription>
               </div>
-            </div>
-            <p className="quote">
-              “Afternoon energy is more stable on days with an unrushed lunch.”
-            </p>
-            <p className="muted">This is an observation, not medical advice.</p>
-          </section>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <p className="text-lg leading-relaxed">
+                “Afternoon energy is more stable on days with an unrushed lunch.”
+              </p>
+              <p className="text-sm text-ink-soft">This is an observation, not medical advice.</p>
+            </CardContent>
+          </Card>
         </aside>
       </div>
     </>

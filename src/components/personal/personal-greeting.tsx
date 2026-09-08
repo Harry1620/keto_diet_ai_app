@@ -3,6 +3,7 @@
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/ui/page-heading";
 
 function GreetingHeading({ name }: { name?: string }) {
@@ -29,9 +30,9 @@ function GreetingHeading({ name }: { name?: string }) {
       title={`${greeting}${name ? `, ${name}` : ""}.`}
       description="Your routine, signals, and private reflections in one quiet place."
       actions={
-        <Link className="button button-primary" href="/personal/mental">
+        <Button className="dark:text-paper" render={<Link href="/personal/mental" />}>
           Daily reflection
-        </Link>
+        </Button>
       }
     />
   );

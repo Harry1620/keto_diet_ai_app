@@ -13,8 +13,8 @@ export default function PersonalOverviewPage() {
   return (
     <>
       <PersonalGreeting />
-      <div className="overview-grid">
-        <div className="overview-main">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <div className="grid min-w-0 content-start gap-5">
           <Card>
             <CardHeader>
               <div>
@@ -36,7 +36,7 @@ export default function PersonalOverviewPage() {
                 <CardDescription>A suggested rhythm, not a rigid schedule.</CardDescription>
               </div>
             </CardHeader>
-            <div className="overview-day-cards">
+            <div className="grid gap-4 xl:grid-cols-3">
               <OverviewMeal />
               <OverviewWalk />
               <OverviewReflection />

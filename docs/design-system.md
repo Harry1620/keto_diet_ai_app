@@ -327,3 +327,9 @@ When integrations are absent, say "Demo mode" and "Integration keys not required
 - **Don't** turn the organic landing blobs into a general-purpose card language.
 - **Don't** hide demo status, imply that a draft is published, or present sample metrics as real outcomes.
 - **Don't** add diagnostic certainty, invented testimonials, prices, benchmarks, or clinical claims to future screens.
+
+### Shared personal overview components
+
+Personal overview cards and the reflection form compose the shadcn components in `src/components/ui`. Use `Card`, `Badge`, `Button`, `Label`, `Textarea`, and `ToggleGroup` for these controls. Keep layout in Tailwind utilities and global CSS limited to the theme, base styles, and shared motion rules.
+
+Charts use `ChartContainer` and `ChartConfig` with Recharts. The chart wrapper comes from the [shadcn Base UI chart registry](https://ui.shadcn.com/r/styles/base-nova/chart.json), with the local `cn` import, data-attribute dark theme, React-rendered style content, and stable payload keys. Colors resolve through Nourish theme variables. Linked overview charts disable their own keyboard focus and expose equivalent text data so the card remains a single navigation target. Chart animation is disabled.
