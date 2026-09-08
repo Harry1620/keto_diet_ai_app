@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark";
 
@@ -24,13 +25,13 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
-      className="icon-button"
-      type="button"
+    <Button
+      variant="secondary"
+      size="icon"
       onClick={toggleTheme}
       aria-label={`Use ${theme === "light" ? "dark" : "light"} theme`}
     >
       {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-    </button>
+    </Button>
   );
 }

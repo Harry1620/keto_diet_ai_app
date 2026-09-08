@@ -1,5 +1,18 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/page-heading";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { demoClients } from "@/lib/demo-data";
 
 export default function ClientsPage() {
@@ -8,61 +21,57 @@ export default function ClientsPage() {
       <PageHeading
         title="Your caseload, clearly sorted."
         description="Find the relationship, recent signal, and next action without opening five screens."
-        actions={
-          <button className="button button-primary" type="button">
-            Invite client
-          </button>
-        }
+        actions={<Button type="button">Invite client</Button>}
       />
-      <section className="panel">
-        <div className="table-toolbar">
-          <label>
+      <Card>
+        <div className="mb-[18px] flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+          <label className="flex-1">
             <span className="sr-only">Filter clients</span>
-            <input className="field" placeholder="Filter clients…" />
+            <Input placeholder="Filter clients…" />
           </label>
-          <select className="select" aria-label="Client status">
+          <Select aria-label="Client status" className="w-full sm:w-auto">
             <option>All statuses</option>
             <option>Needs check-in</option>
             <option>On track</option>
-          </select>
+          </Select>
         </div>
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Client</th>
-                <th>Program</th>
-                <th>Last check-in</th>
-                <th>Readiness</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {demoClients.map((client) => (
-                <tr key={client.id}>
-                  <td>
-                    <div className="person-cell">
-                      <span className="person-avatar">{client.initials}</span>
-                      <div>
-                        <strong>{client.name}</strong>
-                        <small>{client.id}</small>
-                      </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Client</TableHead>
+              <TableHead>Program</TableHead>
+              <TableHead>Last check-in</TableHead>
+              <TableHead>Readiness</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {demoClients.map((client) => (
+              <TableRow key={client.id} className="hover:bg-paper">
+                <TableCell>
+                  <div className="flex items-center gap-[11px]">
+                    <Avatar>
+                      <AvatarFallback>{client.initials}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <strong className="block">{client.name}</strong>
+                      <small className="block text-ink-soft">{client.id}</small>
                     </div>
-                  </td>
-                  <td>{client.program}</td>
-                  <td>{client.lastCheckIn}</td>
-                  <td>{client.readiness}%</td>
-                  <td>
-                    <StatusBadge tone={client.status === "On track" ? "ready" : "attention"}>
-                      {client.status}
-                    </StatusBadge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                  </div>
+                </TableCell>
+                <TableCell>{client.program}</TableCell>
+                <TableCell>{client.lastCheckIn}</TableCell>
+                <TableCell>{client.readiness}%</TableCell>
+                <TableCell>
+                  <Badge tone={client.status === "On track" ? "ready" : "attention"}>
+                    {client.status}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }

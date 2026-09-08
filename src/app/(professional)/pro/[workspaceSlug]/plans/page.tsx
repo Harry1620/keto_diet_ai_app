@@ -1,5 +1,15 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
-import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const plans = [
   {
@@ -24,58 +34,53 @@ const plans = [
     status: "Draft",
   },
 ];
+
 export default function PlansPage() {
   return (
     <>
       <PageHeading
         title="Draft deliberately. Publish clearly."
         description="Every published plan is immutable, attributable, and distinct from the working draft."
-        actions={
-          <button className="button button-primary" type="button">
-            New plan
-          </button>
-        }
+        actions={<Button type="button">New plan</Button>}
       />
-      <section className="panel">
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Client</th>
-                <th>Plan</th>
-                <th>Version</th>
-                <th>Updated</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plans.map((plan) => (
-                <tr key={plan.client}>
-                  <td>
-                    <strong>{plan.client}</strong>
-                  </td>
-                  <td>{plan.name}</td>
-                  <td>{plan.version}</td>
-                  <td>{plan.updated}</td>
-                  <td>
-                    <StatusBadge
-                      tone={
-                        plan.status === "Published"
-                          ? "ready"
-                          : plan.status === "Draft"
-                            ? "quiet"
-                            : "info"
-                      }
-                    >
-                      {plan.status}
-                    </StatusBadge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Client</TableHead>
+              <TableHead>Plan</TableHead>
+              <TableHead>Version</TableHead>
+              <TableHead>Updated</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {plans.map((plan) => (
+              <TableRow key={plan.client} className="hover:bg-paper">
+                <TableCell>
+                  <strong>{plan.client}</strong>
+                </TableCell>
+                <TableCell>{plan.name}</TableCell>
+                <TableCell>{plan.version}</TableCell>
+                <TableCell>{plan.updated}</TableCell>
+                <TableCell>
+                  <Badge
+                    tone={
+                      plan.status === "Published"
+                        ? "ready"
+                        : plan.status === "Draft"
+                          ? "quiet"
+                          : "info"
+                    }
+                  >
+                    {plan.status}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }

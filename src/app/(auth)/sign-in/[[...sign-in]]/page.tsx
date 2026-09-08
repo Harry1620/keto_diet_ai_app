@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { AuthShell } from "@/components/shells/auth-shell";
+import { Button } from "@/components/ui/button";
 
 export default function SignInPage() {
   const configured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -9,11 +10,11 @@ export default function SignInPage() {
       {configured ? (
         <SignIn />
       ) : (
-        <div className="auth-demo">
-          <p>Authentication is in demo mode. Add Clerk keys when integration begins.</p>
-          <Link className="button button-primary" href="/personal">
-            Enter personal demo
-          </Link>
+        <div className="rounded-xl border border-line bg-paper p-6">
+          <p className="mb-4 text-ink-soft">
+            Authentication is in demo mode. Add Clerk keys when integration begins.
+          </p>
+          <Button render={<Link href="/personal" />}>Enter personal demo</Button>
         </div>
       )}
     </AuthShell>

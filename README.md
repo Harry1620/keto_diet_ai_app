@@ -7,6 +7,7 @@ Nourish is a multi-context wellness platform for personal routines, professional
 - Next.js App Router, React 19, and TypeScript
 - Clerk for authentication and professional organizations
 - Convex for data, realtime workflows, and initial file storage
+- Tailwind CSS v4 and shadcn/ui components built on Base UI primitives
 - Biome, Vitest, and Playwright for verification
 
 Root Next.js app is sole active application. Product and design references live in `docs/`.

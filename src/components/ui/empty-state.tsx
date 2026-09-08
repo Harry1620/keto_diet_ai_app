@@ -12,10 +12,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="empty-state">
-      <Icon aria-hidden="true" />
-      <h2>{title}</h2>
-      <p>{body}</p>
+    <div className="mx-auto my-[50px] grid min-h-[360px] max-w-[520px] content-center justify-items-center text-center">
+      <Icon aria-hidden="true" className="size-[38px] text-leaf" />
+      <h2 className="mb-2 mt-5 text-[25px]">{title}</h2>
+      <p className="mb-[22px] max-w-[48ch] text-ink-soft">{body}</p>
       {action}
     </div>
   );

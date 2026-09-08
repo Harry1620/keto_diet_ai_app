@@ -1,7 +1,17 @@
 import { CircleAlert, FileText, MessageSquareText, UserPlus } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Progress } from "@/components/ui/progress";
+import { Timeline, TimelineItem } from "@/components/ui/timeline";
+
+const caseload = [
+  { label: "Active clients", value: "24", note: "2 joined this month" },
+  { label: "Check-ins due", value: "3", note: "Oldest is 3 days" },
+  { label: "Draft plans", value: "5", note: "2 ready to publish" },
+];
 
 export default async function ProfessionalOverviewPage({
   params,
@@ -15,115 +25,91 @@ export default async function ProfessionalOverviewPage({
       <PageHeading
         title="Three clients need your attention."
         description="A focused view of follow-ups, plan work, and new signals across your caseload."
-        actions={
-          <Link className="button button-primary" href={`${root}/clients`}>
-            Open clients
-          </Link>
-        }
+        actions={<Button render={<Link href={`${root}/clients`} />}>Open clients</Button>}
       />
-      <div className="overview-grid">
-        <div className="overview-main">
-          <section className="panel">
-            <div className="panel-header">
+      <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <div className="grid content-start gap-[18px]">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>Caseload status</h2>
-                <p>Current workload across Nourish Studio</p>
+                <CardTitle>Caseload status</CardTitle>
+                <CardDescription>Current workload across Nourish Studio</CardDescription>
               </div>
-            </div>
-            <div className="caseload-status">
-              <div>
-                <span>
-                  <strong>Active clients</strong>
-                  <b>24</b>
-                </span>
-                <small>2 joined this month</small>
-              </div>
-              <div>
-                <span>
-                  <strong>Check-ins due</strong>
-                  <b>3</b>
-                </span>
-                <small>Oldest is 3 days</small>
-              </div>
-              <div>
-                <span>
-                  <strong>Draft plans</strong>
-                  <b>5</b>
-                </span>
-                <small>2 ready to publish</small>
-              </div>
-            </div>
-          </section>
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <h2>Attention queue</h2>
-                <p>Ordered by urgency and recency</p>
-              </div>
-            </div>
-            <div className="timeline">
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <CircleAlert />
-                </span>
-                <div>
-                  <h3>Isha missed her weekly check-in</h3>
-                  <p>Mindful routine · last activity 3 days ago</p>
+            </CardHeader>
+            <div className="grid">
+              {caseload.map((row) => (
+                <div className="border-t border-line py-3.5 first:border-t-0" key={row.label}>
+                  <span className="flex items-baseline justify-between gap-[18px]">
+                    <strong className="text-sm">{row.label}</strong>
+                    <b className="text-xl tabular-nums">{row.value}</b>
+                  </span>
+                  <small className="text-ink-soft">{row.note}</small>
                 </div>
-                <StatusBadge tone="attention">Follow up</StatusBadge>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <FileText />
-                </span>
-                <div>
-                  <h3>Maya’s plan is ready for review</h3>
-                  <p>Strength nutrition · draft v4</p>
-                </div>
-                <StatusBadge tone="info">Review</StatusBadge>
-              </article>
-              <article className="timeline-item">
-                <span className="timeline-mark">
-                  <MessageSquareText />
-                </span>
-                <div>
-                  <h3>Aarav sent a progress note</h3>
-                  <p>Metabolic reset · 16 minutes ago</p>
-                </div>
-                <StatusBadge tone="ready">New</StatusBadge>
-              </article>
+              ))}
             </div>
-          </section>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Attention queue</CardTitle>
+                <CardDescription>Ordered by urgency and recency</CardDescription>
+              </div>
+            </CardHeader>
+            <Timeline>
+              <TimelineItem
+                icon={<CircleAlert />}
+                title="Isha missed her weekly check-in"
+                detail="Mindful routine · last activity 3 days ago"
+                trailing={<Badge tone="attention">Follow up</Badge>}
+              />
+              <TimelineItem
+                icon={<FileText />}
+                title="Maya’s plan is ready for review"
+                detail="Strength nutrition · draft v4"
+                trailing={<Badge tone="info">Review</Badge>}
+              />
+              <TimelineItem
+                icon={<MessageSquareText />}
+                title="Aarav sent a progress note"
+                detail="Metabolic reset · 16 minutes ago"
+                trailing={<Badge tone="ready">New</Badge>}
+              />
+            </Timeline>
+          </Card>
         </div>
-        <aside className="overview-rail">
-          <section className="panel">
-            <div className="panel-header">
+        <aside className="grid content-start gap-[18px]">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>This week</h2>
-                <p>Care operations</p>
+                <CardTitle>This week</CardTitle>
+                <CardDescription>Care operations</CardDescription>
               </div>
-            </div>
-            <div className="progress-track">
-              <span style={{ width: "68%" }} />
-            </div>
-            <p className="large-signal">68%</p>
-            <p className="muted">17 of 25 planned reviews complete.</p>
-          </section>
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <h2>Quick actions</h2>
-              </div>
-            </div>
-            <div className="action-stack">
-              <Link className="button button-secondary" href={`${root}/clients`}>
+            </CardHeader>
+            <Progress value={68} aria-label="Weekly review completion" />
+            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">68%</p>
+            <p className="text-[13px] text-ink-soft">17 of 25 planned reviews complete.</p>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick actions</CardTitle>
+            </CardHeader>
+            <div className="grid gap-[9px]">
+              <Button
+                variant="secondary"
+                className="justify-start"
+                render={<Link href={`${root}/clients`} />}
+              >
                 <UserPlus size={17} /> Invite client
-              </Link>
-              <Link className="button button-secondary" href={`${root}/plans`}>
+              </Button>
+              <Button
+                variant="secondary"
+                className="justify-start"
+                render={<Link href={`${root}/plans`} />}
+              >
                 <FileText size={17} /> New plan
-              </Link>
+              </Button>
             </div>
-          </section>
+          </Card>
         </aside>
       </div>
     </>
