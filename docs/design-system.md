@@ -216,7 +216,7 @@ The public site uses a 1200px maximum width with 40px total viewport inset, redu
 
 Operational collections choose the structure that fits the data. Tables scroll horizontally, evidence cards use a 12-column board, the meal week becomes a horizontal strip, and messages use a 310px conversation list beside the thread. Avoid squeezing these patterns into narrow columns.
 
-At 800px the header drops to 68px and content padding becomes `32px 18px 70px`. The navigation rail scrolls horizontally rather than collapsing, so every destination stays reachable. Page headings and action areas stack. At 600px, metrics, forms, toolbars, settings, and support options move to one column. Controls keep a minimum height of 44px.
+At 800px the header drops to 68px and content padding becomes `32px 18px 124px`, the extra bottom space clearing the floating navigation bar. Navigation leaves the header for that bar so every destination stays in thumb reach. Page headings and action areas stack. At 600px, metrics, forms, toolbars, settings, and support options move to one column. Controls keep a minimum height of 44px.
 
 The spacing rhythm is based on 4px increments, with 8px, 12px, 16px, 20px, 24px, 32px, and 40px doing most of the work. Use 8px to 12px inside compact controls, 16px to 24px inside operational panels, and 32px or more between page-level regions.
 
@@ -291,11 +291,12 @@ Fields are readable, touch-safe, and visibly part of the page.
 
 The portal shell keeps context visible while the content changes.
 
-- **Navigation bar:** A single sticky 76px row holding the context switcher, navigation rail, connection status, and account controls. The portal carries no wordmark; the brand appears on the public site and auth screens only. Navigation rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink. The rail scrolls horizontally when destinations exceed the available width, with a fade on the trailing edge as the affordance.
+- **Navigation bar:** From 800px up, a single sticky 76px row holds the context switcher, navigation rail, connection status, and account controls. The portal carries no wordmark; the brand appears on the public site and auth screens only. Navigation rows are 44px. Inactive links use Soft Ink; hover uses Strong Surface and Ink. The rail scrolls horizontally when destinations exceed the available width, with a fade on the trailing edge as the affordance.
 - **Active state:** Personal uses Leaf Wash and Deep Leaf, Professional uses Indigo Wash and Indigo, and Client uses Rose Wash and Rose. Exactly one item is active: the longest route prefix wins, so a portal root never highlights alongside its own children.
 - **Context switcher:** Paper inset control with a colored dot, context label, supporting detail, and chevron. The dot repeats the active context color. It is hidden below 1050px so the navigation rail keeps its room.
 - **Header:** Sticky, translucent Paper with a 15px backdrop blur and a faint bottom rule.
-- **Mobile:** Below 800px the connection status collapses to its signal dot to protect the navigation rail. There is no drawer or scrim.
+- **Bottom bar:** Below 800px navigation moves to a floating pill fixed above the bottom edge, inset for the safe area. Destinations become 44px icon-only circles that keep their labels for assistive tech, and the active circle carries the context wash. The pill is a distinct object above the canvas, so it takes Object Lift. The header keeps the context switcher, connection status, and account controls.
+- **Mobile:** Below 800px the connection status collapses to its signal dot. There is no drawer or scrim.
 
 ### Empty, loading, and support states
 
