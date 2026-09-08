@@ -1,95 +1,112 @@
-import { CheckCircle2 } from "lucide-react";
-import { OverviewMeal } from "@/components/personal/overview-meal";
-import { OverviewReflection } from "@/components/personal/overview-reflection";
-import { OverviewWalk } from "@/components/personal/overview-walk";
-import { PersonalGreeting } from "@/components/personal/personal-greeting";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Activity, Brain, CheckCircle2, Salad } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Metric, MetricRow } from "@/components/ui/metric";
+import { PageHeading } from "@/components/ui/page-heading";
+import { Progress } from "@/components/ui/progress";
+import { TaskCheck, TaskItem, TaskList } from "@/components/ui/task-list";
 
 export default function PersonalOverviewPage() {
   return (
     <>
-      <PersonalGreeting />
+      <PageHeading
+        title="Good morning, Aarav."
+        description="Your routine, signals, and private reflections in one quiet place."
+        actions={
+          <Link className="button button-primary" href="/personal/mental">
+            Daily reflection
+          </Link>
+        }
+      />
       <div className="overview-grid">
         <div className="overview-main">
-          <section className="panel">
-            <div className="panel-header">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>Today at a glance</h2>
-                <p>Small actions that support your current rhythm.</p>
+                <CardTitle>Today at a glance</CardTitle>
+                <CardDescription>Small actions that support your current rhythm.</CardDescription>
               </div>
-              <StatusBadge tone="ready">Steady</StatusBadge>
-            </div>
-            <div className="metric-row">
-              <div className="metric">
-                <span>Meals logged</span>
-                <strong>2/3</strong>
-                <small>Dinner remains</small>
-              </div>
-              <div className="metric">
-                <span>Energy</span>
-                <strong>4.1</strong>
-                <small>7-day average</small>
-              </div>
-              <div className="metric">
-                <span>Movement</span>
-                <strong>38m</strong>
-                <small>12 min above goal</small>
-              </div>
-            </div>
-          </section>
-          <section className="panel">
-            <div className="panel-header">
+              <Badge tone="ready">Steady</Badge>
+            </CardHeader>
+            <MetricRow>
+              <Metric label="Meals logged" value="2/3" note="Dinner remains" />
+              <Metric label="Energy" value="4.1" note="7-day average" />
+              <Metric label="Movement" value="38m" note="12 min above goal" />
+            </MetricRow>
+          </Card>
+          <Card>
+            <CardHeader>
               <div>
-                <h2>Your day</h2>
-                <p>A suggested rhythm, not a rigid schedule.</p>
+                <CardTitle>Your day</CardTitle>
+                <CardDescription>A suggested rhythm, not a rigid schedule.</CardDescription>
               </div>
-            </div>
+            </CardHeader>
             <div className="timeline">
-              <OverviewMeal />
-              <OverviewWalk />
-              <OverviewReflection />
+              <article className="timeline-item">
+                <span className="timeline-mark">
+                  <Salad />
+                </span>
+                <div>
+                  <h3>Lunch · Palak paneer bowl</h3>
+                  <p>Leafy greens, paneer, toasted seeds</p>
+                </div>
+                <time>13:00</time>
+              </article>
+              <article className="timeline-item">
+                <span className="timeline-mark">
+                  <Activity />
+                </span>
+                <div>
+                  <h3>Light walk</h3>
+                  <p>Comfortable pace after lunch</p>
+                </div>
+                <time>14:00</time>
+              </article>
+              <article className="timeline-item">
+                <span className="timeline-mark">
+                  <Brain />
+                </span>
+                <div>
+                  <h3>Two-minute reflection</h3>
+                  <p>Notice energy and hunger without judgment</p>
+                </div>
+                <time>20:30</time>
+              </article>
             </div>
-          </section>
+          </Card>
         </div>
-        <aside className="overview-rail">
-          <section className="panel">
-            <div className="panel-header">
+        <aside className="grid content-start gap-[18px]">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>This week</h2>
-                <p>Consistency across the basics</p>
+                <CardTitle>This week</CardTitle>
+                <CardDescription>Consistency across the basics</CardDescription>
               </div>
-            </div>
-            <div className="progress-track">
-              <span style={{ width: "74%" }} />
-            </div>
-            <p className="large-signal">74%</p>
-            <p className="muted">Eleven of fifteen planned actions complete.</p>
-          </section>
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <h2>Next up</h2>
-              </div>
-            </div>
-            <div className="task-list">
-              <div className="task-item">
-                <CheckCircle2 size={17} color="var(--leaf)" />
-                <div>
-                  <strong>Review meal plan</strong>
-                  <small>Before grocery shopping</small>
-                </div>
-                <time>Today</time>
-              </div>
-              <div className="task-item">
-                <span className="task-check" />
-                <div>
-                  <strong>Upload recent labs</strong>
-                  <small>PDF blood report</small>
-                </div>
-                <time>Fri</time>
-              </div>
-            </div>
-          </section>
+            </CardHeader>
+            <Progress value={74} aria-label="Weekly plan completion" />
+            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">74%</p>
+            <p className="text-[13px] text-ink-soft">Eleven of fifteen planned actions complete.</p>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Next up</CardTitle>
+            </CardHeader>
+            <TaskList>
+              <TaskItem
+                marker={<CheckCircle2 size={17} className="text-leaf" />}
+                title="Review meal plan"
+                detail="Before grocery shopping"
+                due="Today"
+              />
+              <TaskItem
+                marker={<TaskCheck />}
+                title="Upload recent labs"
+                detail="PDF blood report"
+                due="Fri"
+              />
+            </TaskList>
+          </Card>
         </aside>
       </div>
     </>

@@ -8,7 +8,7 @@ export default function CheckInsPage() {
         title="Tell us what the numbers miss."
         description="A short weekly update helps your professional adjust support with context."
       />
-      <div className="narrow-content">
+      <div className="max-w-[760px]">
         <CheckInForm />
       </div>
     </>

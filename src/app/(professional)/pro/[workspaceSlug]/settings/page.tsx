@@ -1,5 +1,15 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { PageHeading } from "@/components/ui/page-heading";
-import { StatusBadge } from "@/components/ui/status-badge";
+
+const services = [
+  { name: "Clerk", detail: "Authentication and organizations" },
+  { name: "Convex", detail: "Data, realtime, workflows, file storage" },
+  { name: "AI providers", detail: "Parsing, scraping, transcription" },
+];
 
 export default function SettingsPage() {
   return (
@@ -8,61 +18,50 @@ export default function SettingsPage() {
         title="Workspace controls."
         description="Organization details, team access, and future integration status."
       />
-      <div className="settings-stack">
-        <section className="panel">
-          <div className="panel-header">
+      <div className="grid max-w-[900px] gap-[18px]">
+        <Card>
+          <CardHeader>
             <div>
-              <h2>Workspace identity</h2>
-              <p>Shown to clients and team members.</p>
+              <CardTitle>Workspace identity</CardTitle>
+              <CardDescription>Shown to clients and team members.</CardDescription>
             </div>
-          </div>
-          <form className="settings-form">
-            <label>
+          </CardHeader>
+          <form className="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
+            <Label htmlFor="workspace-name">
               Workspace name
-              <input className="field" defaultValue="Nourish Studio" />
-            </label>
-            <label>
+              <Input id="workspace-name" defaultValue="Nourish Studio" />
+            </Label>
+            <Label htmlFor="workspace-contact">
               Public contact
-              <input className="field" defaultValue="hello@nourish.example" type="email" />
-            </label>
-            <div>
-              <button className="button button-primary" type="button">
-                Save changes
-              </button>
+              <Input id="workspace-contact" defaultValue="hello@nourish.example" type="email" />
+            </Label>
+            <div className="col-span-full">
+              <Button type="button">Save changes</Button>
             </div>
           </form>
-        </section>
-        <section className="panel">
-          <div className="panel-header">
+        </Card>
+        <Card>
+          <CardHeader>
             <div>
-              <h2>Services</h2>
-              <p>Code contracts exist; credentials connect later.</p>
+              <CardTitle>Services</CardTitle>
+              <CardDescription>Code contracts exist; credentials connect later.</CardDescription>
             </div>
+          </CardHeader>
+          <div className="grid">
+            {services.map((service) => (
+              <div
+                className="flex items-center justify-between gap-4 border-t border-line py-4 first:border-t-0"
+                key={service.name}
+              >
+                <span>
+                  <strong className="block">{service.name}</strong>
+                  <small className="mt-0.5 block text-ink-soft">{service.detail}</small>
+                </span>
+                <Badge tone="quiet">Not connected</Badge>
+              </div>
+            ))}
           </div>
-          <div className="service-list">
-            <div>
-              <span>
-                <strong>Clerk</strong>
-                <small>Authentication and organizations</small>
-              </span>
-              <StatusBadge tone="quiet">Not connected</StatusBadge>
-            </div>
-            <div>
-              <span>
-                <strong>Convex</strong>
-                <small>Data, realtime, workflows, file storage</small>
-              </span>
-              <StatusBadge tone="quiet">Not connected</StatusBadge>
-            </div>
-            <div>
-              <span>
-                <strong>AI providers</strong>
-                <small>Parsing, scraping, transcription</small>
-              </span>
-              <StatusBadge tone="quiet">Not connected</StatusBadge>
-            </div>
-          </div>
-        </section>
+        </Card>
       </div>
     </>
   );

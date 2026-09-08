@@ -1,6 +1,7 @@
 import { BloodReportUpload } from "@/components/features/blood-report-upload";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
-import { StatusBadge } from "@/components/ui/status-badge";
 
 export default function BloodReportsPage() {
   return (
@@ -9,29 +10,29 @@ export default function BloodReportsPage() {
         title="Your reports, organized over time."
         description="Upload PDF blood reports. Extraction and clinical review connect later."
       />
-      <div className="overview-grid">
-        <section className="panel">
+      <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <Card>
           <BloodReportUpload />
-        </section>
-        <aside className="overview-rail">
-          <section className="panel">
-            <div className="panel-header">
+        </Card>
+        <aside className="grid content-start gap-[18px]">
+          <Card>
+            <CardHeader>
               <div>
-                <h2>Recent report</h2>
-                <p>July 14, 2026</p>
+                <CardTitle>Recent report</CardTitle>
+                <CardDescription>July 14, 2026</CardDescription>
               </div>
-              <StatusBadge tone="ready">Reviewed</StatusBadge>
-            </div>
+              <Badge tone="ready">Reviewed</Badge>
+            </CardHeader>
             <strong>Comprehensive metabolic panel</strong>
-            <p className="muted">12 values extracted · original PDF retained</p>
-          </section>
-          <section className="panel privacy-note">
-            <h2>Private by default</h2>
-            <p>
+            <p className="text-[13px] text-ink-soft">12 values extracted · original PDF retained</p>
+          </Card>
+          <Card className="bg-leaf-soft">
+            <h2 className="text-lg">Private by default</h2>
+            <p className="mt-2 text-[13px] text-ink-soft">
               Reports stay in your personal space until you explicitly share them with a
               professional.
             </p>
-          </section>
+          </Card>
         </aside>
       </div>
     </>

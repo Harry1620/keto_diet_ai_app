@@ -13,21 +13,18 @@ import {
   Gauge,
   HeartPulse,
   House,
-  Menu,
   MessageSquareText,
   NotebookPen,
   Salad,
-  Search,
   Settings,
   Trophy,
   Users,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
-import { BrandMark } from "@/components/site/brand-mark";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 const portalIcons = {
   activity: Activity,
@@ -65,99 +62,121 @@ export function PortalShell({
   accent: "personal" | "professional" | "client";
 }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
   const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
+  // The portal root is a prefix of every sibling route, so the longest match wins
+  // and only one nav item reads as active.
+  const activeHref = nav
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+  const destinations = nav.map((item) => ({
+    ...item,
+    Icon: portalIcons[item.icon],
+    active: item.href === activeHref,
+  }));
+
   return (
-    <div className={`portal portal-${accent}`}>
-      <aside className={`portal-sidebar ${open ? "is-open" : ""}`}>
-        <div className="sidebar-topline">
-          <BrandMark />
+    <div data-context={accent} className="min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px]">
+        <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
+          {/* Visible on phones, where the bottom bar owns navigation, and again from
+              1050px up. Between those the header rail needs the room. */}
           <button
-            className="icon-button mobile-close"
+            className="grid w-full max-w-[240px] cursor-pointer grid-cols-[12px_1fr_18px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]"
             type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close navigation"
           >
-            <X />
+            <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
+            <span className="min-w-0">
+              <strong className="block truncate text-[13px]">{contextLabel}</strong>
+              <small className="mt-px block truncate text-[11px] text-ink-soft">
+                {contextDetail}
+              </small>
+            </span>
+            <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
           </button>
-        </div>
 
-        <button className="context-switcher" type="button">
-          <span className="context-dot" />
-          <span>
-            <strong>{contextLabel}</strong>
-            <small>{contextDetail}</small>
-          </span>
-          <ChevronDown aria-hidden="true" />
-        </button>
-
-        <nav className="portal-nav" aria-label={`${contextLabel} navigation`}>
-          {nav.map(({ href, label, icon }) => {
-            const Icon = portalIcons[icon];
-            const active =
-              pathname === href || (href !== "/personal" && pathname.startsWith(`${href}/`));
-            return (
-              <Link
-                className={active ? "is-active" : ""}
-                href={href}
-                key={href}
-                onClick={() => setOpen(false)}
-              >
-                <Icon aria-hidden="true" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-note">
-          <span className="signal-light" />
-          <p>
-            <strong>{clerkConfigured ? "Connected" : "Demo mode"}</strong>
-            <br />
-            {clerkConfigured ? "Identity service ready" : "Integration keys not required"}
-          </p>
-        </div>
-      </aside>
-
-      {open ? (
-        <button
-          className="sidebar-scrim"
-          type="button"
-          aria-label="Close navigation"
-          onClick={() => setOpen(false)}
-        />
-      ) : null}
-
-      <div className="portal-stage">
-        <header className="portal-header">
-          <button
-            className="icon-button menu-button"
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Open navigation"
+          {/* Tablet and desktop navigation. The rail scrolls horizontally when the
+              destinations exceed the row, with a fade on the trailing edge. */}
+          <nav
+            className="relative hidden min-w-0 flex-1 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-8 after:bg-gradient-to-l after:from-paper after:to-transparent after:content-[''] md:block"
+            aria-label={`${contextLabel} navigation`}
           >
-            <Menu />
-          </button>
-          <label className="global-search">
-            <Search aria-hidden="true" />
-            <span className="sr-only">Search</span>
-            <input type="search" placeholder="Search clients, plans, or sources" />
-          </label>
-          <div className="header-actions">
+            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden">
+              {destinations.map(({ href, label, Icon, active }) => (
+                <Link
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-[650]",
+                    active
+                      ? "bg-context-soft text-context-strong"
+                      : "text-ink-soft hover:bg-surface-strong hover:text-ink",
+                  )}
+                  href={href}
+                  key={href}
+                >
+                  <Icon aria-hidden="true" className="size-[18px]" />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
+
+          <span className="flex-1 md:hidden" />
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            {/* Demo state is never dropped: the signal dot always renders and the label
+                stays in the accessibility tree at every width. Below 800px the label is
+                visually collapsed so the nav rail keeps its room. */}
+            <p className="flex items-center gap-2 text-[11px] text-ink-soft">
+              <span className="size-2 rounded-full bg-leaf" />
+              <strong className="sr-only text-ink md:not-sr-only">
+                {clerkConfigured ? "Connected" : "Demo mode"}
+              </strong>
+              <span className="sr-only">
+                {clerkConfigured ? "Identity service ready" : "Integration keys not required"}
+              </span>
+            </p>
             <ThemeToggle />
             {clerkConfigured ? (
               <UserButton />
             ) : (
-              <span className="demo-avatar" aria-label="Demo user" role="img">
-                NA
-              </span>
+              <Avatar tone="demo" aria-label="Demo user" role="img">
+                <AvatarFallback>NA</AvatarFallback>
+              </Avatar>
             )}
           </div>
-        </header>
-        <main className="portal-content">{children}</main>
-      </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-[min(1440px,100%)] px-[18px] pb-[124px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]">
+        {children}
+      </main>
+
+      {/* Phone navigation. A floating bar keeps every destination in thumb reach,
+          which a horizontally scrolling header rail cannot do at this width.
+          Labels are dropped for space and preserved for assistive tech. */}
+      <nav
+        className="fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 flex justify-center px-[18px] md:hidden"
+        aria-label={`${contextLabel} navigation`}
+      >
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1.5 shadow-object [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {destinations.map(({ href, label, Icon, active }) => (
+            <Link
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "grid size-11 shrink-0 place-items-center rounded-full",
+                active ? "bg-context-soft text-context-strong" : "text-ink-soft",
+              )}
+              href={href}
+              key={href}
+            >
+              <Icon aria-hidden="true" className="size-[19px]" />
+              <span className="sr-only">{label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

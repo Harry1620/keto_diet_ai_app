@@ -1,7 +1,14 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
   "files": {
-    "includes": ["src/**/*.ts", "src/**/*.tsx", "convex/**/*.ts", "scripts/**/*.mjs", "tests/**/*.ts"]
+    "includes": [
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "convex/**/*.ts",
+      "scripts/**/*.mjs",
+      "tests/**/*.ts",
+      "!convex/_generated/**"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -11,7 +18,22 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "recommended": true,
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": [
+              "Input",
+              "Textarea",
+              "Select"
+            ],
+            "labelComponents": [
+              "Label"
+            ]
+          }
+        }
+      }
     }
   },
   "javascript": {
