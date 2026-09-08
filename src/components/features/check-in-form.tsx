@@ -1,41 +1,52 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export function CheckInForm() {
   const [complete, setComplete] = useState(false);
   return (
-    <form
-      className="reflection-form panel"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setComplete(true);
-      }}
+    <Card
+      className="grid gap-[22px]"
+      render={
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setComplete(true);
+          }}
+        />
+      }
     >
-      <label>
+      <Label htmlFor="went-well">
         What went well?
-        <textarea required placeholder="A meal, habit, or moment you want to keep." />
-      </label>
-      <label>
+        <Textarea
+          id="went-well"
+          required
+          placeholder="A meal, habit, or moment you want to keep."
+        />
+      </Label>
+      <Label htmlFor="stuck">
         Where did you get stuck?
-        <textarea required placeholder="Tell your professional what felt difficult." />
-      </label>
-      <label>
+        <Textarea id="stuck" required placeholder="Tell your professional what felt difficult." />
+      </Label>
+      <Label htmlFor="support">
         What kind of support would help?
-        <select className="select" defaultValue="feedback">
+        <Select id="support" defaultValue="feedback">
           <option value="feedback">Plan feedback</option>
           <option value="message">A quick message</option>
           <option value="session">Discuss in next session</option>
-        </select>
-      </label>
-      <div className="form-footer">
-        <p aria-live="polite">
+        </Select>
+      </Label>
+      <div className="flex flex-col items-stretch justify-between gap-[18px] sm:flex-row sm:items-center">
+        <p aria-live="polite" className="text-xs text-ink-soft">
           {complete ? "Check-in recorded for review." : "Your answers go only to your care team."}
         </p>
-        <button className="button button-primary" type="submit">
-          Submit check-in
-        </button>
+        <Button type="submit">Submit check-in</Button>
       </div>
-    </form>
+    </Card>
   );
 }

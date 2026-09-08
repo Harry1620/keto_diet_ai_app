@@ -1,3 +1,5 @@
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
 
 const values = [
@@ -9,6 +11,7 @@ const values = [
   { day: "Tue", value: 81 },
   { day: "Wed", value: 78 },
 ];
+
 export default function ProgressPage() {
   return (
     <>
@@ -16,41 +19,39 @@ export default function ProgressPage() {
         title="Patterns over perfection."
         description="A calm view of consistency, energy, and the signals you choose to track."
       />
-      <section className="panel">
-        <div className="panel-header">
+      <Card>
+        <CardHeader>
           <div>
-            <h2>Daily energy</h2>
-            <p>Last seven check-ins · self-reported</p>
+            <CardTitle>Daily energy</CardTitle>
+            <CardDescription>Last seven check-ins · self-reported</CardDescription>
           </div>
-        </div>
-        <div className="bar-chart" aria-label="Daily energy readings" role="img">
+        </CardHeader>
+        <div
+          className="grid h-[300px] grid-cols-7 items-end gap-[clamp(8px,2vw,24px)] pt-[30px]"
+          aria-label="Daily energy readings"
+          role="img"
+        >
           {values.map(({ day, value }) => (
-            <div key={day}>
-              <span style={{ height: `${value}%` }} />
-              <small>{day}</small>
+            <div
+              className="grid h-full grid-rows-[1fr_auto] items-end gap-2.5 text-center"
+              key={day}
+            >
+              <span
+                className="block min-h-1 self-end rounded-t-lg rounded-b-[2px] bg-rose opacity-[0.82]"
+                style={{ height: `${value}%` }}
+              />
+              <small className="text-[10px] text-ink-soft">{day}</small>
             </div>
           ))}
         </div>
-      </section>
-      <section className="panel-flat">
-        <div className="metric-row">
-          <div className="metric">
-            <span>Plan consistency</span>
-            <strong>76%</strong>
-            <small>Up 8 points</small>
-          </div>
-          <div className="metric">
-            <span>Reflections</span>
-            <strong>6</strong>
-            <small>This month</small>
-          </div>
-          <div className="metric">
-            <span>Current streak</span>
-            <strong>4d</strong>
-            <small>Core actions</small>
-          </div>
-        </div>
-      </section>
+      </Card>
+      <Card flat>
+        <MetricRow>
+          <Metric label="Plan consistency" value="76%" note="Up 8 points" />
+          <Metric label="Reflections" value="6" note="This month" />
+          <Metric label="Current streak" value="4d" note="Core actions" />
+        </MetricRow>
+      </Card>
     </>
   );
 }
