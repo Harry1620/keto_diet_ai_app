@@ -1,5 +1,5 @@
 import { ReflectionForm } from "@/components/features/reflection-form";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
 
 export default function MentalPage() {
@@ -9,17 +9,19 @@ export default function MentalPage() {
         title="Notice first. Judge less."
         description="A private check-in for patterns that numbers cannot capture."
       />
-      <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
         <Card>
           <CardHeader>
             <div>
               <CardTitle>Today’s reflection</CardTitle>
-              <CardDescription>September 2 · about two minutes</CardDescription>
+              <CardDescription>About two minutes</CardDescription>
             </div>
           </CardHeader>
-          <ReflectionForm />
+          <CardContent>
+            <ReflectionForm />
+          </CardContent>
         </Card>
-        <aside className="grid content-start gap-[18px]">
+        <aside className="grid content-start gap-5">
           <Card>
             <CardHeader>
               <div>
@@ -27,10 +29,12 @@ export default function MentalPage() {
                 <CardDescription>From your own entries</CardDescription>
               </div>
             </CardHeader>
-            <p className="mb-[18px] mt-2 text-[22px] font-[650] leading-[1.35] tracking-[-0.025em]">
-              “Afternoon energy is more stable on days with an unrushed lunch.”
-            </p>
-            <p className="text-[13px] text-ink-soft">This is an observation, not medical advice.</p>
+            <CardContent className="grid gap-4">
+              <p className="text-lg leading-relaxed">
+                “Afternoon energy is more stable on days with an unrushed lunch.”
+              </p>
+              <p className="text-sm text-ink-soft">This is an observation, not medical advice.</p>
+            </CardContent>
           </Card>
         </aside>
       </div>
