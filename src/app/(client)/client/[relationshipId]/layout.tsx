@@ -1,4 +1,5 @@
 import { PortalShell } from "@/components/shells/portal-shell";
+import { requirePortal } from "@/lib/identity/server";
 import { clientNav } from "@/lib/navigation";
 
 export default async function ClientLayout({
@@ -9,9 +10,10 @@ export default async function ClientLayout({
   params: Promise<{ relationshipId: string }>;
 }) {
   const { relationshipId } = await params;
+  const account = await requirePortal("client", relationshipId);
   return (
     <PortalShell
-      contextLabel="Dr. Ananya"
+      contextLabel={account ? "Client" : "Dr. Ananya"}
       contextDetail="Nutrition program"
       nav={clientNav(relationshipId)}
       accent="client"

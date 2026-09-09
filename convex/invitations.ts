@@ -1,0 +1,155 @@
+import { ConvexError, v } from "convex/values";
+import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
+import { activeUser, verifiedIdentity } from "./accounts";
+
+async function validInvitation(ctx: QueryCtx | MutationCtx, tokenHash: string) {
+  const identity = await verifiedIdentity(ctx);
+  const invitation = await ctx.db
+    .query("clientInvitations")
+    .withIndex("by_token_hash", (q) => q.eq("tokenHash", tokenHash))
+    .unique();
+  if (
+    invitation?.status !== "pending" ||
+    invitation.expiresAt <= Date.now() ||
+    invitation.email !== identity.email?.toLowerCase()
+  )
+    throw new ConvexError(
+      "This invitation is invalid, expired, or belongs to a different email address. Ask your professional for a new code.",
+    );
+  const workspace = await ctx.db.get(invitation.workspaceId);
+  const professional = await ctx.db.get(invitation.invitedBy);
+  const member = await ctx.db
+    .query("workspaceMembers")
+    .withIndex("by_workspace_user", (q) =>
+      q.eq("workspaceId", invitation.workspaceId).eq("userId", invitation.invitedBy),
+    )
+    .unique();
+  if (
+    workspace?.status !== "active" ||
+    professional?.status !== "active" ||
+    !member ||
+    member.role === "assistant"
+  )
+    throw new ConvexError("This professional invitation is no longer available.");
+  return { invitation, workspace, professional, identity };
+}
+
+export const preview = query({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, args) => {
+    const { professional, workspace } = await validInvitation(ctx, args.tokenHash);
+    return { professionalName: professional.displayName, workspaceName: workspace.name };
+  },
+});
+
+export const create = mutation({
+  args: { workspaceSlug: v.string(), email: v.string(), tokenHash: v.string() },
+  handler: async (ctx, args) => {
+    const { user, identity } = await activeUser(ctx);
+    const workspace = await ctx.db
+      .query("workspaces")
+      .withIndex("by_slug", (q) => q.eq("slug", args.workspaceSlug))
+      .unique();
+    if (workspace?.status !== "active") throw new ConvexError("Workspace access denied.");
+    if (identity.org_id !== workspace.clerkOrganizationId || identity.org_role !== "org:admin")
+      throw new ConvexError("Select this professional workspace before creating an invitation.");
+    const member = await ctx.db
+      .query("workspaceMembers")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", workspace._id).eq("userId", user._id),
+      )
+      .unique();
+    if (!member || member.role === "assistant") throw new ConvexError("Workspace access denied.");
+    const email = args.email.trim().toLowerCase();
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      email.length > 254 ||
+      !/^[a-f0-9]{64}$/.test(args.tokenHash)
+    )
+      throw new ConvexError("Enter a valid client email.");
+    if (email === user.email.toLowerCase())
+      throw new ConvexError("Use your client's email address.");
+    const now = Date.now();
+    const clientId = await ctx.db.insert("clients", {
+      displayName: email,
+      email,
+      status: "invited",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await ctx.db.insert("clientInvitations", {
+      workspaceId: workspace._id,
+      clientId,
+      email,
+      tokenHash: args.tokenHash,
+      invitedBy: user._id,
+      status: "pending",
+      expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
+export const accept = mutation({
+  args: { tokenHash: v.string(), consent: v.boolean() },
+  handler: async (ctx, args) => {
+    if (!args.consent)
+      throw new ConvexError("Confirm that you want to connect with this professional.");
+    const { user } = await activeUser(ctx);
+    const { invitation, identity } = await validInvitation(ctx, args.tokenHash);
+    if (invitation.invitedBy === user._id)
+      throw new ConvexError("You cannot accept your own invitation.");
+    const now = Date.now();
+    const existingClient = await ctx.db
+      .query("clients")
+      .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", identity.subject))
+      .unique();
+    if (existingClient && existingClient.status !== "active")
+      throw new ConvexError("Client access is unavailable.");
+    const clientId = existingClient?._id ?? invitation.clientId;
+    if (existingClient && clientId !== invitation.clientId)
+      await ctx.db.patch(invitation.clientId, {
+        status: "merged",
+        mergedIntoClientId: clientId,
+        updatedAt: now,
+      });
+    await ctx.db.patch(clientId, {
+      clerkUserId: identity.subject,
+      displayName: user.displayName,
+      email: user.email,
+      status: "active",
+      updatedAt: now,
+    });
+    const relationships = await ctx.db
+      .query("relationships")
+      .withIndex("by_workspace_client", (q) =>
+        q.eq("workspaceId", invitation.workspaceId).eq("clientId", clientId),
+      )
+      .collect();
+    const existing = relationships.find(
+      (r) =>
+        r.professionalUserId === invitation.invitedBy &&
+        r.status === "active" &&
+        r.consentStatus === "granted",
+    );
+    const relationshipId =
+      existing?._id ??
+      (await ctx.db.insert("relationships", {
+        workspaceId: invitation.workspaceId,
+        clientId,
+        professionalUserId: invitation.invitedBy,
+        consentStatus: "granted",
+        status: "active",
+        startedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      }));
+    await ctx.db.patch(invitation._id, {
+      status: "accepted",
+      acceptedBy: user._id,
+      updatedAt: now,
+    });
+    return relationshipId;
+  },
+});

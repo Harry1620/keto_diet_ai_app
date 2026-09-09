@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as accounts from "../accounts.js";
+import type * as invitations from "../invitations.js";
 import type * as lib_authz from "../lib/authz.js";
 import type * as schema_care from "../schema/care.js";
 import type * as schema_identity from "../schema/identity.js";
@@ -24,6 +26,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accounts: typeof accounts;
+  invitations: typeof invitations;
   "lib/authz": typeof lib_authz;
   "schema/care": typeof schema_care;
   "schema/identity": typeof schema_identity;
