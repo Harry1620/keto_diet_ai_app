@@ -1,25 +1,25 @@
 "use client";
 
-import { useState } from "react";
 import {
-  Printer,
-  Check,
-  RotateCcw,
   ArrowRightLeft,
-  Sparkles,
-  Search,
-  Copy,
+  Check,
   Clock,
+  Copy,
+  Printer,
+  RotateCcw,
+  Search,
+  Sparkles,
   X,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  initialWeeklySchedule,
-  ketoRecipeCatalog,
   initialGroceryList,
-  type WeeklyMealDay,
+  initialWeeklySchedule,
   type KetoRecipeOption,
+  ketoRecipeCatalog,
+  type WeeklyMealDay,
 } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -243,7 +243,6 @@ export default function MealsPage() {
                 return (
                   <article
                     key={day.id}
-                    onClick={() => setSelectedDayId(day.id)}
                     className={cn(
                       "group rounded-2xl border transition-all duration-200 flex flex-col justify-between min-h-[310px] p-4 cursor-pointer",
                       isSelected
@@ -261,7 +260,14 @@ export default function MealsPage() {
                       >
                         <div className="flex items-center justify-between">
                           <h2 className="text-[15px] font-bold text-ink leading-tight">
-                            {day.day} - {day.date}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDayId(day.id)}
+                              aria-pressed={isSelected}
+                              className="cursor-pointer text-left"
+                            >
+                              {day.day} - {day.date}
+                            </button>
                           </h2>
                           {isToday && (
                             <span className="text-[10px] font-bold text-leaf-deep bg-leaf-soft px-1.5 py-0.5 rounded-full">
@@ -351,8 +357,8 @@ export default function MealsPage() {
                   </CardTitle>
                   <CardDescription className="text-sm text-ink-soft mt-1">
                     Swap ingredients without breaking the nutritional intent. Each keto meal is
-                    crafted to keep net carbs under 10g per serving while maintaining optimal healthy
-                    fats and clean protein.
+                    crafted to keep net carbs under 10g per serving while maintaining optimal
+                    healthy fats and clean protein.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -386,21 +392,23 @@ export default function MealsPage() {
               />
             </div>
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {["all", "breakfast", "dinner", "High Protein", "Plant-Based", "Quick Prep"].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setRecipeFilter(tab)}
-                  className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap cursor-pointer transition-colors",
-                    recipeFilter === tab
-                      ? "bg-rose text-white shadow-xs"
-                      : "bg-surface-strong text-ink-soft hover:text-ink hover:bg-surface",
-                  )}
-                >
-                  {tab}
-                </button>
-              ))}
+              {["all", "breakfast", "dinner", "High Protein", "Plant-Based", "Quick Prep"].map(
+                (tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setRecipeFilter(tab)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap cursor-pointer transition-colors",
+                      recipeFilter === tab
+                        ? "bg-rose text-white shadow-xs"
+                        : "bg-surface-strong text-ink-soft hover:text-ink hover:bg-surface",
+                    )}
+                  >
+                    {tab}
+                  </button>
+                ),
+              )}
             </div>
           </div>
 
@@ -420,9 +428,7 @@ export default function MealsPage() {
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-ink mb-1.5">{recipe.name}</h3>
-                  <p className="text-xs text-ink-soft leading-relaxed mb-4">
-                    {recipe.description}
-                  </p>
+                  <p className="text-xs text-ink-soft leading-relaxed mb-4">{recipe.description}</p>
 
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {recipe.ingredients.slice(0, 4).map((ing) => (
@@ -451,7 +457,11 @@ export default function MealsPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      openSwapModal("mon", recipe.slot === "breakfast" ? "breakfast" : "dinner", "");
+                      openSwapModal(
+                        "mon",
+                        recipe.slot === "breakfast" ? "breakfast" : "dinner",
+                        "",
+                      );
                       handleApplySwap(recipe);
                     }}
                     className="bg-surface-strong hover:bg-rose hover:text-white text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
@@ -512,30 +522,26 @@ export default function MealsPage() {
                 </div>
                 <ul className="space-y-2.5">
                   {category.items.map((item, itemIdx) => (
-                    <li
-                      key={item.id}
-                      onClick={() => toggleGroceryItem(catIdx, itemIdx)}
-                      className={cn(
-                        "flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer text-xs select-none",
-                        item.checked
-                          ? "bg-surface-strong/60 text-ink-soft line-through"
-                          : "hover:bg-surface-strong text-ink",
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={cn(
-                            "size-4 rounded-md border flex items-center justify-center transition-colors",
-                            item.checked
-                              ? "bg-leaf border-leaf text-white"
-                              : "border-line-strong bg-surface",
-                          )}
-                        >
-                          {item.checked && <Check className="size-3" />}
-                        </div>
-                        <span className="font-medium">{item.name}</span>
-                      </div>
-                      <span className="text-ink-soft font-mono text-[11px]">{item.amount}</span>
+                    <li key={item.id}>
+                      <label
+                        className={cn(
+                          "flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer text-xs select-none",
+                          item.checked
+                            ? "bg-surface-strong/60 text-ink-soft line-through"
+                            : "hover:bg-surface-strong text-ink",
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={item.checked}
+                            onChange={() => toggleGroceryItem(catIdx, itemIdx)}
+                            className="size-4 accent-leaf"
+                          />
+                          <span className="font-medium">{item.name}</span>
+                        </span>
+                        <span className="text-ink-soft font-mono text-[11px]">{item.amount}</span>
+                      </label>
                     </li>
                   ))}
                 </ul>
@@ -554,9 +560,7 @@ export default function MealsPage() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-rose">
                   Swap {swapModal.slot}
                 </span>
-                <h3 className="text-lg font-bold text-ink mt-0.5">
-                  Choose a keto alternative
-                </h3>
+                <h3 className="text-lg font-bold text-ink mt-0.5">Choose a keto alternative</h3>
               </div>
               <button
                 type="button"
@@ -583,8 +587,7 @@ export default function MealsPage() {
                   .map((recipe) => (
                     <div
                       key={recipe.id}
-                      onClick={() => handleApplySwap(recipe)}
-                      className="p-3.5 rounded-2xl border border-line hover:border-leaf hover:bg-[#f3faf6] transition-all cursor-pointer flex items-center justify-between group"
+                      className="relative p-3.5 rounded-2xl border border-line hover:border-leaf hover:bg-[#f3faf6] transition-all cursor-pointer flex items-center justify-between group"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -607,7 +610,9 @@ export default function MealsPage() {
 
                       <button
                         type="button"
-                        className="shrink-0 size-8 rounded-full bg-surface-strong group-hover:bg-leaf group-hover:text-white flex items-center justify-center text-ink-soft transition-colors"
+                        onClick={() => handleApplySwap(recipe)}
+                        aria-label={`Swap to ${recipe.name}`}
+                        className="shrink-0 size-8 rounded-full bg-surface-strong group-hover:bg-leaf group-hover:text-white flex items-center justify-center text-ink-soft transition-colors after:absolute after:inset-0 after:rounded-2xl"
                       >
                         <ArrowRightLeft className="size-3.5" />
                       </button>

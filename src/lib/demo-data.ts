@@ -314,8 +314,15 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 3,
     protein: 21,
     fat: 24,
-    description: "Fluffy pasture-raised eggs folded with sautéed cremini mushrooms and fresh herbs.",
-    ingredients: ["3 Pasture eggs", "Cremini mushrooms", "Grass-fed butter", "Chives", "Black pepper"],
+    description:
+      "Fluffy pasture-raised eggs folded with sautéed cremini mushrooms and fresh herbs.",
+    ingredients: [
+      "3 Pasture eggs",
+      "Cremini mushrooms",
+      "Grass-fed butter",
+      "Chives",
+      "Black pepper",
+    ],
   },
   {
     id: "rec_tofu_scramble",
@@ -327,8 +334,15 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 4,
     protein: 19,
     fat: 21,
-    description: "Crumbled organic firm tofu infused with nutritional yeast, spinach, and avocado oil.",
-    ingredients: ["Organic firm tofu", "Baby spinach", "Nutritional yeast", "Avocado oil", "Garlic"],
+    description:
+      "Crumbled organic firm tofu infused with nutritional yeast, spinach, and avocado oil.",
+    ingredients: [
+      "Organic firm tofu",
+      "Baby spinach",
+      "Nutritional yeast",
+      "Avocado oil",
+      "Garlic",
+    ],
   },
   {
     id: "rec_yogurt_flax",
@@ -354,7 +368,13 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     protein: 14,
     fat: 31,
     description: "Ripe Hass avocado diced with hemp hearts, olive oil drizzle, and sea salt.",
-    ingredients: ["1 Whole Hass avocado", "Hemp hearts", "Extra virgin olive oil", "Flaky sea salt", "Lemon juice"],
+    ingredients: [
+      "1 Whole Hass avocado",
+      "Hemp hearts",
+      "Extra virgin olive oil",
+      "Flaky sea salt",
+      "Lemon juice",
+    ],
   },
   {
     id: "rec_paneer_salad",
@@ -367,7 +387,12 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     protein: 21,
     fat: 25,
     description: "Crispy pan-seared paneer cubes served on mixed microgreens and pumpkin seeds.",
-    ingredients: ["Pan-seared paneer", "Arugula & spinach", "Pumpkin seeds", "Cold-pressed mustard oil"],
+    ingredients: [
+      "Pan-seared paneer",
+      "Arugula & spinach",
+      "Pumpkin seeds",
+      "Cold-pressed mustard oil",
+    ],
   },
   {
     id: "rec_keto_pancakes",
@@ -392,7 +417,8 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 6,
     protein: 24,
     fat: 32,
-    description: "Creamy pureed spinach curry with pan-fried cottage cheese cubes and whole garam spices.",
+    description:
+      "Creamy pureed spinach curry with pan-fried cottage cheese cubes and whole garam spices.",
     ingredients: ["Fresh baby spinach", "Paneer", "Ghee", "Ginger garlic paste", "Garam masala"],
   },
   {
@@ -405,8 +431,15 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 7,
     protein: 20,
     fat: 30,
-    description: "Aromatic coconut milk simmered with organic tofu, bell peppers, and fresh cilantro.",
-    ingredients: ["Firm tofu", "Rich coconut milk", "Green curry paste", "Bell pepper", "Coriander"],
+    description:
+      "Aromatic coconut milk simmered with organic tofu, bell peppers, and fresh cilantro.",
+    ingredients: [
+      "Firm tofu",
+      "Rich coconut milk",
+      "Green curry paste",
+      "Bell pepper",
+      "Coriander",
+    ],
   },
   {
     id: "rec_fish_stew",
@@ -418,7 +451,8 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 5,
     protein: 36,
     fat: 28,
-    description: "Wild-caught white fish gently poached in turmeric-infused coconut broth and curry leaves.",
+    description:
+      "Wild-caught white fish gently poached in turmeric-infused coconut broth and curry leaves.",
     ingredients: ["Wild white fish", "Coconut milk", "Curry leaves", "Turmeric", "Mustard seeds"],
   },
   {
@@ -431,7 +465,8 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 6,
     protein: 23,
     fat: 29,
-    description: "Spiralized zucchini ribbon stir-fry tossed with golden paneer cubes and crushed walnuts.",
+    description:
+      "Spiralized zucchini ribbon stir-fry tossed with golden paneer cubes and crushed walnuts.",
     ingredients: ["Fresh zucchini", "Paneer", "Olive oil", "Garlic flakes", "Crushed walnuts"],
   },
   {
@@ -457,8 +492,15 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 7,
     protein: 15,
     fat: 28,
-    description: "Roasted eggplant cooked with crushed roasted peanuts, sesame seeds, and tamarind.",
-    ingredients: ["Eggplant (Aubergine)", "Roasted peanuts", "Sesame seeds", "Coconut oil", "Spices"],
+    description:
+      "Roasted eggplant cooked with crushed roasted peanuts, sesame seeds, and tamarind.",
+    ingredients: [
+      "Eggplant (Aubergine)",
+      "Roasted peanuts",
+      "Sesame seeds",
+      "Coconut oil",
+      "Spices",
+    ],
   },
   {
     id: "rec_tempeh_stirfry",
@@ -470,7 +512,8 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 6,
     protein: 28,
     fat: 26,
-    description: "Crisp organic fermented tempeh cubes sautéed with green beans and sesame ginger sauce.",
+    description:
+      "Crisp organic fermented tempeh cubes sautéed with green beans and sesame ginger sauce.",
     ingredients: ["Organic tempeh", "French beans", "Toasted sesame oil", "Ginger", "Tamari"],
   },
   {
@@ -483,7 +526,8 @@ export const ketoRecipeCatalog: KetoRecipeOption[] = [
     carbs: 3,
     protein: 38,
     fat: 34,
-    description: "Wild Alaskan salmon fillet seared in herb butter served alongside tender grilled asparagus.",
+    description:
+      "Wild Alaskan salmon fillet seared in herb butter served alongside tender grilled asparagus.",
     ingredients: ["Wild salmon", "Fresh asparagus", "Grass-fed butter", "Fresh dill", "Lemon"],
   },
 ];
