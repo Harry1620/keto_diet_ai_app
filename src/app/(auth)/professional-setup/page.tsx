@@ -5,7 +5,7 @@ import { requireProfile } from "@/lib/identity/server";
 
 export default async function ProfessionalSetupPage() {
   const account = await requireProfile();
-  if (account?.user.profile?.role !== "professional") redirect("/onboarding");
+  if (account?.user.profile?.type !== "professional") redirect("/onboarding");
   return (
     <AuthShell
       stage="workspace"

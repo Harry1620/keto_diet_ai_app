@@ -3,6 +3,7 @@ import { CreateOrganization, OrganizationSwitcher, useOrganization } from "@cler
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { finishProfessionalSetup } from "@/app/(auth)/onboarding/actions";
+import { authAppearance } from "@/components/features/auth-appearance";
 import { Button } from "@/components/ui/button";
 
 export function ProfessionalSetup() {
@@ -14,7 +15,7 @@ export function ProfessionalSetup() {
   return (
     <div className="grid gap-5">
       <OrganizationSwitcher
-        appearance={{ options: { elevation: "flush" } }}
+        appearance={authAppearance}
         hidePersonal
         afterSelectOrganizationUrl="/professional-setup"
         afterCreateOrganizationUrl="/professional-setup"
@@ -47,7 +48,7 @@ export function ProfessionalSetup() {
         </>
       ) : (
         <CreateOrganization
-          appearance={{ options: { elevation: "flush" } }}
+          appearance={authAppearance}
           skipInvitationScreen
           afterCreateOrganizationUrl="/professional-setup"
         />

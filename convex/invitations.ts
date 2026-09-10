@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { clientInvitationSchema } from "../src/features/clients/invitations";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { activeUser, verifiedIdentity } from "./accounts";
 
@@ -60,13 +61,10 @@ export const create = mutation({
       )
       .unique();
     if (!member || member.role === "assistant") throw new ConvexError("Workspace access denied.");
-    const email = args.email.trim().toLowerCase();
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      email.length > 254 ||
-      !/^[a-f0-9]{64}$/.test(args.tokenHash)
-    )
+    const parsed = clientInvitationSchema.safeParse({ email: args.email });
+    if (!parsed.success || !/^[a-f0-9]{64}$/.test(args.tokenHash))
       throw new ConvexError("Enter a valid client email.");
+    const { email } = parsed.data;
     if (email === user.email.toLowerCase())
       throw new ConvexError("Use your client's email address.");
     const now = Date.now();

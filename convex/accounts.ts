@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { readStoredProfile } from "../src/features/identity/legacy-profile";
 import { profileSchema } from "../src/features/identity/profile";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 
@@ -17,7 +18,9 @@ export async function activeUser(ctx: QueryCtx | MutationCtx) {
     .unique();
   if (user?.status !== "active" || !user.profile)
     throw new ConvexError("Complete your profile to continue.");
-  return { identity, user };
+  const profile = readStoredProfile(user.displayName, user.profile);
+  if (!profile) throw new ConvexError("Complete your profile to continue.");
+  return { identity, user: { ...user, profile } };
 }
 
 export const current = query({
@@ -30,6 +33,8 @@ export const current = query({
       .unique();
     if (user && user.status !== "active") throw new ConvexError("This account is unavailable.");
     if (!user?.profile) return null;
+    const profile = readStoredProfile(user.displayName, user.profile);
+    if (!profile) return null;
     const memberships = await ctx.db
       .query("workspaceMembers")
       .filter((q) => q.eq(q.field("userId"), user._id))
@@ -61,7 +66,7 @@ export const current = query({
         activeRelationships.push(relationship);
     }
     return {
-      user,
+      user: { ...user, profile },
       workspaces,
       relationships: activeRelationships,
     };
@@ -74,8 +79,8 @@ export const saveProfile = mutation({
     age: v.number(),
     gender: v.string(),
     language: v.string(),
-    role: v.string(),
-    professionalRole: v.optional(v.string()),
+    type: v.string(),
+    role: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await verifiedIdentity(ctx);
@@ -90,7 +95,7 @@ export const saveProfile = mutation({
       throw new ConvexError("This account is unavailable.");
     const data = { email: identity.email as string, displayName, profile, updatedAt: Date.now() };
     if (existing) {
-      // Selecting a role never grants membership or relationship access.
+      // Selecting a type or professional role never grants membership or relationship access.
       await ctx.db.patch(existing._id, data);
       return existing._id;
     }
@@ -109,7 +114,7 @@ export const provisionWorkspace = mutation({
     const { user, identity } = await activeUser(ctx);
     const orgId = identity.org_id;
     if (
-      user.profile?.role !== "professional" ||
+      user.profile.type !== "professional" ||
       typeof orgId !== "string" ||
       identity.org_role !== "org:admin"
     )

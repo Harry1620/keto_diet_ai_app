@@ -1,5 +1,6 @@
 import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
+import { authAppearance } from "@/components/features/auth-appearance";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +14,7 @@ export default function SignUpPage() {
     >
       {configured ? (
         <SignUp
-          appearance={{ options: { elevation: "flush" } }}
+          appearance={authAppearance}
           routing="path"
           path="/sign-up"
           signInUrl="/sign-in"

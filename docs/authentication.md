@@ -4,11 +4,15 @@
 
 Authentication pages use the existing Nourish paper, emerald and Manrope theme. Sign-in, signup, profile and workspace setup use one full-screen paper background with a centered form and faint food photography fading into the outer edge. Smaller screens prioritize the form. Account setup has a progress indicator, compact role selection and a contextual description. Clerk's stable classes are styled only inside the authentication shell, preserving its verification, recovery and organization flows. The shared brand link is rendered directly to avoid nested anchors.
 
-Styling lives in `src/components/shells/auth-shell.css`. The image and its generation prompt are stored in `public/images/`. Browser and visual testing are left to the project owner as requested.
+Styling uses Tailwind utilities in the shared shell and form controls. `src/components/features/auth-appearance.ts` supplies Tailwind classes through Clerk's appearance API; no authentication CSS file is needed. The image and its generation prompt are stored in `public/images/`. Browser and visual testing are left to the project owner as requested.
 
-## Account roles
+## User types and professional roles
 
-Professional profiles require a professional role: Dietitian or Coach. This describes the user's work; both follow the same workspace setup and access rules. Earlier Trainer profiles choose a professional role through onboarding when they next enter `/account`.
+Profiles store `type` as `personal`, `professional`, or `client`. Only Professional profiles have a `role`, currently `dietitian` or `coach`. Professional roles describe the user's work; they do not grant organization permissions. The separate `workspaceMembers.role` and Clerk organization roles continue to control workspace permissions.
+
+Existing profiles with the earlier `role`/`professionalRole` fields remain readable through an isolated compatibility adapter. Queries return the new `type`/`role` shape, and the next profile save replaces the old shape. The schema temporarily accepts both storage shapes so this deployment does not invalidate existing profiles. Legacy Trainer profiles without a profession must complete onboarding; the adapter never guesses a profession.
+
+Onboarding and client invitation forms use React Hook Form with Zod resolvers, field errors, and submission state. Conditional role and invitation fields unregister when hidden. The server independently validates the same profile and email schemas. Changing an invitation code clears the previous preview and consent.
 
 Google and email/password use Clerk's SignUp and SignIn components. Clerk handles email verification, forgotten passwords, session management, and sign-out. Provider settings control the available sign-in methods.
 
@@ -16,7 +20,7 @@ Google and email/password use Clerk's SignUp and SignIn components. Clerk handle
 
 Personal users continue to `/personal`. Professionals create or select a Clerk organization they own at `/professional-setup`, then provision its Convex workspace. Clients enter an invitation code, check the professional name, and consent before connecting. Professional workspaces include a form that generates a single-use, email-bound code with a seven-day expiry. The professional shares the code manually; no email is sent by the app.
 
-`/account` routes returning users to their selected context. Protected layout checks enforce profile completion, organization membership, and active client relationships. Selecting a role does not grant access to another workspace or client. Existing wellness dashboards still display sample data.
+`/account` routes returning users by their selected type. Protected layout checks enforce profile completion, organization membership, and active client relationships. Selecting a type or professional role does not grant access to another workspace or client. Existing wellness dashboards still display sample data.
 
 ## Development configuration
 

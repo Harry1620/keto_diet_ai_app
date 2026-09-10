@@ -1,3 +1,9 @@
+import { z } from "zod";
+
+export const clientInvitationSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid client email.").max(254),
+});
+
 export const invitationStates = ["pending", "accepted", "revoked", "expired"] as const;
 export type InvitationState = (typeof invitationStates)[number];
 

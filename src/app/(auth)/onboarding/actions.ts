@@ -35,12 +35,12 @@ export async function completeProfile(input: ProfileInput, code: string, consent
     const profile = profileSchema.safeParse(input);
     if (!profile.success) return { error: profile.error.issues[0].message };
     // Verify invitations before persisting profile details; acceptance rechecks atomically.
-    if (profile.data.role === "client") {
+    if (profile.data.type === "client") {
       if (!consent) return { error: "Review your professional and confirm the connection." };
       await fetchQuery(api.invitations.preview, { tokenHash: hashCode(code) }, { token });
     }
     await fetchMutation(api.accounts.saveProfile, profile.data, { token });
-    if (profile.data.role === "client") {
+    if (profile.data.type === "client") {
       const id = await fetchMutation(
         api.invitations.accept,
         { tokenHash: hashCode(code), consent },
@@ -49,7 +49,7 @@ export async function completeProfile(input: ProfileInput, code: string, consent
       return { destination: `/client/${id}` };
     }
     return {
-      destination: profile.data.role === "professional" ? "/professional-setup" : "/personal",
+      destination: profile.data.type === "professional" ? "/professional-setup" : "/personal",
     };
   } catch (error) {
     return { error: errorMessage(error) };

@@ -1,55 +1,64 @@
 "use client";
-import { useState, useTransition } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { createInvitation } from "@/app/(auth)/onboarding/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { clientInvitationSchema } from "@/features/clients/invitations";
+import { AuthFieldError } from "./auth-form-controls";
 
 export function ClientInvitationForm({ workspaceSlug }: { workspaceSlug: string }) {
-  const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
-  const [error, setError] = useState("");
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<{ email: string }>({
+    resolver: zodResolver(clientInvitationSchema),
+    defaultValues: { email: "" },
+  });
+  const submit = handleSubmit(async ({ email }) => {
+    clearErrors("root");
+    setCode("");
+    try {
+      const result = await createInvitation(workspaceSlug, email);
+      if (result.error) setError("root", { message: result.error });
+      else if (result.code) setCode(result.code);
+    } catch {
+      setError("root", { message: "Couldn't create the invitation. Please try again." });
+    }
+  });
   return (
     <section className="mb-8 max-w-xl rounded-xl border border-line bg-surface p-5">
       <h2 className="text-xl font-semibold">Invite a client</h2>
       <p className="mt-2 text-sm text-ink-soft">
         Create a single-use invitation for their email address. It expires in seven days.
       </p>
-      <form
-        className="mt-4 grid gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          setError("");
-          setCode("");
-          startTransition(async () => {
-            try {
-              const result = await createInvitation(workspaceSlug, String(data.get("email")));
-              if (result.error) setError(result.error);
-              else if (result.code) setCode(result.code);
-            } catch {
-              setError("Couldn't create the invitation. Please try again.");
-            }
-          });
-        }}
-      >
+      <form className="mt-4 grid gap-3" onSubmit={submit} noValidate aria-busy={isSubmitting}>
         <label className="grid gap-2 text-sm font-semibold">
           Client email
           <Input
-            name="email"
+            {...register("email", { onChange: () => setCode("") })}
             type="email"
             required
             autoComplete="off"
-            disabled={pending}
+            disabled={isSubmitting}
             maxLength={254}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "client-email-error" : undefined}
           />
+          <AuthFieldError id="client-email-error" message={errors.email?.message} />
         </label>
-        <Button disabled={pending} type="submit">
-          {pending ? "Creating…" : "Create invitation code"}
+        <Button disabled={isSubmitting} type="submit">
+          {isSubmitting ? "Creating…" : "Create invitation code"}
         </Button>
       </form>
-      {error && (
+      {errors.root && (
         <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
+          {errors.root.message}
         </p>
       )}
       {code && (
