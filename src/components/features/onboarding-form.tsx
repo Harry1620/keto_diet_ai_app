@@ -8,7 +8,12 @@ import { useForm, useWatch } from "react-hook-form";
 import { completeProfile, previewInvitation } from "@/app/(auth)/onboarding/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { languages, type OnboardingInput, onboardingSchema } from "@/features/identity/profile";
+import {
+  languages,
+  type OnboardingInput,
+  onboardingSchema,
+  type ProfileInput,
+} from "@/features/identity/profile";
 import { cn } from "@/lib/utils";
 import { AuthFieldError, authControlClass, authLabelClass } from "./auth-form-controls";
 
@@ -38,9 +43,11 @@ type InvitationPreview = { code: string; professionalName: string; workspaceName
 export function OnboardingForm({
   initialName = "",
   initialCode = "",
+  initialProfile,
 }: {
   initialName?: string;
   initialCode?: string;
+  initialProfile?: ProfileInput;
 }) {
   const router = useRouter();
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
@@ -64,6 +71,7 @@ export function OnboardingForm({
       language: "en",
       invitationCode: initialCode,
       consent: false,
+      ...initialProfile,
     },
   });
   const [userType, invitationCode, consent] = useWatch({
@@ -127,35 +135,47 @@ export function OnboardingForm({
   return (
     <form className="grid gap-6" onSubmit={submit} noValidate aria-busy={pending}>
       <fieldset disabled={pending} className="grid gap-5">
-        <legend className="mb-3 font-semibold">How will you use Nourish?</legend>
-        <div className="grid grid-cols-3 gap-[7px] min-[421px]:gap-2.5">
-          {accountTypes.map(({ value, label, description, Icon }) => (
-            <label
-              key={value}
-              className={cn(
-                "relative flex min-h-[98px] cursor-pointer flex-col items-start justify-center gap-[13px] rounded-xl border px-[9px] py-3 transition-colors duration-200 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf min-[421px]:p-3.5",
-                userType === value
-                  ? "border-leaf bg-leaf-soft text-leaf-deep"
-                  : "border-line bg-surface hover:border-line-strong hover:bg-paper",
-              )}
-            >
-              <input
-                type="radio"
-                value={value}
-                {...register("type", {
-                  onChange: () => {
-                    clearConnection();
-                    clearErrors("role");
-                  },
-                })}
-                className="absolute right-[9px] top-[15px] size-3.5 accent-leaf focus-visible:outline-none min-[421px]:right-3"
-              />
-              <Icon aria-hidden="true" className="size-[21px] stroke-[1.6]" />
-              <span className="text-[11px] font-bold min-[421px]:text-xs">{label}</span>
-              <span className="sr-only">{description}</span>
-            </label>
-          ))}
-        </div>
+        <legend className="mb-3 font-semibold">
+          {initialProfile ? "Your account type" : "How will you use Nourish?"}
+        </legend>
+        {initialProfile ? (
+          <div className="rounded-xl border border-leaf bg-leaf-soft p-4 text-leaf-deep">
+            <input type="hidden" {...register("type")} />
+            <p className="font-semibold">
+              {accountTypes.find(({ value }) => value === initialProfile.type)?.label}
+            </p>
+            <p className="mt-1 text-xs">Your account type is fixed after setup.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-[7px] min-[421px]:gap-2.5">
+            {accountTypes.map(({ value, label, description, Icon }) => (
+              <label
+                key={value}
+                className={cn(
+                  "relative flex min-h-[98px] cursor-pointer flex-col items-start justify-center gap-[13px] rounded-xl border px-[9px] py-3 transition-colors duration-200 focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-leaf min-[421px]:p-3.5",
+                  userType === value
+                    ? "border-leaf bg-leaf-soft text-leaf-deep"
+                    : "border-line bg-surface hover:border-line-strong hover:bg-paper",
+                )}
+              >
+                <input
+                  type="radio"
+                  value={value}
+                  {...register("type", {
+                    onChange: () => {
+                      clearConnection();
+                      clearErrors("role");
+                    },
+                  })}
+                  className="absolute right-[9px] top-[15px] size-3.5 accent-leaf focus-visible:outline-none min-[421px]:right-3"
+                />
+                <Icon aria-hidden="true" className="size-[21px] stroke-[1.6]" />
+                <span className="text-[11px] font-bold min-[421px]:text-xs">{label}</span>
+                <span className="sr-only">{description}</span>
+              </label>
+            ))}
+          </div>
+        )}
         <p className="-mt-2 min-h-[21px] text-xs text-ink-soft" aria-live="polite">
           {userType === "personal"
             ? "Your own space for meals, movement and wellbeing."

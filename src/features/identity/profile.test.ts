@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readStoredProfile } from "./legacy-profile";
-import { onboardingSchema, profileSchema } from "./profile";
+import { onboardingSchema, profileSchema, profileUpdateSchema } from "./profile";
 
 const details = {
   displayName: "Test Person",
@@ -20,15 +19,9 @@ describe("account types and professional roles", () => {
     expect(profileSchema.safeParse({ ...details, type }).success).toBe(true);
     expect(profileSchema.safeParse({ ...details, type, role: "coach" }).success).toBe(false);
   });
-  it("rejects missing professional roles and the old role-as-type payload", () => {
+  it("rejects missing professional roles and unsupported account types", () => {
     expect(profileSchema.safeParse({ ...details, type: "professional" }).success).toBe(false);
-    expect(
-      profileSchema.safeParse({ ...details, role: "professional", professionalRole: "coach" })
-        .success,
-    ).toBe(false);
-    expect(profileSchema.safeParse({ ...details, type: "trainer", role: "coach" }).success).toBe(
-      false,
-    );
+    expect(profileSchema.safeParse({ ...details, type: "unsupported" }).success).toBe(false);
   });
   it("requires a valid invitation and consent for client onboarding", () => {
     const profile = { ...details, type: "client" };
@@ -53,40 +46,39 @@ describe("account types and professional roles", () => {
   });
 });
 
-describe("stored profile compatibility", () => {
-  it("normalizes existing professional profiles without changing their profession", () => {
+describe("account type is fixed after setup", () => {
+  const profiles = [
+    { ...details, type: "personal" as const },
+    { ...details, type: "professional" as const, role: "coach" as const },
+    { ...details, type: "client" as const },
+  ];
+  it.each(profiles)("allows initial setup for $type", (profile) => {
+    expect(profileUpdateSchema().safeParse(profile).success).toBe(true);
+  });
+  for (const existing of profiles) {
+    it.each(profiles.filter((profile) => profile.type !== existing.type))(
+      `rejects changes from ${existing.type} to $type`,
+      (profile) => {
+        const result = profileUpdateSchema(existing.type).safeParse(profile);
+        expect(result.success).toBe(false);
+        if (!result.success)
+          expect(result.error.issues[0].message).toBe(
+            "Your account type cannot be changed after setup.",
+          );
+      },
+    );
+  }
+  it.each(profiles)("allows details to change for an existing $type account", (profile) => {
+    const updated = { ...profile, displayName: "Updated Name", age: 42, language: "hi" };
+    expect(profileUpdateSchema(profile.type).parse(updated)).toMatchObject(updated);
+  });
+  it("allows changing profession within a professional account", () => {
     expect(
-      readStoredProfile(details.displayName, {
+      profileUpdateSchema("professional").parse({
         ...details,
-        role: "professional",
-        professionalRole: "dietitian",
-      }),
-    ).toMatchObject({ type: "professional", role: "dietitian" });
-    expect(readStoredProfile(details.displayName, { ...details, role: "client" })).toMatchObject({
-      type: "client",
-    });
-  });
-  it("does not invent a profession for a legacy Trainer profile", () => {
-    expect(readStoredProfile(details.displayName, { ...details, role: "trainer" })).toBeNull();
-  });
-  it("does not reinterpret invalid new profiles as legacy profiles", () => {
-    expect(
-      readStoredProfile(details.displayName, {
-        ...details,
-        type: "client",
-        role: "professional",
-        professionalRole: "coach",
-      }),
-    ).toBeNull();
-  });
-  it("returns only the canonical fields for an existing new profile", () => {
-    const profile = readStoredProfile(details.displayName, {
-      ...details,
-      type: "professional",
-      role: "coach",
-    });
-    expect(profile).toMatchObject({ type: "professional", role: "coach" });
-    expect(profile).not.toHaveProperty("displayName");
-    expect(profile).not.toHaveProperty("professionalRole");
+        type: "professional",
+        role: "dietitian",
+      }).role,
+    ).toBe("dietitian");
   });
 });

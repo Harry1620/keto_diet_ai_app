@@ -16,18 +16,6 @@ const userProfile = v.object({
   type: v.union(v.literal("personal"), v.literal("professional"), v.literal("client")),
   role: v.optional(v.union(v.literal("dietitian"), v.literal("coach"))),
 });
-// Temporary storage compatibility only. Public queries normalize this shape and
-// saveProfile always replaces it with userProfile without losing existing records.
-const legacyProfile = v.object({
-  ...profileDetails,
-  role: v.union(
-    v.literal("personal"),
-    v.literal("professional"),
-    v.literal("trainer"),
-    v.literal("client"),
-  ),
-  professionalRole: v.optional(v.union(v.literal("dietitian"), v.literal("coach"))),
-});
 
 export const identityTables = {
   users: defineTable({
@@ -37,7 +25,7 @@ export const identityTables = {
     avatarUrl: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("suspended"), v.literal("deleted")),
     personalSettingsJson: v.optional(v.string()),
-    profile: v.optional(v.union(userProfile, legacyProfile)),
+    profile: v.optional(userProfile),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

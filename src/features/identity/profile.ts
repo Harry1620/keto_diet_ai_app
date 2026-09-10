@@ -47,6 +47,13 @@ export const profileSchema = z
   });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
+export function profileUpdateSchema(existingType?: ProfileInput["type"]) {
+  return profileSchema.refine((profile) => !existingType || profile.type === existingType, {
+    path: ["type"],
+    message: "Your account type cannot be changed after setup.",
+  });
+}
+
 export const onboardingSchema = profileSchema
   .safeExtend({
     invitationCode: z

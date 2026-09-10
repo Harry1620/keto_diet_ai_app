@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OnboardingForm } from "@/components/features/onboarding-form";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { clerkConfigured } from "@/lib/identity/clerk";
+import { currentAccount } from "@/lib/identity/server";
 
 export default async function OnboardingPage({
   searchParams,
@@ -11,6 +12,7 @@ export default async function OnboardingPage({
 }) {
   const configured = clerkConfigured();
   const user = configured ? await currentUser() : null;
+  const account = configured ? await currentAccount() : null;
   const { code } = await searchParams;
   return (
     <AuthShell
@@ -19,7 +21,13 @@ export default async function OnboardingPage({
       description="Tell us a little about yourself, then choose where to begin."
     >
       {configured ? (
-        <OnboardingForm initialName={user?.fullName ?? ""} initialCode={code} />
+        <OnboardingForm
+          initialName={user?.fullName ?? ""}
+          initialCode={code}
+          initialProfile={
+            account ? { ...account.user.profile, displayName: account.user.displayName } : undefined
+          }
+        />
       ) : (
         <p>
           Account setup is unavailable.{" "}

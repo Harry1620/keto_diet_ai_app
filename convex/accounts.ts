@@ -1,6 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { readStoredProfile } from "../src/features/identity/legacy-profile";
-import { profileSchema } from "../src/features/identity/profile";
+import { profileSchema, profileUpdateSchema } from "../src/features/identity/profile";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 
 export async function verifiedIdentity(ctx: QueryCtx | MutationCtx) {
@@ -18,8 +17,9 @@ export async function activeUser(ctx: QueryCtx | MutationCtx) {
     .unique();
   if (user?.status !== "active" || !user.profile)
     throw new ConvexError("Complete your profile to continue.");
-  const profile = readStoredProfile(user.displayName, user.profile);
-  if (!profile) throw new ConvexError("Complete your profile to continue.");
+  const parsed = profileSchema.safeParse({ ...user.profile, displayName: user.displayName });
+  if (!parsed.success) throw new ConvexError("Complete your profile to continue.");
+  const { displayName: _, ...profile } = parsed.data;
   return { identity, user: { ...user, profile } };
 }
 
@@ -33,8 +33,9 @@ export const current = query({
       .unique();
     if (user && user.status !== "active") throw new ConvexError("This account is unavailable.");
     if (!user?.profile) return null;
-    const profile = readStoredProfile(user.displayName, user.profile);
-    if (!profile) return null;
+    const parsed = profileSchema.safeParse({ ...user.profile, displayName: user.displayName });
+    if (!parsed.success) return null;
+    const { displayName: _, ...profile } = parsed.data;
     const memberships = await ctx.db
       .query("workspaceMembers")
       .filter((q) => q.eq(q.field("userId"), user._id))
@@ -84,15 +85,15 @@ export const saveProfile = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await verifiedIdentity(ctx);
-    const parsed = profileSchema.safeParse(args);
-    if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
-    const { displayName, ...profile } = parsed.data;
     const existing = await ctx.db
       .query("users")
       .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", identity.subject))
       .unique();
     if (existing && existing.status !== "active")
       throw new ConvexError("This account is unavailable.");
+    const parsed = profileUpdateSchema(existing?.profile?.type).safeParse(args);
+    if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
+    const { displayName, ...profile } = parsed.data;
     const data = { email: identity.email as string, displayName, profile, updatedAt: Date.now() };
     if (existing) {
       // Selecting a type or professional role never grants membership or relationship access.
