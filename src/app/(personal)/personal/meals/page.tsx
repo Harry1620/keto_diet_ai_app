@@ -183,7 +183,7 @@ export default function MealsPage() {
           <Button
             type="button"
             onClick={handlePrint}
-            className="bg-rose hover:bg-rose/90 text-white dark:text-paper font-semibold rounded-xl px-4 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+            className="bg-leaf hover:bg-leaf/90 text-white dark:text-paper font-semibold rounded-xl px-4 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
           >
             <Printer className="size-4" />
             <span>Print week</span>
@@ -199,7 +199,7 @@ export default function MealsPage() {
           className={cn(
             "pb-3 text-sm font-bold transition-all relative cursor-pointer",
             activeTab === "week"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-rose after:rounded-full"
+              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
               : "text-ink-soft hover:text-ink font-semibold",
           )}
         >
@@ -211,7 +211,7 @@ export default function MealsPage() {
           className={cn(
             "pb-3 text-sm font-bold transition-all relative cursor-pointer",
             activeTab === "ideas"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-rose after:rounded-full"
+              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
               : "text-ink-soft hover:text-ink font-semibold",
           )}
         >
@@ -223,7 +223,7 @@ export default function MealsPage() {
           className={cn(
             "pb-3 text-sm font-bold transition-all relative cursor-pointer",
             activeTab === "groceries"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-rose after:rounded-full"
+              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
               : "text-ink-soft hover:text-ink font-semibold",
           )}
         >
@@ -303,7 +303,7 @@ export default function MealsPage() {
                               e.stopPropagation();
                               openSwapModal(day.id, "breakfast", day.breakfast.name);
                             }}
-                            className="inline-flex items-center bg-rose hover:bg-rose/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
+                            className="inline-flex items-center bg-leaf hover:bg-leaf/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
                           >
                             <span>Swap</span>
                           </button>
@@ -352,7 +352,7 @@ export default function MealsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <CardTitle className="text-lg font-bold text-ink flex items-center gap-2">
-                    <Sparkles className="size-4 text-rose" />
+                    <Sparkles className="size-4 text-leaf" />
                     Designed for substitution
                   </CardTitle>
                   <CardDescription className="text-sm text-ink-soft mt-1">
@@ -401,7 +401,7 @@ export default function MealsPage() {
                     className={cn(
                       "rounded-full px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap cursor-pointer transition-colors",
                       recipeFilter === tab
-                        ? "bg-rose text-white dark:text-paper shadow-xs"
+                        ? "bg-leaf text-white dark:text-paper shadow-xs"
                         : "bg-surface-strong text-ink-soft hover:text-ink hover:bg-surface",
                     )}
                   >
@@ -420,7 +420,7 @@ export default function MealsPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-leaf">
                       {recipe.category}
                     </span>
                     <span className="text-xs text-ink-soft inline-flex items-center gap-1">
@@ -464,7 +464,7 @@ export default function MealsPage() {
                       );
                       handleApplySwap(recipe);
                     }}
-                    className="bg-surface-strong hover:bg-rose hover:text-white dark:hover:text-paper text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="bg-surface-strong hover:bg-leaf hover:text-white dark:hover:text-paper text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     Use in week
                   </button>
@@ -557,7 +557,7 @@ export default function MealsPage() {
           <div className="bg-surface rounded-3xl border border-line shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
             <header className="p-5 border-b border-line flex items-center justify-between bg-surface-strong/40">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-leaf">
                   Swap {swapModal.slot}
                 </span>
                 <h3 className="text-lg font-bold text-ink mt-0.5">Choose a keto alternative</h3>
@@ -594,7 +594,7 @@ export default function MealsPage() {
                           <h4 className="text-sm font-bold text-ink group-hover:text-leaf-deep">
                             {recipe.name}
                           </h4>
-                          <span className="text-[10px] font-bold text-rose bg-rose-soft/80 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-bold text-leaf bg-leaf-soft/80 px-2 py-0.5 rounded-full">
                             {recipe.category}
                           </span>
                         </div>
