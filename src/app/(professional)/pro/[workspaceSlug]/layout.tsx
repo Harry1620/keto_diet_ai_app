@@ -20,6 +20,7 @@ export default async function ProfessionalLayout({
       contextDetail="Professional workspace"
       nav={professionalNav(workspaceSlug)}
       accent="professional"
+      demo={!account}
     >
       {account && <ClientInvitationForm workspaceSlug={workspaceSlug} />}
       {children}
