@@ -271,6 +271,22 @@ export const ACTION_TYPE_LABELS: Record<ActionType, string> = {
   mindfulness: "Mindfulness",
 };
 
+export type BreathPhase = "ready" | "inhale" | "hold" | "exhale";
+
+export type BreathState = {
+  phase: BreathPhase;
+  remaining: number;
+  cycle: number;
+  done: boolean;
+};
+
+/** Seconds of lead-in before the first inhale. */
+export const READY_COUNT = 3;
+
+export function freshBreath(): BreathState {
+  return { phase: "ready", remaining: READY_COUNT, cycle: 0, done: false };
+}
+
 /** The phase a breathing exercise moves through, in order, for one cycle. */
 export function nextBreathPhase(
   phase: "inhale" | "hold" | "exhale",
@@ -279,4 +295,19 @@ export function nextBreathPhase(
   if (phase === "inhale") return pattern.hold > 0 ? "hold" : "exhale";
   if (phase === "hold") return "exhale";
   return "inhale";
+}
+
+/** One second of the exercise: count down, then move to the next phase. */
+export function advanceBreath(state: BreathState, pattern: BreathPattern): BreathState {
+  if (state.done) return state;
+  if (state.remaining > 1) return { ...state, remaining: state.remaining - 1 };
+
+  if (state.phase === "ready")
+    return { phase: "inhale", remaining: pattern.inhale, cycle: 0, done: false };
+
+  const cycle = state.phase === "exhale" ? state.cycle + 1 : state.cycle;
+  if (cycle >= BREATH_CYCLES) return { ...state, remaining: 0, cycle, done: true };
+
+  const phase = nextBreathPhase(state.phase, pattern);
+  return { phase, remaining: pattern[phase], cycle, done: false };
 }

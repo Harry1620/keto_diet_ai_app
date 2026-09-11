@@ -1,4 +1,4 @@
-import { MentalWellness } from "@/components/features/mental-wellness";
+import { MentalWellness } from "@/components/features/mental/mental-wellness";
 import { ReflectionForm } from "@/components/features/reflection-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";

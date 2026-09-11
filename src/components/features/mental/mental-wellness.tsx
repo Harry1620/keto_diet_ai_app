@@ -1,93 +1,18 @@
 "use client";
 
-import { ClipboardCheck, HeartPulse, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { QuickRelief } from "@/components/features/quick-relief";
-import { WellnessCheckInForm } from "@/components/features/wellness-check-in";
+import { MentalIntro } from "@/components/features/mental/mental-intro";
+import { MENTAL_TOOLS, type MentalToolId } from "@/components/features/mental/mental-tools";
+import { QuickRelief } from "@/components/features/mental/quick-relief";
+import { WellnessCheckInForm } from "@/components/features/mental/wellness-check-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 const INTRO_KEY = "nourish:mental-intro-acknowledged";
 
-/** The two tools this page offers, shown on the menu and inside the intro. */
-const TOOLS = [
-  {
-    id: "checkin" as const,
-    icon: ClipboardCheck,
-    title: "Weekly check-in",
-    description:
-      "Answer a short wellness questionnaire and get a summary with self-care suggestions.",
-    badge: "About 3 minutes",
-    action: "Start check-in",
-  },
-  {
-    id: "relief" as const,
-    icon: Sparkles,
-    title: "Quick relief",
-    description:
-      "Pick how you feel, then follow a guided breathing, grounding, movement, journaling, or mindfulness exercise.",
-    badge: "Help right now",
-    action: "Find an exercise",
-  },
-];
-
-function MentalIntro({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <p className="text-xs font-bold text-ink-soft">Before you begin</p>
-          <DialogTitle>How the mental tools work</DialogTitle>
-          <DialogDescription>
-            Choose the support that fits what you need right now. Either tool works on its own.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ol className="grid gap-4">
-          {TOOLS.map((tool, index) => (
-            <li key={tool.id} className="flex gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-leaf-soft text-xs font-bold text-leaf-deep">
-                {index + 1}
-              </span>
-              <div>
-                <p className="text-[15px] font-[700]">{tool.title}</p>
-                <p className="text-sm text-ink-soft">{tool.description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <div className="flex gap-3 rounded-sm border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_7%,var(--surface))] p-4">
-          <HeartPulse aria-hidden="true" className="size-[18px] shrink-0 text-danger" />
-          <p className="text-[13px]">
-            These tools support general wellbeing. They do not diagnose or treat mental health
-            conditions. If you are in immediate danger or crisis, contact local emergency services
-            or a crisis line.
-          </p>
-        </div>
-
-        <DialogFooter>
-          <DialogClose render={<Button className="dark:text-paper" type="button" />}>
-            I understand, continue
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function MentalWellness({ children }: { children: React.ReactNode }) {
-  const [view, setView] = useState<"menu" | "checkin" | "relief">("menu");
+  const [view, setView] = useState<"menu" | MentalToolId>("menu");
   const [showIntro, setShowIntro] = useState(false);
 
   useEffect(() => {
@@ -116,7 +41,7 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
         <div className="grid content-start gap-6">
           <div className="grid gap-4 sm:grid-cols-2">
-            {TOOLS.map((tool) => (
+            {MENTAL_TOOLS.map((tool) => (
               <Card key={tool.id} className="grid content-start gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <span className="grid size-10 place-items-center rounded-lg bg-leaf-soft text-leaf-deep">

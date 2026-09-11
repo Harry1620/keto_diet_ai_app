@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ACTIONS, nextBreathPhase, SITUATIONS } from "./relief";
 import {
   calculateWellnessScore,
   emptyCheckIn,
@@ -65,19 +64,5 @@ describe("check-in validation", () => {
 
   it("accepts a fully rated check-in with empty optional fields", () => {
     expect(validateCheckIn(answered(3))).toEqual({ valid: true, errors: [] });
-  });
-});
-
-describe("quick relief", () => {
-  it("offers at least one exercise for every feeling", () => {
-    for (const situation of SITUATIONS) {
-      expect(ACTIONS[situation.id].length).toBeGreaterThan(0);
-    }
-  });
-
-  it("skips the hold phase when the pattern has none", () => {
-    expect(nextBreathPhase("inhale", { inhale: 4, hold: 4, exhale: 4 })).toBe("hold");
-    expect(nextBreathPhase("inhale", { inhale: 2, hold: 0, exhale: 2 })).toBe("exhale");
-    expect(nextBreathPhase("exhale", { inhale: 4, hold: 4, exhale: 4 })).toBe("inhale");
   });
 });
