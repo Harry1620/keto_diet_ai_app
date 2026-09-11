@@ -1,9 +1,10 @@
-import { Activity, Footprints, Timer } from "lucide-react";
+import { Activity, Dumbbell, Footprints, Heart, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
+import { Progress } from "@/components/ui/progress";
 
 export default function SportsPage() {
   return (
@@ -18,12 +19,13 @@ export default function SportsPage() {
           <Metric label="Active minutes" value="164" note="This week" />
           <Metric label="Sessions" value="4" note="Strength and walking" />
           <Metric label="Recovery" value="Good" note="Self-reported" />
+          <Metric label="Progress" value="12%" note="Monthly strength gain" />
         </MetricRow>
       </Card>
       <Card flat>
         <Timeline>
           <TimelineItem
-            icon={<Activity />}
+            icon={<Dumbbell />}
             title="Strength foundation"
             detail="6 exercises · moderate effort"
             meta="Today"
@@ -35,12 +37,22 @@ export default function SportsPage() {
             meta="Mon"
           />
           <TimelineItem
+            icon={<Heart />}
+            title="Cardio session"
+            detail="25 min · zone 2"
+            meta="Sun"
+          />
+          <TimelineItem
             icon={<Timer />}
             title="Mobility reset"
             detail="18 minutes · hips and shoulders"
-            meta="Sun"
+            meta="Sat"
           />
         </Timeline>
+      </Card>
+      <Card className="mt-6">
+        <Progress value={85} aria-label="Weekly activity completion" />
+        <p className="mt-2 text-sm text-ink-soft">85% of weekly activity goal complete</p>
       </Card>
     </>
   );

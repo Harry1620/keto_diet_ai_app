@@ -306,6 +306,14 @@ Empty states center one Lucide icon, a 25px title, a concise explanation no wide
 
 When integrations are absent, say "Demo mode" and "Integration keys not required" in the sidebar. Use a labeled demo avatar rather than implying a real signed-in account. Saved interactions must describe their true scope, such as "saved in this demo session." Never present sample plans, metrics, evidence, or conversations as live customer data.
 
+### Nutrition notebook
+
+The Nutrition extension follows this document's existing visual authority. Compose the shared `Button`, `Input`, `Label`, and `Textarea` with Tailwind utilities and existing theme tokens. Keep the Manrope page heading, green selection states, fine rules, and flat tonal containers. Do not introduce a separate palette or token set.
+
+Show the week as a semantic table with seven day rows and breakfast, lunch, and dinner columns. The table scrolls horizontally on small screens. At the `xl` breakpoint, a 280px rail sits beside the planner; below it, the rail stacks. Meal edits open inline below the table, with focus entering the editor and returning to its opening control on close.
+
+Use text for meals and descriptions of protein, fat, carbohydrates, and fibre. Nutrition has no food photography, raster assets, macro charts, or calculated nutrient totals. Keep storage scope, unsaved changes, and save failures visible in words. Use `placeholder:text-ink-soft` for the weekly note and meal search fields. Print styles reveal the plan, grocery list, and notes while hiding editing controls. See `docs/nutrition.md` for behavior and persistence details.
+
 ## Do's and Don'ts
 
 ### Do:
