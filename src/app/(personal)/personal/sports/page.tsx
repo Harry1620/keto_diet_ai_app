@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
-import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Progress } from "@/components/ui/progress";
+import { Timeline, TimelineItem } from "@/components/ui/timeline";
 
 export default function SportsPage() {
   return (
