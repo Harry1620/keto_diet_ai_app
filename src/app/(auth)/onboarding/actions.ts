@@ -39,8 +39,9 @@ export async function completeProfile(input: ProfileInput, code: string, consent
       if (!consent) return { error: "Review your professional and confirm the connection." };
       await fetchQuery(api.invitations.preview, { tokenHash: hashCode(code) }, { token });
     }
-    await fetchMutation(api.accounts.saveProfile, profile.data, { token });
-    if (profile.data.type === "client") {
+    // Route on the persisted type; the backend keeps the type an existing account was set up with.
+    const { type } = await fetchMutation(api.accounts.saveProfile, profile.data, { token });
+    if (type === "client") {
       const id = await fetchMutation(
         api.invitations.accept,
         { tokenHash: hashCode(code), consent },
@@ -48,9 +49,7 @@ export async function completeProfile(input: ProfileInput, code: string, consent
       );
       return { destination: `/client/${id}` };
     }
-    return {
-      destination: profile.data.type === "professional" ? "/professional-setup" : "/personal",
-    };
+    return { destination: type === "professional" ? "/professional-setup" : "/personal" };
   } catch (error) {
     return { error: errorMessage(error) };
   }

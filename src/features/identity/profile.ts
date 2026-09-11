@@ -47,11 +47,18 @@ export const profileSchema = z
   });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
-export function profileUpdateSchema(existingType?: ProfileInput["type"]) {
-  return profileSchema.refine((profile) => !existingType || profile.type === existingType, {
-    path: ["type"],
-    message: "Your account type cannot be changed after setup.",
-  });
+export type SavedAccount = Pick<ProfileInput, "type" | "role">;
+
+// The stored account type always wins, so a saved account can never switch type.
+export function profileUpdateSchema(existing?: SavedAccount) {
+  if (!existing) return profileSchema;
+  return z.preprocess((input) => {
+    if (typeof input !== "object" || input === null) return input;
+    const { type: _type, role, ...details } = input as Record<string, unknown>;
+    return existing.type === "professional"
+      ? { ...details, type: existing.type, role: role ?? existing.role }
+      : { ...details, type: existing.type };
+  }, profileSchema);
 }
 
 export const onboardingSchema = profileSchema

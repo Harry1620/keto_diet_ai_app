@@ -57,24 +57,21 @@ describe("account type is fixed after setup", () => {
   });
   for (const existing of profiles) {
     it.each(profiles.filter((profile) => profile.type !== existing.type))(
-      `rejects changes from ${existing.type} to $type`,
+      `keeps the ${existing.type} type when $type is submitted`,
       (profile) => {
-        const result = profileUpdateSchema(existing.type).safeParse(profile);
-        expect(result.success).toBe(false);
-        if (!result.success)
-          expect(result.error.issues[0].message).toBe(
-            "Your account type cannot be changed after setup.",
-          );
+        const result = profileUpdateSchema(existing).parse(profile);
+        expect(result).toMatchObject({ type: existing.type });
+        if (existing.type !== "professional") expect(result.role).toBeUndefined();
       },
     );
   }
   it.each(profiles)("allows details to change for an existing $type account", (profile) => {
     const updated = { ...profile, displayName: "Updated Name", age: 42, language: "hi" };
-    expect(profileUpdateSchema(profile.type).parse(updated)).toMatchObject(updated);
+    expect(profileUpdateSchema(profile).parse(updated)).toMatchObject(updated);
   });
   it("allows changing profession within a professional account", () => {
     expect(
-      profileUpdateSchema("professional").parse({
+      profileUpdateSchema({ type: "professional", role: "coach" }).parse({
         ...details,
         type: "professional",
         role: "dietitian",
