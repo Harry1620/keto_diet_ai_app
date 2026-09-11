@@ -1,639 +1,498 @@
 "use client";
 
+import { type PlanRecipe, planRecipes } from "@convex/meals/lib/recipes";
 import {
-  ArrowRightLeft,
-  Check,
-  Clock,
-  Copy,
-  Printer,
-  RotateCcw,
-  Search,
-  Sparkles,
-  X,
-} from "lucide-react";
+  dailyCalories,
+  dailyNetCarbs,
+  isRecipeAllowed,
+  type MealPlan,
+  type PlannedDay,
+} from "@convex/meals/lib/week";
+import { ArrowRightLeft, Check, Copy, FileText, Printer, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { MealPlanForm, type PlanFormDefaults } from "@/components/features/meal-plan-form";
+import { PlanSnapshot, PlanTargets } from "@/components/features/plan-snapshot";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
-  initialGroceryList,
-  initialWeeklySchedule,
-  type KetoRecipeOption,
-  ketoRecipeCatalog,
-  type WeeklyMealDay,
-} from "@/lib/demo-data";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { demoMealPlan } from "@/features/meals/demo-plan";
+import { type PlanIntake, useMealPlan } from "@/features/meals/use-meal-plan";
 import { cn } from "@/lib/utils";
 
-type ActiveTab = "week" | "ideas" | "groceries";
+const convexConfigured = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
-interface SwapModalState {
-  isOpen: boolean;
-  dayId: string;
-  slot: "breakfast" | "dinner";
-  currentMealName: string;
-}
-
-const getTodayDayId = (): string => {
-  const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-  const currentDayIndex = new Date().getDay();
-  return dayMap[currentDayIndex] || "mon";
+const DIET_LABELS: Record<MealPlan["dietType"], string> = {
+  ketoVegetarian: "Keto vegetarian",
+  ketoNonVegetarian: "Keto non-vegetarian",
+  ketoVegan: "Keto vegan",
 };
 
-export default function MealsPage() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("week");
-  const [schedule, setSchedule] = useState<WeeklyMealDay[]>(initialWeeklySchedule);
-  const [selectedDayId, setSelectedDayId] = useState<string>(getTodayDayId);
-  const [groceryItems, setGroceryItems] = useState(
-    initialGroceryList.map((cat) => ({
-      ...cat,
-      items: cat.items.map((item) => ({ ...item, checked: false })),
-    })),
-  );
-  const [copiedGroceries, setCopiedGroceries] = useState(false);
-  const [recipeFilter, setRecipeFilter] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+const GOAL_LABELS: Record<MealPlan["goal"], string> = {
+  weightLoss: "weight loss",
+  maintenance: "maintenance",
+  weightGain: "weight gain",
+};
 
-  // Swap modal state
-  const [swapModal, setSwapModal] = useState<SwapModalState>({
-    isOpen: false,
-    dayId: "",
-    slot: "breakfast",
-    currentMealName: "",
+function todayDayId() {
+  return ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()] ?? "mon";
+}
+
+/** Dates for the Monday-first week containing the day the plan was generated. */
+function weekDates(generatedAt: number) {
+  const monday = new Date(generatedAt);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + index);
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   });
+}
 
-  const todayDayId = getTodayDayId();
-
-  const handlePrint = () => {
-    window.print();
+function formDefaults(plan: MealPlan): PlanFormDefaults {
+  return {
+    age: String(plan.profile.age),
+    gender: plan.profile.gender,
+    heightCm: String(plan.profile.heightCm),
+    weightKg: String(plan.profile.weightKg),
+    goal: plan.goal,
+    dietType: plan.dietType,
   };
+}
 
-  const openSwapModal = (dayId: string, slot: "breakfast" | "dinner", currentMealName: string) => {
-    setSwapModal({
-      isOpen: true,
-      dayId,
-      slot,
-      currentMealName,
-    });
-  };
-
-  const closeSwapModal = () => {
-    setSwapModal((prev) => ({ ...prev, isOpen: false }));
-  };
-
-  const handleApplySwap = (recipe: KetoRecipeOption) => {
-    setSchedule((prev) =>
-      prev.map((day) => {
-        if (day.id === swapModal.dayId) {
-          if (swapModal.slot === "breakfast") {
-            return {
-              ...day,
-              breakfast: {
-                ...day.breakfast,
-                name: recipe.name,
-                calories: recipe.calories,
-                carbs: recipe.carbs,
-                protein: recipe.protein,
-                fat: recipe.fat,
-                isHighlighted: true,
-              },
-            };
-          } else {
-            return {
-              ...day,
-              dinner: {
-                ...day.dinner,
-                name: recipe.name,
-                calories: recipe.calories,
-                carbs: recipe.carbs,
-                protein: recipe.protein,
-                fat: recipe.fat,
-                isHighlighted: true,
-              },
-            };
-          }
-        }
-        return day;
-      }),
-    );
-    closeSwapModal();
-  };
-
-  const toggleGroceryItem = (catIndex: number, itemIndex: number) => {
-    setGroceryItems((prev) => {
-      const next = [...prev];
-      const category = { ...next[catIndex] };
-      const items = [...category.items];
-      items[itemIndex] = {
-        ...items[itemIndex],
-        checked: !items[itemIndex].checked,
-      };
-      category.items = items;
-      next[catIndex] = category;
-      return next;
-    });
-  };
-
-  const handleCopyGroceries = () => {
-    const text = groceryItems
-      .map(
-        (cat) =>
-          `=== ${cat.category} ===\n` +
-          cat.items.map((i) => `[${i.checked ? "x" : " "}] ${i.name} (${i.amount})`).join("\n"),
-      )
-      .join("\n\n");
-    navigator.clipboard.writeText(text);
-    setCopiedGroceries(true);
-    setTimeout(() => setCopiedGroceries(false), 2500);
-  };
-
-  const totalGroceryCount = groceryItems.reduce((acc, cat) => acc + cat.items.length, 0);
-  const checkedGroceryCount = groceryItems.reduce(
-    (acc, cat) => acc + cat.items.filter((i) => i.checked).length,
-    0,
+function PageIntro({ description }: { description: string }) {
+  return (
+    <div>
+      <h1 className="font-display text-3xl font-[750] leading-[1.08] tracking-[-0.035em] sm:text-4xl md:text-5xl">
+        <span className="mr-2 font-serif font-normal italic text-leaf-deep">A week</span>
+        you can actually follow.
+      </h1>
+      <p className="mt-2 max-w-[64ch] text-sm text-ink-soft sm:text-base">{description}</p>
+    </div>
   );
+}
 
-  const filteredRecipes = ketoRecipeCatalog.filter((recipe) => {
-    const matchesFilter =
-      recipeFilter === "all" ||
-      (recipeFilter === "breakfast" && (recipe.slot === "breakfast" || recipe.slot === "both")) ||
-      (recipeFilter === "dinner" && (recipe.slot === "dinner" || recipe.slot === "both")) ||
-      recipe.category.toLowerCase().includes(recipeFilter.toLowerCase());
-
-    const matchesSearch =
-      recipe.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.ingredients.some((ing) => ing.toLowerCase().includes(searchQuery.toLowerCase()));
-
-    return matchesFilter && matchesSearch;
-  });
+function SwapDialog({
+  day,
+  slot,
+  dietType,
+  onClose,
+  onApply,
+}: {
+  day: PlannedDay | null;
+  slot: "breakfast" | "dinner";
+  dietType: MealPlan["dietType"];
+  onClose: () => void;
+  onApply: (recipe: PlanRecipe) => void;
+}) {
+  const options = planRecipes.filter(
+    (recipe) => recipe.slot === slot && isRecipeAllowed(recipe, dietType),
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header Section matching reference image */}
-      <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="text-3xl font-[750] tracking-[-0.035em] text-ink sm:text-4xl md:text-5xl font-display leading-[1.08]">
-            <span className="font-serif italic font-normal text-leaf-deep mr-2">A week</span>
-            you can actually follow.
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-ink-soft max-w-[64ch]">
-            Flexible meal ideas built around your preferences and current goals.
-          </p>
+    <Dialog open={day !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Choose a keto alternative</DialogTitle>
+          <DialogDescription>
+            {slot === "breakfast" ? "Breakfast" : "Dinner"} options that match your diet and carb
+            ceiling.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="grid gap-2 overflow-y-auto p-5">
+          {options.map((recipe) => (
+            <li key={recipe.id}>
+              <button
+                type="button"
+                onClick={() => onApply(recipe)}
+                className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg border border-line p-3.5 text-left transition-colors hover:border-leaf hover:bg-leaf-soft"
+              >
+                <span>
+                  <span className="flex items-center gap-2">
+                    <strong className="text-sm">{recipe.name}</strong>
+                    <Badge>{recipe.category}</Badge>
+                  </span>
+                  <span className="mt-1 block text-[11px] text-ink-soft">
+                    {recipe.carbs}g carbs · {recipe.protein}g protein · {recipe.calories} kcal
+                  </span>
+                </span>
+                <ArrowRightLeft aria-hidden="true" className="size-4 shrink-0 text-ink-soft" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <DialogFooter>
+          <DialogClose render={<Button variant="quiet">Cancel</Button>} />
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function WeekTab({
+  days,
+  dates,
+  dietType,
+  onSwap,
+}: {
+  days: PlannedDay[];
+  dates: string[];
+  dietType: MealPlan["dietType"];
+  onSwap: (dayId: string, slot: "breakfast" | "dinner", recipe: PlanRecipe) => void;
+}) {
+  const [selectedDayId, setSelectedDayId] = useState(todayDayId);
+  const [swapTarget, setSwapTarget] = useState<{
+    day: PlannedDay;
+    slot: "breakfast" | "dinner";
+  } | null>(null);
+  const today = todayDayId();
+
+  return (
+    <>
+      <div className="w-full overflow-x-auto pb-4 pt-1">
+        <div className="grid min-w-[980px] grid-cols-[repeat(7,minmax(140px,1fr))] gap-3 lg:min-w-0">
+          {days.map((day, index) => {
+            const isSelected = selectedDayId === day.id;
+            return (
+              <article
+                key={day.id}
+                className={cn(
+                  "flex min-h-[310px] flex-col justify-between rounded-xl border p-4 transition-colors",
+                  isSelected
+                    ? "border-leaf bg-leaf-soft"
+                    : "border-line bg-surface hover:border-leaf",
+                )}
+              >
+                <div>
+                  <header className="flex items-center justify-between border-b border-line pb-3">
+                    <h2 className="text-[15px] font-bold leading-tight">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDayId(day.id)}
+                        aria-pressed={isSelected}
+                        className="cursor-pointer text-left"
+                      >
+                        {day.day} · {dates[index]}
+                      </button>
+                    </h2>
+                    {day.id === today ? <Badge>Today</Badge> : null}
+                  </header>
+
+                  {(["breakfast", "dinner"] as const).map((slot) => (
+                    <div key={slot} className={slot === "breakfast" ? "mt-4" : "mt-5"}>
+                      <span className="mb-1.5 block text-[10.5px] font-[800] uppercase tracking-wider text-ink-soft">
+                        {slot}
+                      </span>
+                      <span className="text-[13px] font-medium leading-snug">{day[slot].name}</span>
+                      <div className="mt-2.5">
+                        <Button
+                          type="button"
+                          onClick={() => setSwapTarget({ day, slot })}
+                          className="min-h-0 rounded-full px-3 py-0.5 text-[11px]"
+                        >
+                          Swap
+                          <span className="sr-only">
+                            {" "}
+                            {slot} on {day.day}
+                          </span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-ink-soft">
+                  <span>{dailyNetCarbs(day)}g net carbs</span>
+                  <span>{dailyCalories(day)} kcal</span>
+                </div>
+              </article>
+            );
+          })}
         </div>
-        <div className="shrink-0">
+      </div>
+
+      <SwapDialog
+        day={swapTarget?.day ?? null}
+        slot={swapTarget?.slot ?? "breakfast"}
+        dietType={dietType}
+        onClose={() => setSwapTarget(null)}
+        onApply={(recipe) => {
+          if (swapTarget) onSwap(swapTarget.day.id, swapTarget.slot, recipe);
+          setSwapTarget(null);
+        }}
+      />
+    </>
+  );
+}
+
+function GroceriesTab({ plan }: { plan: MealPlan }) {
+  const [checked, setChecked] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <div className="grid gap-[18px]">
+      <Card className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-base">Grocery checklist</h2>
+          <p className="mt-0.5 text-xs text-ink-soft">Built from the meals in this week's plan.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge>
+            {checked.length} of {plan.groceries.length} checked
+          </Badge>
           <Button
-            type="button"
-            onClick={handlePrint}
-            className="bg-leaf hover:bg-leaf/90 text-white dark:text-paper font-semibold rounded-xl px-4 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+            variant="secondary"
+            onClick={() => {
+              navigator.clipboard.writeText(
+                plan.groceries.map((item) => `[ ] ${item.name}`).join("\n"),
+              );
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2500);
+            }}
+            className="min-h-0 px-3 py-2 text-xs"
           >
-            <Printer className="size-4" />
-            <span>Print week</span>
+            {copied ? <Check aria-hidden="true" className="size-3.5 text-leaf" /> : null}
+            {copied ? "Copied" : "Copy list"}
+            {copied ? null : <Copy aria-hidden="true" className="size-3.5" />}
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <ul className="grid gap-1 sm:grid-cols-2">
+          {plan.groceries.map((item) => {
+            const isChecked = checked.includes(item.id);
+            return (
+              <li key={item.id}>
+                <label
+                  className={cn(
+                    "flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg p-2 text-[13px] transition-colors hover:bg-surface-strong",
+                    isChecked && "text-ink-soft line-through",
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() =>
+                        setChecked((current) =>
+                          isChecked
+                            ? current.filter((id) => id !== item.id)
+                            : [...current, item.id],
+                        )
+                      }
+                      className="size-4 accent-leaf"
+                    />
+                    {item.name}
+                  </span>
+                  <span className="text-[11px] text-ink-soft">
+                    {item.usedIn} meal{item.usedIn === 1 ? "" : "s"}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+function MealsWorkspace({
+  plan,
+  readOnly,
+  onNewPlan,
+}: {
+  plan: MealPlan;
+  readOnly: boolean;
+  onNewPlan: () => void;
+}) {
+  const [days, setDays] = useState(plan.days);
+  const [tab, setTab] = useState<"week" | "groceries">("week");
+  const [confirmNewPlan, setConfirmNewPlan] = useState(false);
+
+  function applySwap(dayId: string, slot: "breakfast" | "dinner", recipe: PlanRecipe) {
+    setDays((current) =>
+      current.map((day) =>
+        day.id === dayId
+          ? {
+              ...day,
+              [slot]: {
+                recipeId: recipe.id,
+                name: recipe.name,
+                category: recipe.category,
+                calories: recipe.calories,
+                carbs: recipe.carbs,
+                protein: recipe.protein,
+                fat: recipe.fat,
+              },
+            }
+          : day,
+      ),
+    );
+  }
+
+  return (
+    <div className="grid gap-6">
+      <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+        <PageIntro
+          description={`Built from your report markers and your ${GOAL_LABELS[plan.goal]} goal.`}
+        />
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button variant="quiet" onClick={() => setDays(plan.days)}>
+            <RotateCcw aria-hidden="true" className="size-4" />
+            Reset week
+          </Button>
+          <Button variant="secondary" onClick={() => setConfirmNewPlan(true)} disabled={readOnly}>
+            <FileText aria-hidden="true" className="size-4" />
+            New plan
+          </Button>
+          <Button onClick={() => window.print()}>
+            <Printer aria-hidden="true" className="size-4" />
+            Print week
           </Button>
         </div>
       </header>
 
-      {/* Tabs Navigation Bar */}
-      <nav className="flex items-center gap-7 border-b border-line pt-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("week")}
-          className={cn(
-            "pb-3 text-sm font-bold transition-all relative cursor-pointer",
-            activeTab === "week"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
-              : "text-ink-soft hover:text-ink font-semibold",
-          )}
-        >
-          Week
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("ideas")}
-          className={cn(
-            "pb-3 text-sm font-bold transition-all relative cursor-pointer",
-            activeTab === "ideas"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
-              : "text-ink-soft hover:text-ink font-semibold",
-          )}
-        >
-          Meal ideas
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("groceries")}
-          className={cn(
-            "pb-3 text-sm font-bold transition-all relative cursor-pointer",
-            activeTab === "groceries"
-              ? "text-ink after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-leaf after:rounded-full"
-              : "text-ink-soft hover:text-ink font-semibold",
-          )}
-        >
-          Groceries
-        </button>
+      <PlanSnapshot plan={plan} />
+      <PlanTargets plan={plan} />
+
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-xl">Your 7-day keto menu</h2>
+          <p className="text-sm text-ink-soft">
+            Curated for {GOAL_LABELS[plan.goal]} from your report markers.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Badge>{DIET_LABELS[plan.dietType]}</Badge>
+          <Badge>Under {plan.targets.netCarbsRange[1]}g carbs</Badge>
+        </div>
+      </div>
+
+      <nav className="flex items-center gap-7 border-b border-line">
+        {(["week", "groceries"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setTab(name)}
+            aria-current={tab === name ? "page" : undefined}
+            className={cn(
+              "cursor-pointer pb-3 text-sm font-bold capitalize transition-colors",
+              tab === name
+                ? "relative text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-leaf"
+                : "text-ink-soft hover:text-ink",
+            )}
+          >
+            {name}
+          </button>
+        ))}
       </nav>
 
-      {/* Tab 1: Week View (Exact visual match to reference image) */}
-      {activeTab === "week" && (
-        <div className="space-y-6">
-          <div className="w-full overflow-x-auto pb-4 pt-1">
-            <div className="grid grid-cols-[repeat(7,minmax(140px,1fr))] gap-3 min-w-[980px] lg:min-w-0">
-              {schedule.map((day) => {
-                const isSelected = selectedDayId === day.id;
-                const isToday = day.id === todayDayId;
+      <Card flat className="flex flex-wrap items-center justify-between gap-4 py-4 text-[13px]">
+        <span className="text-ink-soft">
+          Generated{" "}
+          {new Date(plan.generatedAt).toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}{" "}
+          · {plan.profile.heightCm} cm, {plan.profile.weightKg} kg, age {plan.profile.age}
+        </span>
+        <span className="font-bold text-leaf">Report not stored</span>
+      </Card>
 
-                return (
-                  <article
-                    key={day.id}
-                    className={cn(
-                      "group rounded-2xl border transition-all duration-200 flex flex-col justify-between min-h-[310px] p-4 cursor-pointer",
-                      isSelected
-                        ? "bg-leaf-soft border-leaf/40 shadow-sm ring-1 ring-leaf/20"
-                        : "bg-surface border-line hover:bg-leaf-soft/60 hover:border-leaf/40 shadow-xs",
-                    )}
-                  >
-                    {/* Day & Date Header */}
-                    <div>
-                      <header
-                        className={cn(
-                          "pb-3 border-b transition-colors",
-                          isSelected ? "border-leaf/20" : "border-line group-hover:border-leaf/20",
-                        )}
-                      >
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-[15px] font-bold text-ink leading-tight">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDayId(day.id)}
-                              aria-pressed={isSelected}
-                              className="cursor-pointer text-left"
-                            >
-                              {day.day} - {day.date}
-                            </button>
-                          </h2>
-                          {isToday && (
-                            <span className="text-[10px] font-bold text-leaf-deep bg-leaf-soft px-1.5 py-0.5 rounded-full">
-                              Today
-                            </span>
-                          )}
-                        </div>
-                      </header>
-
-                      {/* Breakfast Slot */}
-                      <div className="mt-4">
-                        <span className="block text-[10.5px] font-[800] uppercase tracking-wider text-ink-soft mb-1.5">
-                          BREAKFAST
-                        </span>
-
-                        <div className="min-h-[28px] flex items-start">
-                          {day.breakfast.isHighlighted ? (
-                            <span className="bg-amber-soft/90 text-ink font-semibold px-1.5 py-0.5 rounded text-[13px] leading-snug">
-                              {day.breakfast.name}
-                            </span>
-                          ) : (
-                            <span className="text-[13px] font-medium text-ink leading-snug">
-                              {day.breakfast.name}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Swap Button on all cards matching reference screenshot */}
-                        <div className="mt-2.5">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openSwapModal(day.id, "breakfast", day.breakfast.name);
-                            }}
-                            className="inline-flex items-center bg-leaf hover:bg-leaf/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
-                          >
-                            <span>Swap</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Dinner Slot */}
-                      <div className="mt-5">
-                        <span className="block text-[10.5px] font-[800] uppercase tracking-wider text-ink-soft mb-1.5">
-                          DINNER
-                        </span>
-
-                        <div className="min-h-[28px] flex items-start">
-                          {day.dinner.isHighlighted ? (
-                            <span className="bg-amber-soft/90 text-ink font-semibold px-1.5 py-0.5 rounded text-[13px] leading-snug">
-                              {day.dinner.name}
-                            </span>
-                          ) : (
-                            <span className="text-[13px] font-medium text-ink leading-snug">
-                              {day.dinner.name}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Day Macro Subtext */}
-                    <div
-                      className={cn(
-                        "mt-4 pt-3 border-t text-[11px] text-ink-soft flex items-center justify-between transition-colors",
-                        isSelected ? "border-leaf/20" : "border-line/60 group-hover:border-leaf/20",
-                      )}
-                    >
-                      <span>{day.breakfast.carbs + day.dinner.carbs}g net carbs</span>
-                      <span>{day.breakfast.calories + day.dinner.calories} kcal</span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Designed for Substitution Card */}
-          <Card className="border border-line bg-surface rounded-2xl p-5 sm:p-6 shadow-xs">
-            <CardHeader className="p-0 mb-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <CardTitle className="text-lg font-bold text-ink flex items-center gap-2">
-                    <Sparkles className="size-4 text-leaf" />
-                    Designed for substitution
-                  </CardTitle>
-                  <CardDescription className="text-sm text-ink-soft mt-1">
-                    Swap ingredients without breaking the nutritional intent. Each keto meal is
-                    crafted to keep net carbs under 10g per serving while maintaining optimal
-                    healthy fats and clean protein.
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    variant="quiet"
-                    onClick={() => setSchedule(initialWeeklySchedule)}
-                    className="text-xs font-semibold rounded-lg px-3 py-2 border border-line cursor-pointer hover:bg-surface-strong inline-flex items-center gap-1.5"
-                  >
-                    <RotateCcw className="size-3.5" />
-                    Reset week
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-          </Card>
-        </div>
+      {tab === "week" ? (
+        <WeekTab
+          days={days}
+          dates={weekDates(plan.generatedAt)}
+          dietType={plan.dietType}
+          onSwap={applySwap}
+        />
+      ) : (
+        <GroceriesTab plan={plan} />
       )}
 
-      {/* Tab 2: Meal Ideas Catalog */}
-      {activeTab === "ideas" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-soft" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search keto meals, ingredients (e.g., paneer, avocado)..."
-                className="w-full rounded-xl border border-line bg-surface pl-10 pr-4 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-leaf/30"
-              />
-            </div>
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {["all", "breakfast", "dinner", "High Protein", "Plant-Based", "Quick Prep"].map(
-                (tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setRecipeFilter(tab)}
-                    className={cn(
-                      "rounded-full px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap cursor-pointer transition-colors",
-                      recipeFilter === tab
-                        ? "bg-leaf text-white dark:text-paper shadow-xs"
-                        : "bg-surface-strong text-ink-soft hover:text-ink hover:bg-surface",
-                    )}
-                  >
-                    {tab}
-                  </button>
-                ),
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredRecipes.map((recipe) => (
-              <Card
-                key={recipe.id}
-                className="border border-line bg-surface rounded-2xl p-5 hover:border-line-strong transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-leaf">
-                      {recipe.category}
-                    </span>
-                    <span className="text-xs text-ink-soft inline-flex items-center gap-1">
-                      <Clock className="size-3" /> {recipe.prepTime}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-ink mb-1.5">{recipe.name}</h3>
-                  <p className="text-xs text-ink-soft leading-relaxed mb-4">{recipe.description}</p>
-
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    {recipe.ingredients.slice(0, 4).map((ing) => (
-                      <span
-                        key={ing}
-                        className="bg-surface-strong text-ink text-[11px] font-medium px-2 py-0.5 rounded-md"
-                      >
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-line flex items-center justify-between">
-                  <div className="flex items-center gap-3 text-xs text-ink-soft">
-                    <span>
-                      <strong className="text-ink font-bold">{recipe.carbs}g</strong> carbs
-                    </span>
-                    <span>
-                      <strong className="text-ink font-bold">{recipe.protein}g</strong> protein
-                    </span>
-                    <span>
-                      <strong className="text-ink font-bold">{recipe.calories}</strong> kcal
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      openSwapModal(
-                        "mon",
-                        recipe.slot === "breakfast" ? "breakfast" : "dinner",
-                        "",
-                      );
-                      handleApplySwap(recipe);
-                    }}
-                    className="bg-surface-strong hover:bg-leaf hover:text-white dark:hover:text-paper text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                  >
-                    Use in week
-                  </button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 3: Groceries List */}
-      {activeTab === "groceries" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-surface p-4 rounded-2xl border border-line">
-            <div>
-              <h2 className="text-base font-bold text-ink">Smart Grocery Checklist</h2>
-              <p className="text-xs text-ink-soft mt-0.5">
-                Automatically generated from your 7-day keto meal plan.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-ink bg-leaf-soft text-leaf-deep px-3 py-1 rounded-full">
-                {checkedGroceryCount} of {totalGroceryCount} items checked
-              </span>
-              <Button
-                variant="secondary"
-                size="default"
-                onClick={handleCopyGroceries}
-                className="text-xs font-semibold rounded-xl border border-line cursor-pointer inline-flex items-center gap-1.5"
-              >
-                {copiedGroceries ? (
-                  <>
-                    <Check className="size-3.5 text-leaf" /> Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3.5" /> Copy list
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {groceryItems.map((category, catIdx) => (
-              <Card
-                key={category.category}
-                className="border border-line bg-surface rounded-2xl p-5 space-y-3"
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-line">
-                  <h3 className="text-sm font-bold text-ink">{category.category}</h3>
-                  <span className="text-xs text-ink-soft">
-                    {category.items.filter((i) => i.checked).length}/{category.items.length}
-                  </span>
-                </div>
-                <ul className="space-y-2.5">
-                  {category.items.map((item, itemIdx) => (
-                    <li key={item.id}>
-                      <label
-                        className={cn(
-                          "flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer text-xs select-none",
-                          item.checked
-                            ? "bg-surface-strong/60 text-ink-soft line-through"
-                            : "hover:bg-surface-strong text-ink",
-                        )}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={item.checked}
-                            onChange={() => toggleGroceryItem(catIdx, itemIdx)}
-                            className="size-4 accent-leaf"
-                          />
-                          <span className="font-medium">{item.name}</span>
-                        </span>
-                        <span className="text-ink-soft font-mono text-[11px]">{item.amount}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Interactive Swap Modal */}
-      {swapModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-surface rounded-3xl border border-line shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
-            <header className="p-5 border-b border-line flex items-center justify-between bg-surface-strong/40">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-leaf">
-                  Swap {swapModal.slot}
-                </span>
-                <h3 className="text-lg font-bold text-ink mt-0.5">Choose a keto alternative</h3>
-              </div>
-              <button
-                type="button"
-                onClick={closeSwapModal}
-                className="size-8 rounded-full hover:bg-surface-strong flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer transition-colors"
-              >
-                <X className="size-4" />
-              </button>
-            </header>
-
-            <div className="p-5 overflow-y-auto space-y-3">
-              <p className="text-xs text-ink-soft">
-                Select an alternative keto meal that matches your daily carb and macro profile:
-              </p>
-
-              <div className="space-y-2 pt-1">
-                {ketoRecipeCatalog
-                  .filter(
-                    (recipe) =>
-                      recipe.slot === swapModal.slot ||
-                      recipe.slot === "both" ||
-                      swapModal.slot === "breakfast",
-                  )
-                  .map((recipe) => (
-                    <div
-                      key={recipe.id}
-                      className="relative p-3.5 rounded-2xl border border-line hover:border-leaf hover:bg-leaf-soft/60 transition-all cursor-pointer flex items-center justify-between group"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-ink group-hover:text-leaf-deep">
-                            {recipe.name}
-                          </h4>
-                          <span className="text-[10px] font-bold text-leaf bg-leaf-soft/80 px-2 py-0.5 rounded-full">
-                            {recipe.category}
-                          </span>
-                        </div>
-                        <p className="text-xs text-ink-soft">{recipe.description}</p>
-                        <div className="flex items-center gap-3 text-[11px] text-ink-soft pt-1">
-                          <span>{recipe.carbs}g carbs</span>
-                          <span>•</span>
-                          <span>{recipe.protein}g protein</span>
-                          <span>•</span>
-                          <span>{recipe.calories} kcal</span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleApplySwap(recipe)}
-                        aria-label={`Swap to ${recipe.name}`}
-                        className="shrink-0 size-8 rounded-full bg-surface-strong group-hover:bg-leaf group-hover:text-white dark:group-hover:text-paper flex items-center justify-center text-ink-soft transition-colors after:absolute after:inset-0 after:rounded-2xl"
-                      >
-                        <ArrowRightLeft className="size-3.5" />
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-
-            <footer className="p-4 border-t border-line bg-surface-strong/30 flex justify-end gap-2">
-              <Button
-                variant="quiet"
-                size="default"
-                onClick={closeSwapModal}
-                className="text-xs font-semibold rounded-xl px-4 py-2 cursor-pointer"
-              >
-                Cancel
-              </Button>
-            </footer>
-          </div>
-        </div>
-      )}
+      <Dialog open={confirmNewPlan} onOpenChange={setConfirmNewPlan}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Replace your current week?</DialogTitle>
+            <DialogDescription>
+              Generating a new plan discards this week, including any swaps you made. You will need
+              to add your blood report again, because we do not keep the file.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="quiet">Keep current week</Button>} />
+            <Button
+              onClick={() => {
+                setConfirmNewPlan(false);
+                onNewPlan();
+              }}
+            >
+              Start new plan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+}
+
+function ConnectedMeals() {
+  const { plan, isLoading, error, isGenerating, generate, clear } = useMealPlan();
+  const [rebuilding, setRebuilding] = useState(false);
+
+  if (isLoading) return <p className="py-10 text-center text-ink-soft">Loading your plan…</p>;
+
+  if (plan && !rebuilding)
+    return (
+      <MealsWorkspace
+        key={plan.generatedAt}
+        plan={plan}
+        readOnly={false}
+        onNewPlan={() => setRebuilding(true)}
+      />
+    );
+
+  async function submit(intake: PlanIntake) {
+    if (rebuilding) await clear();
+    await generate(intake);
+    setRebuilding(false);
+  }
+
+  return (
+    <div className="grid gap-6">
+      <PageIntro description="Add a recent blood report and a few body details. We read the markers and build the week from both." />
+      <MealPlanForm
+        defaults={plan && rebuilding ? formDefaults(plan) : undefined}
+        busy={isGenerating}
+        error={error}
+        onSubmit={submit}
+      />
+    </div>
+  );
+}
+
+function DemoMeals() {
+  return (
+    <div className="grid gap-6">
+      <Card flat className="py-4 text-[13px] text-ink-soft">
+        Sample plan. Connect Convex to generate a week from your own blood report.
+      </Card>
+      <MealsWorkspace plan={demoMealPlan()} readOnly onNewPlan={() => {}} />
+    </div>
+  );
+}
+
+export default function MealsPage() {
+  return convexConfigured ? <ConnectedMeals /> : <DemoMeals />;
 }

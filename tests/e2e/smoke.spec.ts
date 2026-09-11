@@ -14,3 +14,15 @@ test("demo portals render without integrations", async ({ page }) => {
     await expect(page.getByText("Demo mode")).toBeVisible();
   }
 });
+
+test("meals plans a week from a blood report instead of a separate page", async ({ page }) => {
+  await page.goto("/personal/meals");
+
+  await expect(page.getByRole("link", { name: /blood reports/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Metabolic signals" })).toBeVisible();
+  await expect(page.getByText("Report not stored")).toBeVisible();
+  await expect(page.getByRole("button", { name: "week", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "groceries", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /meal ideas/i })).toHaveCount(0);
+  await expect(page.getByText("Designed for substitution")).toHaveCount(0);
+});

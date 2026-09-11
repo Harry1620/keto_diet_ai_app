@@ -12,7 +12,7 @@ Next.js App Router, TypeScript, Clerk Core 3, Convex, AI SDK, Convex File Storag
 
 ## Users
 
-- Personal users manage their own meal planning, mental wellness, sports readiness, goals, history, and blood reports.
+- Personal users manage their own meal planning, mental wellness, sports readiness, goals, and history.
 - Dietitians, therapists, coaches, assistants, and workspace owners manage professional clients, knowledge, internal notes, check-ins, drafts, approvals, and publication.
 - Clients view approved material, submit check-ins, track progress, complete tasks, and message professionals. Clients are not staff organization members.
 
@@ -28,7 +28,7 @@ Nourish separates identity, professional relationships, evidence, drafting, and 
 
 ## Operating context
 
-- Personal use covers meal planning, guided mental wellness, sports readiness, and PDF blood reports.
+- Personal use covers meal planning, guided mental wellness, and sports readiness. Meal planning reads a PDF blood report on upload and stores only the generated plan.
 - Professional workspaces manage staff, clients, files, URLs, audio, video, transcripts, source review, plans, notes, messages, and check-ins.
 - Client portals are scoped to one active professional relationship.
 - Blood reports accept PDF only. Professional knowledge accepts explicitly allowed media and scraped URLs.

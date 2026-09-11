@@ -9,6 +9,14 @@
  */
 
 import type * as lib_authz from "../lib/authz.js";
+import type * as meals_generate from "../meals/generate.js";
+import type * as meals_lib_conditions from "../meals/lib/conditions.js";
+import type * as meals_lib_markers from "../meals/lib/markers.js";
+import type * as meals_lib_recipes from "../meals/lib/recipes.js";
+import type * as meals_lib_report from "../meals/lib/report.js";
+import type * as meals_lib_targets from "../meals/lib/targets.js";
+import type * as meals_lib_week from "../meals/lib/week.js";
+import type * as meals_plans from "../meals/plans.js";
 import type * as schema_care from "../schema/care.js";
 import type * as schema_identity from "../schema/identity.js";
 import type * as schema_knowledge from "../schema/knowledge.js";
@@ -25,6 +33,14 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "lib/authz": typeof lib_authz;
+  "meals/generate": typeof meals_generate;
+  "meals/lib/conditions": typeof meals_lib_conditions;
+  "meals/lib/markers": typeof meals_lib_markers;
+  "meals/lib/recipes": typeof meals_lib_recipes;
+  "meals/lib/report": typeof meals_lib_report;
+  "meals/lib/targets": typeof meals_lib_targets;
+  "meals/lib/week": typeof meals_lib_week;
+  "meals/plans": typeof meals_plans;
   "schema/care": typeof schema_care;
   "schema/identity": typeof schema_identity;
   "schema/knowledge": typeof schema_knowledge;
