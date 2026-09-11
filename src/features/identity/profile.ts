@@ -26,7 +26,9 @@ export const profileSchema = z
     language: z.enum(
       Object.keys(languages) as [keyof typeof languages, ...(keyof typeof languages)[]],
     ),
-    type: z.enum(["personal", "professional", "client"]),
+    type: z.enum(["personal", "professional", "client"], {
+      error: "Select how you'll use Nourish.",
+    }),
     role: z.enum(["dietitian", "coach"], { error: "Choose your professional role." }).optional(),
   })
   .superRefine((profile, ctx) => {

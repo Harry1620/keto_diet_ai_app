@@ -65,6 +65,15 @@ describe("account type is fixed after setup", () => {
       },
     );
   }
+  it.each(profiles)("resolves the stored $type when no type is submitted", (profile) => {
+    expect(profileUpdateSchema(profile).parse(details)).toMatchObject({ type: profile.type });
+  });
+  it("requires a type during initial setup", () => {
+    const result = profileUpdateSchema().safeParse(details);
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues[0].message).toBe("Select how you'll use Nourish.");
+  });
   it.each(profiles)("allows details to change for an existing $type account", (profile) => {
     const updated = { ...profile, displayName: "Updated Name", age: 42, language: "hi" };
     expect(profileUpdateSchema(profile).parse(updated)).toMatchObject(updated);

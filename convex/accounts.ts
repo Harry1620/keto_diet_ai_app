@@ -80,7 +80,8 @@ export const saveProfile = mutation({
     age: v.number(),
     gender: v.string(),
     language: v.string(),
-    type: v.string(),
+    // Only first setup sends a type; a saved account always reuses the one on its user record.
+    type: v.optional(v.string()),
     role: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -91,7 +92,6 @@ export const saveProfile = mutation({
       .unique();
     if (existing && existing.status !== "active")
       throw new ConvexError("This account is unavailable.");
-    // The account type comes from the stored profile, so a saved account keeps its type.
     const parsed = profileUpdateSchema(existing?.profile).safeParse(args);
     if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
     const { displayName, ...profile } = parsed.data;
