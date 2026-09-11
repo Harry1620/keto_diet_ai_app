@@ -131,10 +131,12 @@ export function PortalShell({
             <p className="flex items-center gap-2 text-[11px] text-ink-soft">
               <span className="size-2 rounded-full bg-leaf" />
               <strong className="sr-only text-ink md:not-sr-only">
-                {clerkConfigured ? "Connected" : "Demo mode"}
+                {clerkConfigured ? "Sample data" : "Demo mode"}
               </strong>
               <span className="sr-only">
-                {clerkConfigured ? "Identity service ready" : "Integration keys not required"}
+                {clerkConfigured
+                  ? "Signed in. Wellness dashboard content is illustrative."
+                  : "Integration keys not required"}
               </span>
             </p>
             <ThemeToggle />
