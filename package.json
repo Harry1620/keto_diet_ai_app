@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:navigation": "playwright test tests/e2e/navigation.personal.spec.ts tests/e2e/navigation.professional.spec.ts tests/e2e/navigation.client.spec.ts --workers=1",
     "env:check": "node scripts/env-check.mjs",
     "secrets:check": "node scripts/secret-scan.mjs"
   },
