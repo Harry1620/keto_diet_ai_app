@@ -1,4 +1,4 @@
-import { Activity, Dumbbell, Footprints, Heart, Timer } from "lucide-react";
+import { Dumbbell, Footprints, Heart, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
