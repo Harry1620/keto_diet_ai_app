@@ -183,7 +183,7 @@ export default function MealsPage() {
           <Button
             type="button"
             onClick={handlePrint}
-            className="bg-rose hover:bg-rose/90 text-white font-semibold rounded-xl px-4 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+            className="bg-rose hover:bg-rose/90 text-white dark:text-paper font-semibold rounded-xl px-4 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
           >
             <Printer className="size-4" />
             <span>Print week</span>
@@ -246,8 +246,8 @@ export default function MealsPage() {
                     className={cn(
                       "group rounded-2xl border transition-all duration-200 flex flex-col justify-between min-h-[310px] p-4 cursor-pointer",
                       isSelected
-                        ? "bg-[#e8f6ed] border-[#bfe7d1] shadow-sm ring-1 ring-leaf/20"
-                        : "bg-surface border-line hover:bg-[#e8f6ed]/60 hover:border-[#bfe7d1] shadow-xs",
+                        ? "bg-leaf-soft border-leaf/40 shadow-sm ring-1 ring-leaf/20"
+                        : "bg-surface border-line hover:bg-leaf-soft/60 hover:border-leaf/40 shadow-xs",
                     )}
                   >
                     {/* Day & Date Header */}
@@ -303,7 +303,7 @@ export default function MealsPage() {
                               e.stopPropagation();
                               openSwapModal(day.id, "breakfast", day.breakfast.name);
                             }}
-                            className="inline-flex items-center bg-rose hover:bg-rose/90 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
+                            className="inline-flex items-center bg-rose hover:bg-rose/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
                           >
                             <span>Swap</span>
                           </button>
@@ -401,7 +401,7 @@ export default function MealsPage() {
                     className={cn(
                       "rounded-full px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap cursor-pointer transition-colors",
                       recipeFilter === tab
-                        ? "bg-rose text-white shadow-xs"
+                        ? "bg-rose text-white dark:text-paper shadow-xs"
                         : "bg-surface-strong text-ink-soft hover:text-ink hover:bg-surface",
                     )}
                   >
@@ -464,7 +464,7 @@ export default function MealsPage() {
                       );
                       handleApplySwap(recipe);
                     }}
-                    className="bg-surface-strong hover:bg-rose hover:text-white text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    className="bg-surface-strong hover:bg-rose hover:text-white dark:hover:text-paper text-ink font-bold text-xs px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                   >
                     Use in week
                   </button>
@@ -587,7 +587,7 @@ export default function MealsPage() {
                   .map((recipe) => (
                     <div
                       key={recipe.id}
-                      className="relative p-3.5 rounded-2xl border border-line hover:border-leaf hover:bg-[#f3faf6] transition-all cursor-pointer flex items-center justify-between group"
+                      className="relative p-3.5 rounded-2xl border border-line hover:border-leaf hover:bg-leaf-soft/60 transition-all cursor-pointer flex items-center justify-between group"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -612,7 +612,7 @@ export default function MealsPage() {
                         type="button"
                         onClick={() => handleApplySwap(recipe)}
                         aria-label={`Swap to ${recipe.name}`}
-                        className="shrink-0 size-8 rounded-full bg-surface-strong group-hover:bg-leaf group-hover:text-white flex items-center justify-center text-ink-soft transition-colors after:absolute after:inset-0 after:rounded-2xl"
+                        className="shrink-0 size-8 rounded-full bg-surface-strong group-hover:bg-leaf group-hover:text-white dark:group-hover:text-paper flex items-center justify-center text-ink-soft transition-colors after:absolute after:inset-0 after:rounded-2xl"
                       >
                         <ArrowRightLeft className="size-3.5" />
                       </button>
