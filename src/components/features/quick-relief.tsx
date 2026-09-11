@@ -23,6 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   ACTION_TYPE_LABELS,
   ACTIONS,
@@ -254,23 +255,30 @@ function JournalPrompts({ prompts, onComplete }: { prompts: string[]; onComplete
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap gap-2">
+      <ToggleGroup
+        aria-label="Journal prompts"
+        className="inline-grid auto-cols-[2.75rem] grid-flow-col grid-cols-none justify-start"
+        value={[String(current)]}
+        onValueChange={(values) => {
+          const next = values[0];
+          if (next !== undefined) setCurrent(Number(next));
+        }}
+      >
         {prompts.map((prompt, index) => (
-          <button
+          <ToggleGroupItem
             key={prompt}
             type="button"
-            aria-pressed={current === index}
-            onClick={() => setCurrent(index)}
+            value={String(index)}
+            aria-label={`Prompt ${index + 1} of ${prompts.length}`}
             className={cn(
-              "size-10 cursor-pointer rounded-sm border border-line bg-paper text-sm font-bold",
+              "text-sm font-bold",
               answers[index].trim() && "border-leaf text-leaf-deep",
-              current === index && "border-leaf bg-leaf-soft text-leaf-deep",
             )}
           >
             {index + 1}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       <Label htmlFor="journal-answer">
         {prompts[current]}
         <Textarea
@@ -424,16 +432,15 @@ export function QuickRelief({ onExit }: { onExit: () => void }) {
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SITUATIONS.map((option) => (
-            <button
+            <Card
               key={option.id}
-              type="button"
-              onClick={() => setSituationId(option.id)}
-              className="grid cursor-pointer content-start gap-2 rounded-sm border border-line bg-paper px-4 py-4 text-left hover:border-leaf hover:bg-leaf-soft"
+              className="grid cursor-pointer content-start gap-2 bg-paper px-4 py-4 text-left hover:border-leaf hover:bg-leaf-soft"
+              render={<button type="button" onClick={() => setSituationId(option.id)} />}
             >
               <ReliefIconMark icon={option.icon} />
               <span className="text-[15px] font-[700]">{option.label}</span>
               <span className="text-[13px] text-ink-soft">{option.description}</span>
-            </button>
+            </Card>
           ))}
         </CardContent>
       </Card>
