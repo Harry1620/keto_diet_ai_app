@@ -14,8 +14,6 @@ export function professionalNav(workspaceSlug: string): PortalNavItem[] {
     { href: `${root}/clients`, label: "Clients", icon: "users" },
     { href: `${root}/knowledge`, label: "Knowledge", icon: "book" },
     { href: `${root}/plans`, label: "Plans", icon: "plan" },
-    { href: `${root}/messages`, label: "Messages", icon: "message" },
-    { href: `${root}/settings`, label: "Settings", icon: "settings" },
   ];
 }
 
