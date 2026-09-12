@@ -4,11 +4,11 @@ import { Printer } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GroceriesTab } from "@/features/meal/components/groceries-tab";
+import { MealIdeasTab } from "@/features/meal/components/meal-ideas-tab";
+import { MealSwapModal, type SwapModalState } from "@/features/meal/components/meal-swap-modal";
+import { WeekTab } from "@/features/meal/components/week-tab";
 import { initialWeeklySchedule, type KetoRecipeOption, type WeeklyMealDay } from "@/lib/demo-data";
-import { GroceriesTab } from "./_components/groceries-tab";
-import { MealIdeasTab } from "./_components/meal-ideas-tab";
-import { MealSwapModal, type SwapModalState } from "./_components/meal-swap-modal";
-import { WeekTab } from "./_components/week-tab";
 
 export default function MealsPage() {
   const [schedule, setSchedule] = useState<WeeklyMealDay[]>(initialWeeklySchedule);
