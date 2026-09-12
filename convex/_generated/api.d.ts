@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as accounts from "../accounts.js";
+import type * as invitations from "../invitations.js";
 import type * as lib_authz from "../lib/authz.js";
 import type * as meals_generate from "../meals/generate.js";
 import type * as meals_lib_conditions from "../meals/lib/conditions.js";
@@ -32,6 +34,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accounts: typeof accounts;
+  invitations: typeof invitations;
   "lib/authz": typeof lib_authz;
   "meals/generate": typeof meals_generate;
   "meals/lib/conditions": typeof meals_lib_conditions;

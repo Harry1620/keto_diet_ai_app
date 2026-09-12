@@ -2,14 +2,14 @@
 
 import { Upload } from "lucide-react";
 import { useState } from "react";
-import { BloodReportField } from "@/components/features/blood-report-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import type { PlanIntake } from "@/features/meals/use-meal-plan";
+import { BloodReportField } from "@/features/meal/components/blood-report-field";
+import type { PlanIntake } from "@/features/meal/use-meal-plan";
 
 export type PlanFormDefaults = {
   age: string;

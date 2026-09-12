@@ -1,0 +1,42 @@
+import { currentUser } from "@clerk/nextjs/server";
+import Link from "next/link";
+import { OnboardingForm } from "@/components/features/onboarding-form";
+import { AuthShell } from "@/components/shells/auth-shell";
+import { clerkConfigured } from "@/lib/identity/clerk";
+import { currentAccount } from "@/lib/identity/server";
+
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string }>;
+}) {
+  const configured = clerkConfigured();
+  const user = configured ? await currentUser() : null;
+  const account = configured ? await currentAccount() : null;
+  const { code } = await searchParams;
+  return (
+    <AuthShell
+      stage="profile"
+      title="Make Nourish yours."
+      description="Tell us a little about yourself, then choose where to begin."
+    >
+      {configured ? (
+        <OnboardingForm
+          initialName={user?.fullName ?? ""}
+          initialCode={code}
+          initialProfile={
+            account ? { ...account.user.profile, displayName: account.user.displayName } : undefined
+          }
+        />
+      ) : (
+        <p>
+          Account setup is unavailable.{" "}
+          <Link href="/sign-up" className="underline">
+            Return to signup
+          </Link>
+          .
+        </p>
+      )}
+    </AuthShell>
+  );
+}

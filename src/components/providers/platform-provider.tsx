@@ -16,7 +16,16 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   if (!clerkKey) return content;
 
   return (
-    <ClerkProvider publishableKey={clerkKey} dynamic>
+    <ClerkProvider
+      appearance={{ cssLayerName: "clerk" }}
+      publishableKey={clerkKey}
+      dynamic
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      signInForceRedirectUrl="/account"
+      signUpForceRedirectUrl="/onboarding"
+      afterSignOutUrl="/sign-in"
+    >
       {convex ? (
         <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
           {content}
