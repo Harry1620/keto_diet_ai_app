@@ -19,6 +19,7 @@ import type * as meals_lib_report from "../meals/lib/report.js";
 import type * as meals_lib_targets from "../meals/lib/targets.js";
 import type * as meals_lib_week from "../meals/lib/week.js";
 import type * as meals_plans from "../meals/plans.js";
+import type * as nutrition from "../nutrition.js";
 import type * as schema_care from "../schema/care.js";
 import type * as schema_identity from "../schema/identity.js";
 import type * as schema_knowledge from "../schema/knowledge.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   "meals/lib/targets": typeof meals_lib_targets;
   "meals/lib/week": typeof meals_lib_week;
   "meals/plans": typeof meals_plans;
+  nutrition: typeof nutrition;
   "schema/care": typeof schema_care;
   "schema/identity": typeof schema_identity;
   "schema/knowledge": typeof schema_knowledge;

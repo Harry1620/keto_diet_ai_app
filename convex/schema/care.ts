@@ -4,6 +4,13 @@ import { v } from "convex/values";
 const planSection = v.object({ key: v.string(), title: v.string(), content: v.string() });
 
 export const careTables = {
+  nutritionWeeks: defineTable({
+    ownerId: v.id("users"),
+    week: v.string(),
+    contentJson: v.string(),
+    revision: v.number(),
+    updatedAt: v.number(),
+  }).index("by_owner_week", ["ownerId", "week"]),
   personalGoals: defineTable({
     ownerId: v.id("users"),
     module: v.union(v.literal("meals"), v.literal("mental"), v.literal("sports")),

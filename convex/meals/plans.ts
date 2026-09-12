@@ -1,5 +1,5 @@
-import { v } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
 import {
   internalMutation,
   type MutationCtx,
@@ -7,18 +7,8 @@ import {
   type QueryCtx,
   query,
 } from "../_generated/server";
-import { requireIdentity } from "../lib/authz";
+import { activeUser } from "../accounts";
 import type { MealPlan } from "./lib/week";
-
-async function currentUser(ctx: QueryCtx | MutationCtx): Promise<Doc<"users">> {
-  const identity = requireIdentity(await ctx.auth.getUserIdentity());
-  const user = await ctx.db
-    .query("users")
-    .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", identity.subject))
-    .unique();
-  if (!user) throw new Error("Profile not found");
-  return user;
-}
 
 async function activePlanFor(ctx: QueryCtx | MutationCtx, ownerId: Id<"users">) {
   const plans = await ctx.db
@@ -31,7 +21,7 @@ async function activePlanFor(ctx: QueryCtx | MutationCtx, ownerId: Id<"users">) 
 export const getActivePlan = query({
   args: {},
   handler: async (ctx) => {
-    const user = await currentUser(ctx);
+    const { user } = await activeUser(ctx);
     const plan = await activePlanFor(ctx, user._id);
     if (!plan) return null;
     return JSON.parse(plan.contentJson) as MealPlan;
@@ -41,7 +31,7 @@ export const getActivePlan = query({
 export const clearPlan = mutation({
   args: {},
   handler: async (ctx) => {
-    const user = await currentUser(ctx);
+    const { user } = await activeUser(ctx);
     const plan = await activePlanFor(ctx, user._id);
     if (!plan) return null;
     await ctx.db.patch(plan._id, { status: "archived", updatedAt: Date.now() });
@@ -65,7 +55,7 @@ export const savePlan = internalMutation({
       .query("users")
       .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", args.clerkUserId))
       .unique();
-    if (!user) throw new Error("Profile not found");
+    if (user?.status !== "active") throw new ConvexError("This account is unavailable.");
 
     const now = Date.now();
     const scopeKey = user._id;
