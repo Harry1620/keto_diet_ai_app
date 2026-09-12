@@ -11,6 +11,7 @@
 import type * as accounts from "../accounts.js";
 import type * as invitations from "../invitations.js";
 import type * as lib_authz from "../lib/authz.js";
+import type * as nutrition from "../nutrition.js";
 import type * as schema_care from "../schema/care.js";
 import type * as schema_identity from "../schema/identity.js";
 import type * as schema_knowledge from "../schema/knowledge.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   invitations: typeof invitations;
   "lib/authz": typeof lib_authz;
+  nutrition: typeof nutrition;
   "schema/care": typeof schema_care;
   "schema/identity": typeof schema_identity;
   "schema/knowledge": typeof schema_knowledge;

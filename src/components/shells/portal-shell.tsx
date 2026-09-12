@@ -80,7 +80,7 @@ export function PortalShell({
 
   return (
     <div data-context={accent} className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px]">
+      <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px] print:hidden">
         <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
           {/* Visible on phones, where the bottom bar owns navigation, and again from
               1050px up. Between those the header rail needs the room. */}
@@ -171,7 +171,7 @@ export function PortalShell({
           which a horizontally scrolling header rail cannot do at this width.
           Labels are dropped for space and preserved for assistive tech. */}
       <nav
-        className="fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 flex justify-center px-[18px] md:hidden"
+        className="fixed inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 flex justify-center px-[18px] md:hidden print:hidden"
         aria-label={`${contextLabel} navigation`}
       >
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1.5 shadow-object [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
