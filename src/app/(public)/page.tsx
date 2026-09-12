@@ -36,7 +36,7 @@ const contexts = [
     href: "/personal",
     icon: UserRound,
     title: "Personal",
-    body: "Meals, mental wellness, sports readiness, goals, and blood reports owned by you.",
+    body: "Meals built from your blood report, plus mental wellness, sports readiness, and goals owned by you.",
     cta: "Open Personal",
   },
   {
