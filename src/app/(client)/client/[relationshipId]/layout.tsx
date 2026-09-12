@@ -17,6 +17,7 @@ export default async function ClientLayout({
       contextDetail="Nutrition program"
       nav={clientNav(relationshipId)}
       accent="client"
+      demo={!account}
     >
       {children}
     </PortalShell>

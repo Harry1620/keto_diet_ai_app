@@ -26,7 +26,9 @@ export const profileSchema = z
     language: z.enum(
       Object.keys(languages) as [keyof typeof languages, ...(keyof typeof languages)[]],
     ),
-    type: z.enum(["personal", "professional", "client"]),
+    type: z.enum(["personal", "professional", "client"], {
+      error: "Select how you'll use Nourish.",
+    }),
     role: z.enum(["dietitian", "coach"], { error: "Choose your professional role." }).optional(),
   })
   .superRefine((profile, ctx) => {
@@ -47,11 +49,18 @@ export const profileSchema = z
   });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
-export function profileUpdateSchema(existingType?: ProfileInput["type"]) {
-  return profileSchema.refine((profile) => !existingType || profile.type === existingType, {
-    path: ["type"],
-    message: "Your account type cannot be changed after setup.",
-  });
+export type SavedAccount = Pick<ProfileInput, "type" | "role">;
+
+// The stored account type always wins, so a saved account can never switch type.
+export function profileUpdateSchema(existing?: SavedAccount) {
+  if (!existing) return profileSchema;
+  return z.preprocess((input) => {
+    if (typeof input !== "object" || input === null) return input;
+    const { type: _type, role, ...details } = input as Record<string, unknown>;
+    return existing.type === "professional"
+      ? { ...details, type: existing.type, role: role ?? existing.role }
+      : { ...details, type: existing.type };
+  }, profileSchema);
 }
 
 export const onboardingSchema = profileSchema

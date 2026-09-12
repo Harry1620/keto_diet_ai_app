@@ -54,12 +54,14 @@ export function PortalShell({
   contextDetail,
   nav,
   accent,
+  demo = false,
 }: {
   children: React.ReactNode;
   contextLabel: string;
   contextDetail: string;
   nav: PortalNavItem[];
   accent: "personal" | "professional" | "client";
+  demo?: boolean;
 }) {
   const pathname = usePathname();
   const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -131,21 +133,31 @@ export function PortalShell({
             <p className="flex items-center gap-2 text-[11px] text-ink-soft">
               <span className="size-2 rounded-full bg-leaf" />
               <strong className="sr-only text-ink md:not-sr-only">
-                {clerkConfigured ? "Sample data" : "Demo mode"}
+                {demo ? "Demo mode" : "Sample data"}
               </strong>
               <span className="sr-only">
-                {clerkConfigured
-                  ? "Signed in. Wellness dashboard content is illustrative."
-                  : "Integration keys not required"}
+                {demo
+                  ? "Browsing sample data. No account required."
+                  : "Signed in. Wellness dashboard content is illustrative."}
               </span>
             </p>
             <ThemeToggle />
-            {clerkConfigured ? (
-              <UserButton />
+            {demo ? (
+              <>
+                <Avatar tone="demo" aria-label="Demo user" role="img">
+                  <AvatarFallback>NA</AvatarFallback>
+                </Avatar>
+                {clerkConfigured && (
+                  <Link
+                    className="hidden text-[13px] font-[650] text-ink-soft hover:text-ink sm:block"
+                    href="/sign-in"
+                  >
+                    Sign in
+                  </Link>
+                )}
+              </>
             ) : (
-              <Avatar tone="demo" aria-label="Demo user" role="img">
-                <AvatarFallback>NA</AvatarFallback>
-              </Avatar>
+              <UserButton />
             )}
           </div>
         </div>

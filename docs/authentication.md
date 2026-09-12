@@ -10,7 +10,7 @@ Styling uses Tailwind utilities in the shared shell and form controls. `src/comp
 
 Profiles store `type` as `personal`, `professional`, or `client`. Only Professional profiles have a `role`, currently `dietitian` or `coach`. Professional roles describe the user's work; they do not grant organization permissions. The separate `workspaceMembers.role` and Clerk organization roles continue to control workspace permissions.
 
-Account type is fixed after the first profile save. Returning to onboarding restores the saved profile and displays the type as read-only. The backend rejects type changes, including direct requests. Profile details and professional role can still be updated within the original account type.
+Account type is fixed after the first profile save. Returning to onboarding restores the saved profile and displays the type as read-only. The save mutation reads the type from the stored user record and only accepts one during first setup, so a direct request cannot change it. Profile details and professional role can still be updated within the original account type.
 
 Onboarding and client invitation forms use React Hook Form with Zod resolvers, field errors, and submission state. Conditional role and invitation fields unregister when hidden. The server independently validates the same profile and email schemas. Changing an invitation code clears the previous preview and consent.
 
