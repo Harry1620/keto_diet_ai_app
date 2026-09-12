@@ -1,6 +1,22 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
+const profileDetails = {
+  age: v.number(),
+  gender: v.union(
+    v.literal("female"),
+    v.literal("male"),
+    v.literal("nonbinary"),
+    v.literal("prefer_not_to_say"),
+  ),
+  language: v.string(),
+};
+const userProfile = v.object({
+  ...profileDetails,
+  type: v.union(v.literal("personal"), v.literal("professional"), v.literal("client")),
+  role: v.optional(v.union(v.literal("dietitian"), v.literal("coach"))),
+});
+
 export const identityTables = {
   users: defineTable({
     clerkUserId: v.string(),
@@ -9,6 +25,7 @@ export const identityTables = {
     avatarUrl: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("suspended"), v.literal("deleted")),
     personalSettingsJson: v.optional(v.string()),
+    profile: v.optional(userProfile),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

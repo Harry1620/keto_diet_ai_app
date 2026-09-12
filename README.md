@@ -1,6 +1,6 @@
 # Nourish
 
-Nourish is a multi-context wellness platform for personal routines, professional care work, and client programs. This branch establishes the production application structure and provider-neutral domain contracts. External service credentials and live data wiring are intentionally deferred.
+Nourish is a multi-context wellness platform for personal routines, professional care work, and client programs. Authentication uses Clerk with Convex-backed profiles and professional/client invitations. Wellness dashboards currently use sample data. See [authentication setup and testing](docs/authentication.md).
 
 ## Stack
 

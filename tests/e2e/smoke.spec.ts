@@ -8,8 +8,8 @@ test("landing exposes the three product contexts", async ({ page }) => {
   await expect(page.getByRole("link", { name: /client/i }).first()).toBeVisible();
 });
 
-test("demo portals render without integrations", async ({ page }) => {
-  for (const path of ["/personal", "/pro/nourish-studio", "/client/demo-relationship"]) {
+test("demo portals render without signing in", async ({ page }) => {
+  for (const path of ["/personal", "/pro/demo", "/client/demo"]) {
     await page.goto(path);
     await expect(page.getByText("Demo mode")).toBeVisible();
   }

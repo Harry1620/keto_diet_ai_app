@@ -1,40 +1,100 @@
+import { ArrowLeft, Check, Leaf } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/site/brand-mark";
+import { cn } from "@/lib/utils";
+
+type AuthStage = "sign-in" | "sign-up" | "profile" | "workspace";
 
 export function AuthShell({
   children,
   title,
   description,
+  stage = "sign-in",
 }: {
   children: React.ReactNode;
   title: string;
   description: string;
+  stage?: AuthStage;
 }) {
+  const step = stage === "sign-up" ? 0 : stage === "profile" ? 1 : 2;
   return (
-    <main className="grid min-h-screen grid-cols-1 md:grid-cols-[minmax(360px,0.8fr)_minmax(420px,1.2fr)]">
-      <section className="relative grid content-center justify-items-center bg-surface p-10">
-        <Link className="absolute left-8 top-7" href="/">
+    <main className="relative isolate grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
+      <div
+        className="pointer-events-none fixed bottom-0 right-0 -z-10 h-[75svh] w-screen opacity-[0.055] [mask-image:linear-gradient(to_bottom,transparent_25%,black)] lg:h-[min(86svh,980px)] lg:w-[min(50vw,760px)] lg:opacity-[0.16] lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,transparent_8%,black_82%),linear-gradient(to_bottom,transparent,black_65%)]"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/nourish-keto-table.png"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="object-cover object-[left_70%]"
+        />
+      </div>
+      <section
+        className="relative z-10 flex min-h-svh min-w-0 flex-col px-5 pb-6 pt-7 min-[421px]:px-[clamp(24px,5vw,80px)]"
+        aria-labelledby="auth-title"
+      >
+        <header className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-6">
           <BrandMark />
-        </Link>
-        <div className="w-[min(420px,100%)]">
-          <h1 className="text-[42px] leading-none tracking-[-0.04em]">{title}</h1>
-          <p className="mb-7 mt-3.5 text-ink-soft">{description}</p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-[7px] text-[11px] text-ink-soft transition-colors duration-200 hover:text-leaf min-[421px]:text-xs"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back to home
+          </Link>
+        </header>
+        <div className="m-auto w-full max-w-[440px] py-[38px] min-[421px]:py-12">
+          {stage !== "sign-in" && (
+            <ol
+              className="mb-[30px] flex list-none items-center justify-center gap-2 p-0 min-[421px]:gap-3"
+              aria-label="Account setup progress"
+            >
+              {["Account", "Profile", "Workspace"].map((label, index) => (
+                <li
+                  key={label}
+                  aria-current={index === step ? "step" : undefined}
+                  className={cn(
+                    "flex items-center gap-[7px] text-[11px] font-semibold [&+li]:before:mr-[5px] [&+li]:before:h-px [&+li]:before:w-[clamp(12px,2vw,30px)] [&+li]:before:bg-line-strong [&+li]:before:content-['']",
+                    index === step ? "text-leaf-deep" : "text-ink-soft",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid size-[22px] shrink-0 place-items-center rounded-full border text-[10px]",
+                      index === step
+                        ? "border-leaf bg-leaf text-surface"
+                        : index < step
+                          ? "border-transparent bg-leaf-soft text-leaf-deep"
+                          : "border-line-strong",
+                    )}
+                  >
+                    {index < step ? <Check size={12} aria-hidden="true" /> : index + 1}
+                  </span>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <h1
+            id="auth-title"
+            className="m-0 text-balance text-center font-display text-[clamp(34px,3.5vw,48px)] font-[720] leading-[1.08] tracking-[-0.04em]"
+          >
+            {title}
+          </h1>
+          <p className="mx-auto mb-[30px] mt-4 max-w-[44ch] text-center text-[15px] leading-[1.65] text-ink-soft">
+            {description}
+          </p>
           {children}
         </div>
+        <footer className="flex items-center justify-center gap-2 text-xs text-ink-soft">
+          <Leaf size={14} className="text-leaf" aria-hidden="true" />
+          <span>Personal wellness. Professional care.</span>
+        </footer>
       </section>
-      <aside className="relative hidden place-items-center overflow-hidden bg-leaf text-white md:grid">
-        <span
-          aria-hidden="true"
-          className="absolute -right-[12%] -top-[18%] aspect-square w-[58%] rotate-[28deg] rounded-[40%_60%_48%_52%] border border-white/35"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-[20%] -left-[14%] aspect-square w-[58%] -rotate-[18deg] rounded-[40%_60%_48%_52%] border border-white/35"
-        />
-        <blockquote className="relative z-10 max-w-[550px] p-[50px] text-[clamp(2rem,4vw,4.4rem)] font-[720] leading-[1.05] tracking-[-0.04em]">
-          Care becomes clearer when the whole person stays visible.
-        </blockquote>
-      </aside>
     </main>
   );
 }

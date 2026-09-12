@@ -1,5 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
+import { authAppearance } from "@/components/features/auth-appearance";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { Button } from "@/components/ui/button";
 
@@ -8,7 +9,13 @@ export default function SignInPage() {
   return (
     <AuthShell title="Welcome back." description="Sign in to your private Nourish workspace.">
       {configured ? (
-        <SignIn />
+        <SignIn
+          appearance={authAppearance}
+          routing="path"
+          path="/sign-in"
+          signUpUrl="/sign-up"
+          forceRedirectUrl="/account"
+        />
       ) : (
         <div className="rounded-xl border border-line bg-paper p-6">
           <p className="mb-4 text-ink-soft">

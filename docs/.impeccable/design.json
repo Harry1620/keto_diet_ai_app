@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-11T12:37:27.3174418Z",
+  "title": "Nourish public landing design",
+  "extensions": {
+    "scope": "Public landing only: src/app/(public)/page.tsx. Existing portals remain governed by docs/design-system.md.",
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "601px"
+      },
+      {
+        "name": "md",
+        "value": "801px"
+      },
+      {
+        "name": "lg",
+        "value": "1051px"
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-transition",
+        "value": "transform 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out",
+        "purpose": "Shared buttons rise 1px on hover."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global reduced-motion override also disables smooth scrolling and limits animation to one iteration."
+      }
+    ],
+    "focus": {
+      "outline": "3px solid color-mix(in srgb, var(--leaf) 60%, white)",
+      "outlineOffset": "3px",
+      "purpose": "Global keyboard focus; tabs also retain their component focus styling."
+    },
+    "theme": {
+      "selector": "[data-theme=\"dark\"]",
+      "source": "src/app/globals.css",
+      "heroOverlay": {
+        "light": "65% paper",
+        "dark": "85% paper"
+      },
+      "primaryCtaDarkText": "var(--paper)"
+    }
+  },
+  "components": [],
+  "narrative": {
+    "overview": "A supplied botanical landscape introduces Personal, Professional, and Client with equal visual emphasis. Flat controls and a tabbed guide explain the product.",
+    "rules": [
+      {
+        "name": "Equal choices",
+        "body": "Use equal desktop columns, matching treatments, and aligned CTAs for all three portal entries.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Keep the supplied hero and shared palette.",
+      "Preserve the three existing portal routes."
+    ],
+    "donts": [
+      "Do not apply landing composition to portal layouts.",
+      "Do not present illustrative previews as live data."
+    ]
+  }
+}
