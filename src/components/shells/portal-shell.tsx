@@ -26,8 +26,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -106,33 +106,25 @@ export function PortalShell({
           {switcher?.length ? (
             <DropdownMenu>
               <DropdownMenuTrigger
-                className={cn(
-                  contextClassName,
-                  "cursor-pointer grid-cols-[12px_1fr_18px] data-popup-open:bg-surface-strong",
-                )}
+                className={cn(contextClassName, "cursor-pointer grid-cols-[12px_1fr_18px]")}
               >
                 {contextSummary}
                 <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-[260px]">
+              <DropdownMenuContent>
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Switch dashboard</DropdownMenuLabel>
-                  {switcher.map(({ href, label, detail }) => {
+                  {switcher.map(({ href, label }) => {
                     const current = pathname === href || pathname.startsWith(`${href}/`);
                     return (
-                      <DropdownMenuLinkItem
+                      <DropdownMenuItem
                         aria-current={current ? "page" : undefined}
                         key={href}
                         render={<Link href={href} />}
                       >
-                        <span className="min-w-0 flex-1">
-                          <strong className="block truncate text-[13px]">{label}</strong>
-                          <small className="block truncate text-[11px] text-ink-soft">
-                            {detail}
-                          </small>
-                        </span>
-                        {current && <Check aria-hidden="true" className="text-context-strong" />}
-                      </DropdownMenuLinkItem>
+                        {label}
+                        {current && <Check aria-hidden="true" />}
+                      </DropdownMenuItem>
                     );
                   })}
                 </DropdownMenuGroup>
