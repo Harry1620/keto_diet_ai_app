@@ -14,8 +14,6 @@ export function professionalNav(workspaceSlug: string): PortalNavItem[] {
     { href: `${root}/clients`, label: "Clients", icon: "users" },
     { href: `${root}/knowledge`, label: "Knowledge", icon: "book" },
     { href: `${root}/plans`, label: "Plans", icon: "plan" },
-    { href: `${root}/messages`, label: "Messages", icon: "message" },
-    { href: `${root}/settings`, label: "Settings", icon: "settings" },
   ];
 }
 
@@ -26,7 +24,6 @@ export function clientNav(relationshipId: string): PortalNavItem[] {
     { href: `${root}/plan`, label: "My plan", icon: "file" },
     { href: `${root}/check-ins`, label: "Check-in", icon: "checkIn" },
     { href: `${root}/progress`, label: "Progress", icon: "chart" },
-    { href: `${root}/messages`, label: "Messages", icon: "message" },
     { href: `${root}/support`, label: "Safe help", icon: "help" },
   ];
 }

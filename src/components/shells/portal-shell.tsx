@@ -12,10 +12,8 @@ import {
   Gauge,
   HeartPulse,
   House,
-  MessageSquareText,
   NotebookPen,
   Salad,
-  Settings,
   Trophy,
   Users,
 } from "lucide-react";
@@ -35,10 +33,8 @@ const portalIcons = {
   gauge: Gauge,
   help: HeartPulse,
   home: House,
-  message: MessageSquareText,
   plan: NotebookPen,
   meal: Salad,
-  settings: Settings,
   sport: Trophy,
   users: Users,
 } as const;
