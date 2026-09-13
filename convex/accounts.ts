@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { profileSchema, profileUpdateSchema } from "../src/features/identity/profile";
+import { workspaceNameSchema, workspaceSlug } from "../src/features/identity/workspace";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 
 export async function verifiedIdentity(ctx: QueryCtx | MutationCtx) {
@@ -114,38 +115,38 @@ export const saveProfile = mutation({
 export const provisionWorkspace = mutation({
   args: { name: v.string() },
   handler: async (ctx, args) => {
-    const { user, identity } = await activeUser(ctx);
-    const orgId = identity.org_id;
-    if (
-      user.profile.type !== "professional" ||
-      typeof orgId !== "string" ||
-      identity.org_role !== "org:admin"
-    )
-      throw new ConvexError(
-        "Select an organization you own to create your professional workspace.",
-      );
-    const existing = await ctx.db
-      .query("workspaces")
-      .withIndex("by_clerk_organization", (q) => q.eq("clerkOrganizationId", orgId))
-      .unique();
-    if (existing) {
-      const member = await ctx.db
-        .query("workspaceMembers")
-        .withIndex("by_workspace_user", (q) =>
-          q.eq("workspaceId", existing._id).eq("userId", user._id),
-        )
-        .unique();
-      if (!member || existing.status !== "active")
-        throw new ConvexError("Workspace access denied.");
-      return existing.slug;
+    const { user } = await activeUser(ctx);
+    if (user.profile.type !== "professional")
+      throw new ConvexError("Only Professional accounts can create a workspace.");
+    // Membership is the only record of workspace access, so an account that already
+    // owns one reopens it here instead of provisioning a second workspace.
+    const memberships = await ctx.db
+      .query("workspaceMembers")
+      .filter((q) => q.eq(q.field("userId"), user._id))
+      .collect();
+    for (const membership of memberships) {
+      const workspace = await ctx.db.get(membership.workspaceId);
+      if (workspace?.status === "active") return workspace.slug;
     }
-    const name = args.name.trim();
-    if (!name || name.length > 100)
-      throw new ConvexError("Enter a workspace name of up to 100 characters.");
+    const parsed = workspaceNameSchema.safeParse(args.name);
+    if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
+    const name = parsed.data;
+    // Slugs are the /pro/<slug> segment and must stay unique across workspaces.
+    const base = workspaceSlug(name);
+    let slug = base;
+    let attempt = 1;
+    while (
+      await ctx.db
+        .query("workspaces")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique()
+    ) {
+      attempt += 1;
+      slug = `${base}-${attempt}`;
+    }
     const now = Date.now();
     const workspaceId = await ctx.db.insert("workspaces", {
-      clerkOrganizationId: orgId,
-      slug: orgId,
+      slug,
       name,
       status: "active",
       createdBy: user._id,
@@ -158,6 +159,6 @@ export const provisionWorkspace = mutation({
       role: "owner",
       createdAt: now,
     });
-    return orgId;
+    return slug;
   },
 });
