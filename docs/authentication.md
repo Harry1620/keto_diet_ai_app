@@ -41,6 +41,20 @@ Set `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment to the matching Clerk Fro
 
 Vercel builds run `pnpm build:vercel`. With `CONVEX_DEPLOY_KEY` set in Vercel, the build pushes Convex functions to that key's deployment before `next build`, so the site never runs against stale backend functions. Without the key, the build skips Convex and functions must be pushed manually. `convex.json` marks `pdf-parse` as an external Node package; the meal plan action cannot be bundled without it.
 
+## Production Frontend API proxy
+
+The production deployment runs on a Vercel domain, so Clerk cannot issue `clerk.<domain>` DNS records for it and serves the Frontend API through this app instead. `clerkMiddleware()` in `src/proxy.ts` enables `frontendApiProxy` whenever `NEXT_PUBLIC_CLERK_PROXY_URL` is set, forwarding `/__clerk/*` to Clerk with the secret key and client IP headers. The matcher includes `/__clerk/(.*)` so those requests reach the middleware.
+
+Development keeps the variable unset and talks to the Clerk development Frontend API directly.
+
+Production values:
+
+- Vercel: `NEXT_PUBLIC_CLERK_PROXY_URL=https://<production-domain>/__clerk`, plus the live `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_WEBHOOK_SIGNING_SECRET`.
+- Convex production: `CLERK_JWT_ISSUER_DOMAIN=https://<production-domain>/__clerk`, matching the `iss` claim of the proxied session token.
+- Clerk: register the proxy on the production domain so Clerk accepts requests from it.
+
+After deploying, `https://<production-domain>/__clerk/.well-known/jwks.json` must return Clerk's JWKS. Convex reads that URL through `convex/auth.config.ts`, so a 404 there means authenticated queries will fail.
+
 ## Manual testing
 
 1. Open `/sign-up`. Try email/password, verify the email, and complete a Personal profile. Sign out and sign back in. Check the forgot-password option in Clerk's sign-in flow.
