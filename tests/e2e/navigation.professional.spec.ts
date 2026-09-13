@@ -11,3 +11,11 @@ test("professional navigation omits Messages and Settings", async ({ page }) => 
     await expect(navigation.getByRole("link", { name: destination })).toBeVisible();
   }
 });
+
+test("professional messages and settings routes are gone", async ({ page }) => {
+  for (const path of ["/pro/nourish-studio/messages", "/pro/nourish-studio/settings"]) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText("Page not found")).toBeVisible();
+  }
+});
