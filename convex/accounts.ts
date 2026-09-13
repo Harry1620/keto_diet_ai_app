@@ -64,7 +64,7 @@ export const current = query({
         relationship.status === "active" &&
         relationship.consentStatus === "granted"
       )
-        activeRelationships.push(relationship);
+        activeRelationships.push({ ...relationship, workspaceName: workspace.name });
     }
     return {
       user: { ...user, profile },
