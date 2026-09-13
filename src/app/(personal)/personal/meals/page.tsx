@@ -2,6 +2,7 @@
 
 import type { PlanRecipe } from "@convex/meals/lib/recipes";
 import type { MealPlan } from "@convex/meals/lib/week";
+import { useConvexAuth } from "convex/react";
 import { FileText, Printer, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,10 @@ import { WeekTab } from "@/features/meal/components/week-tab";
 import { demoMealPlan } from "@/features/meal/demo-plan";
 import { type PlanIntake, useMealPlan } from "@/features/meal/use-meal-plan";
 
-const convexConfigured = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
+// The Convex client is only mounted under Clerk, so both are needed for a real plan.
+const accountsConfigured = Boolean(
+  process.env.NEXT_PUBLIC_CONVEX_URL && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+);
 
 const DIET_LABELS: Record<MealPlan["dietType"], string> = {
   ketoVegetarian: "Keto vegetarian",
@@ -264,13 +268,22 @@ function DemoMeals() {
   return (
     <div className="space-y-6">
       <Card flat className="py-4 text-[13px] text-ink-soft">
-        Sample plan. Connect Convex to generate a week from your own blood report.
+        {accountsConfigured
+          ? "Sample plan. Sign in to generate a week from your own blood report."
+          : "Sample plan. Connect Convex to generate a week from your own blood report."}
       </Card>
       <MealsWorkspace plan={demoMealPlan()} readOnly onNewPlan={() => {}} />
     </div>
   );
 }
 
+// Signed-out visitors get the sample week; the plan queries require an account.
+function AccountMeals() {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  if (isLoading) return <p className="py-10 text-center text-ink-soft">Loading your plan…</p>;
+  return isAuthenticated ? <ConnectedMeals /> : <DemoMeals />;
+}
+
 export default function MealsPage() {
-  return convexConfigured ? <ConnectedMeals /> : <DemoMeals />;
+  return accountsConfigured ? <AccountMeals /> : <DemoMeals />;
 }
