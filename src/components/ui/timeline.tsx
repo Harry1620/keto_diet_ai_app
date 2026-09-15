@@ -38,7 +38,7 @@ function TimelineItem({
       </div>
       {meta || trailing ? (
         <div className="col-start-2 flex items-center gap-2 justify-self-start sm:col-start-3 sm:justify-self-end">
-          {meta ? <time className="text-caption text-ink-soft">{meta}</time> : null}
+          {meta ? <time className="text-[11px] text-ink-soft">{meta}</time> : null}
           {trailing}
         </div>
       ) : null}

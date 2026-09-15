@@ -48,7 +48,7 @@ export function BreathingExercise({
         <span className="grid size-[120px] place-items-center rounded-full bg-leaf-soft text-leaf-deep">
           <Check aria-hidden="true" className="size-10" />
         </span>
-        <p className="text-xl tracking-title">Nicely done</p>
+        <p className="text-xl tracking-[-0.025em]">Nicely done</p>
         <p className="text-sm text-ink-soft">You finished {BREATH_CYCLES} breathing cycles.</p>
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <Button
@@ -80,11 +80,11 @@ export function BreathingExercise({
           scale,
         )}
       >
-        <span className="font-display text-[2.6rem] font-action tabular-nums leading-none">
+        <span className="font-display text-[2.6rem] font-[720] tabular-nums leading-none">
           {state.remaining}
         </span>
       </div>
-      <p aria-live="polite" className="text-xl tracking-title">
+      <p aria-live="polite" className="text-xl tracking-[-0.025em]">
         {breathCopy[state.phase]}
       </p>
       <p className="text-sm text-ink-soft">

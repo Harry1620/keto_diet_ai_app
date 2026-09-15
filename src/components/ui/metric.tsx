@@ -29,7 +29,7 @@ function Metric({
       {...props}
     >
       <span className="text-xs font-[680] text-ink-soft">{label}</span>
-      <strong className="mt-[5px] block text-[clamp(1.8rem,4vw,3.3rem)] tabular-nums tracking-display">
+      <strong className="mt-[5px] block text-[clamp(1.8rem,4vw,3.3rem)] tabular-nums tracking-[-0.04em]">
         {value}
       </strong>
       {note ? <small className="mt-1.5 block text-ink-soft">{note}</small> : null}

@@ -32,18 +32,18 @@ export default function KnowledgePage() {
             >
               <span
                 className={cn(
-                  "flex items-center gap-2 text-caption font-extrabold",
+                  "flex items-center gap-2 text-[11px] font-extrabold",
                   source.featured ? "text-indigo" : "text-leaf",
                   "[&_svg]:w-4",
                 )}
               >
                 <Icon /> {source.type}
               </span>
-              <h2 className="mb-2 mt-auto max-w-[20ch] text-[22px] tracking-heading">
+              <h2 className="mb-2 mt-auto max-w-[20ch] text-[22px] tracking-[-0.03em]">
                 {source.title}
               </h2>
               <p className="text-xs text-ink-soft">{source.detail}</p>
-              <footer className="mt-stack flex items-center justify-between gap-2.5">
+              <footer className="mt-[18px] flex items-center justify-between gap-2.5">
                 <Badge
                   tone={
                     source.status === "Approved"

@@ -200,7 +200,7 @@ function Notebook({
           FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance */}
       <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="font-display text-4xl font-bold tracking-heading sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
             Your nutrition notebook.
           </h1>
           <p className="mt-3 max-w-xl text-ink-soft">
@@ -410,7 +410,7 @@ function Notebook({
                             {shortDate(date)}
                           </time>
                           {today && (
-                            <span className="mt-2 block text-caption font-semibold text-leaf-deep">
+                            <span className="mt-2 block text-[11px] font-semibold text-leaf-deep">
                               Today
                             </span>
                           )}

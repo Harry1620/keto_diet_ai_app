@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("nutrition edits, substitutions, groceries and notes survive a demo reload", async ({
   page,
 }) => {
-  await page.goto("/personal/nutrition");
+  await page.goto("/personal/meals");
   await expect(page.getByRole("heading", { name: "Your nutrition notebook." })).toBeVisible();
   await page.getByRole("button", { name: "Edit Monday breakfast", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search meal ideas" }).fill("zzzz");
@@ -38,7 +38,7 @@ test("nutrition edits, substitutions, groceries and notes survive a demo reload"
 });
 
 test("week navigation protects unsaved edits and starts another week empty", async ({ page }) => {
-  await page.goto("/personal/nutrition");
+  await page.goto("/personal/meals");
   await page.getByRole("button", { name: "My notes", exact: true }).click();
   await page.getByLabel("Your weekly note").fill("Unsaved note");
   await page.getByRole("button", { name: "Next week", exact: true }).click();
@@ -54,7 +54,7 @@ test("week navigation protects unsaved edits and starts another week empty", asy
 });
 
 test("storage failure keeps edits available and reports a failed save", async ({ page }) => {
-  await page.goto("/personal/nutrition");
+  await page.goto("/personal/meals");
   await page.getByRole("button", { name: "My notes", exact: true }).click();
   await page.getByLabel("Your weekly note").fill("Keep this edit");
   await page.evaluate(() => {

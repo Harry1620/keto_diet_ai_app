@@ -3,11 +3,11 @@ import {
   ArrowRight,
   BookOpenCheck,
   Check,
-  ClipboardCheck,
   HeartHandshake,
   LockKeyhole,
   MessageCircle,
   ShieldCheck,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 
@@ -41,7 +41,7 @@ const contexts = [
   },
   {
     href: "/pro/demo",
-    icon: ClipboardCheck,
+    icon: Sparkles,
     title: "Professional",
     body: "Clients, approved knowledge, notes, check-ins, drafts, and publication controls.",
     cta: "View workspace",
@@ -200,7 +200,7 @@ export default function LandingPage() {
           >
             <h1
               id="hero-title"
-              className="max-w-[900px] text-balance font-display text-[clamp(2.7rem,6.3vw,5.4rem)] font-semibold leading-[1.06] tracking-display"
+              className="max-w-[900px] text-balance font-display text-[clamp(2.7rem,6.3vw,5.4rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
             >
               A little more clarity.
               <br />
@@ -230,7 +230,7 @@ export default function LandingPage() {
           <header className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <h2
               id="spaces-title"
-              className="max-w-xl text-balance font-display text-3xl font-semibold leading-tight tracking-heading sm:text-4xl"
+              className="max-w-xl text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl"
             >
               Three spaces. All part of you.
             </h2>
@@ -247,7 +247,7 @@ export default function LandingPage() {
                 key={href}
               >
                 <Icon className="size-7 text-leaf" />
-                <h3 className="mb-2.5 mt-[35px] text-[28px] tracking-heading lg:mt-[60px]">
+                <h3 className="mb-2.5 mt-[35px] text-[28px] tracking-[-0.03em] lg:mt-[60px]">
                   {title}
                 </h3>
                 <p className="m-0 max-w-[32ch] flex-1 text-ink-soft">{body}</p>
@@ -267,7 +267,7 @@ export default function LandingPage() {
           <div className={shell}>
             <h2
               id="features-title"
-              className="mb-8 max-w-2xl text-balance font-display text-3xl font-semibold tracking-heading sm:text-5xl"
+              className="mb-8 max-w-2xl text-balance font-display text-3xl font-semibold tracking-[-0.03em] sm:text-5xl"
             >
               Support that fits the part you play.
             </h2>
@@ -290,7 +290,7 @@ export default function LandingPage() {
                 <TabsContent key={tool.value} value={tool.value}>
                   <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
                     <div>
-                      <h3 className="max-w-lg text-balance font-display text-3xl font-semibold leading-tight tracking-heading sm:text-4xl">
+                      <h3 className="max-w-lg text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">
                         {tool.title}
                       </h3>
                       <p className="mt-5 max-w-[52ch] text-base leading-relaxed text-ink-soft">
@@ -340,7 +340,7 @@ export default function LandingPage() {
           <div>
             <h2
               id="workflow-title"
-              className="text-balance font-display text-3xl font-semibold leading-tight tracking-heading sm:text-5xl"
+              className="text-balance font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-5xl"
             >
               Good care has a clear path.
             </h2>
@@ -392,7 +392,7 @@ export default function LandingPage() {
               <ShieldCheck className="mb-5 size-8 text-leaf" />
               <h2
                 id="privacy-title"
-                className="font-display text-3xl font-semibold tracking-heading"
+                className="font-display text-3xl font-semibold tracking-[-0.03em]"
               >
                 Your space stays yours.
               </h2>
@@ -428,7 +428,7 @@ export default function LandingPage() {
           </div>
         </section>
         <section className="bg-leaf-soft px-5 py-16 text-center">
-          <h2 className="text-balance font-display text-3xl font-semibold tracking-heading sm:text-4xl">
+          <h2 className="text-balance font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
             Where will you start?
           </h2>
           <p className="mt-4 text-ink-soft">
@@ -440,7 +440,7 @@ export default function LandingPage() {
         </section>
       </main>
       <footer
-        className={`${shell} flex flex-col justify-between gap-5 py-8 text-detail text-ink-soft sm:flex-row`}
+        className={`${shell} flex flex-col justify-between gap-5 py-8 text-[13px] text-ink-soft sm:flex-row`}
       >
         <span>© 2026 Nourish</span>
         <span>Wellness support, not diagnosis or emergency care.</span>

@@ -33,7 +33,7 @@ export function MentalIntro({ open, onClose }: { open: boolean; onClose: () => v
                 {index + 1}
               </span>
               <div>
-                <p className="text-copy-sm font-[700]">{tool.title}</p>
+                <p className="text-[15px] font-[700]">{tool.title}</p>
                 <p className="text-sm text-ink-soft">{tool.description}</p>
               </div>
             </li>
@@ -42,7 +42,7 @@ export function MentalIntro({ open, onClose }: { open: boolean; onClose: () => v
 
         <div className="flex gap-3 rounded-sm border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_7%,var(--surface))] p-4">
           <HeartPulse aria-hidden="true" className="size-[18px] shrink-0 text-danger" />
-          <p className="text-detail">
+          <p className="text-[13px]">
             These tools support general wellbeing. They do not diagnose or treat mental health
             conditions. If you are in immediate danger or crisis, contact local emergency services
             or a crisis line.

@@ -93,8 +93,8 @@ export function OptionalStep({
       <div className="grid gap-4 border-line border-t pt-5">
         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <p className="text-copy-sm font-[700]">Recent lab values</p>
-            <p className="text-detail text-ink-soft">
+            <p className="text-[15px] font-[700]">Recent lab values</p>
+            <p className="text-[13px] text-ink-soft">
               Optional. Shared only to add context to your suggestions.
             </p>
           </div>

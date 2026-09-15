@@ -2,6 +2,7 @@
 
 import { Salad } from "lucide-react";
 import Link from "next/link";
+import { Pie, PieChart } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,11 +12,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
+
+const chartConfig = {
+  carbs: { label: "Carbs", color: "var(--rose)" },
+  protein: { label: "Protein", color: "var(--indigo)" },
+  fat: { label: "Fat", color: "var(--amber)" },
+} satisfies ChartConfig;
 
 const sampleMacros = [
-  { name: "carbs", label: "Carbs", grams: 18, calories: 72 },
-  { name: "protein", label: "Protein", grams: 26, calories: 104 },
-  { name: "fat", label: "Fat", grams: 28, calories: 252 },
+  { name: "carbs", label: "Carbs", grams: 18, calories: 72, fill: "var(--color-carbs)" },
+  { name: "protein", label: "Protein", grams: 26, calories: 104, fill: "var(--color-protein)" },
+  { name: "fat", label: "Fat", grams: 28, calories: 252, fill: "var(--color-fat)" },
 ];
 const totalCalories = sampleMacros.reduce((total, macro) => total + macro.calories, 0);
 
@@ -36,11 +44,26 @@ export function OverviewMeal() {
         <Badge render={<time dateTime="13:00" />}>13:00</Badge>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <p className="text-sm leading-relaxed text-ink-soft">
-          This lunch provides about{" "}
-          <strong className="font-semibold text-ink">{totalCalories} kcal</strong>. Most of its
-          energy comes from fat, with a moderate amount of protein and relatively few carbs.
-        </p>
+        <div className="relative mx-auto size-32">
+          <ChartContainer config={chartConfig} className="size-full" aria-hidden="true">
+            <PieChart accessibilityLayer={false}>
+              <Pie
+                data={sampleMacros}
+                dataKey="calories"
+                nameKey="name"
+                innerRadius="68%"
+                outerRadius="95%"
+                paddingAngle={4}
+                stroke="none"
+                isAnimationActive={false}
+              />
+            </PieChart>
+          </ChartContainer>
+          <p className="pointer-events-none absolute inset-0 grid content-center text-center">
+            <strong className="text-2xl tabular-nums">{totalCalories}</strong>
+            <span className="text-xs text-ink-soft">kcal</span>
+          </p>
+        </div>
         <dl className="grid gap-2 text-sm">
           {sampleMacros.map((macro) => (
             <div key={macro.name} className="flex justify-between gap-4">

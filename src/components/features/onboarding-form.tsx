@@ -170,7 +170,7 @@ export function OnboardingForm({
                   className="absolute right-[9px] top-[15px] size-3.5 accent-leaf focus-visible:outline-none min-[421px]:right-3"
                 />
                 <Icon aria-hidden="true" className="size-[21px] stroke-[1.6]" />
-                <span className="text-caption font-bold min-[421px]:text-xs">{label}</span>
+                <span className="text-[11px] font-bold min-[421px]:text-xs">{label}</span>
                 <span className="sr-only">{description}</span>
               </label>
             ))}

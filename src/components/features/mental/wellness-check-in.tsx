@@ -91,7 +91,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
             <CardTitle>{step.title}</CardTitle>
             <CardDescription className="mt-2">{step.description}</CardDescription>
           </div>
-          <p className="text-detail font-[700] text-ink-soft">
+          <p className="text-[13px] font-[700] text-ink-soft">
             Step {stepIndex + 1} of {WELLNESS_STEPS.length}
           </p>
         </CardHeader>

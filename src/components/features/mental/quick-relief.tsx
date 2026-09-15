@@ -43,8 +43,8 @@ function SituationPicker({
               render={<button type="button" onClick={() => onSelect(option.id)} />}
             >
               <ReliefIconMark icon={option.icon} />
-              <span className="text-copy-sm font-[700]">{option.label}</span>
-              <span className="text-detail text-ink-soft">{option.description}</span>
+              <span className="text-[15px] font-[700]">{option.label}</span>
+              <span className="text-[13px] text-ink-soft">{option.description}</span>
             </Card>
           ))}
         </CardContent>
@@ -86,7 +86,7 @@ function ActionList({
               </Badge>
             </div>
             <div>
-              <h3 className="text-[17px] font-[700] tracking-title">{option.title}</h3>
+              <h3 className="text-[17px] font-[700] tracking-[-0.025em]">{option.title}</h3>
               <p className="mt-1 text-sm text-ink-soft">{option.description}</p>
             </div>
             <div className="flex items-center justify-between gap-3">

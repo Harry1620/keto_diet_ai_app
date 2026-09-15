@@ -27,8 +27,8 @@ export default async function ProfessionalOverviewPage({
         description="A focused view of follow-ups, plan work, and new signals across your caseload."
         actions={<Button render={<Link href={`${root}/clients`} />}>Open clients</Button>}
       />
-      <div className="grid grid-cols-1 gap-layout md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
-        <div className="grid content-start gap-stack">
+      <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <div className="grid content-start gap-[18px]">
           <Card>
             <CardHeader>
               <div>
@@ -39,7 +39,7 @@ export default async function ProfessionalOverviewPage({
             <div className="grid">
               {caseload.map((row) => (
                 <div className="border-t border-line py-3.5 first:border-t-0" key={row.label}>
-                  <span className="flex items-baseline justify-between gap-stack">
+                  <span className="flex items-baseline justify-between gap-[18px]">
                     <strong className="text-sm">{row.label}</strong>
                     <b className="text-xl tabular-nums">{row.value}</b>
                   </span>
@@ -77,7 +77,7 @@ export default async function ProfessionalOverviewPage({
             </Timeline>
           </Card>
         </div>
-        <aside className="grid content-start gap-stack">
+        <aside className="grid content-start gap-[18px]">
           <Card>
             <CardHeader>
               <div>
@@ -86,8 +86,8 @@ export default async function ProfessionalOverviewPage({
               </div>
             </CardHeader>
             <Progress value={68} aria-label="Weekly review completion" />
-            <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">68%</p>
-            <p className="text-detail text-ink-soft">17 of 25 planned reviews complete.</p>
+            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">68%</p>
+            <p className="text-[13px] text-ink-soft">17 of 25 planned reviews complete.</p>
           </Card>
           <Card>
             <CardHeader>

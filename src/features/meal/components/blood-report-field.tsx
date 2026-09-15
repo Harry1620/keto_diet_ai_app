@@ -99,10 +99,10 @@ export function BloodReportField({
           onError("");
         }}
       />
-      <small id={helpId} className="text-caption text-ink-soft">
+      <small id={helpId} className="text-[11px] text-ink-soft">
         PDF only, up to 10 MB. Read once to build your plan, never stored.
       </small>
-      <small id={errorId} role="alert" className="text-caption font-semibold text-danger">
+      <small id={errorId} role="alert" className="text-[11px] font-semibold text-danger">
         {error}
       </small>
     </div>

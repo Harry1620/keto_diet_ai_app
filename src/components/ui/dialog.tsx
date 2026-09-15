@@ -108,7 +108,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-xl tracking-title", className)}
+      className={cn("text-xl tracking-[-0.025em]", className)}
       {...props}
     />
   );
@@ -119,7 +119,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-copy-sm text-ink-soft *:[a]:underline *:[a]:underline-offset-3",
+        "text-[15px] text-ink-soft *:[a]:underline *:[a]:underline-offset-3",
         className,
       )}
       {...props}

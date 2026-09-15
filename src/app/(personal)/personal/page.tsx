@@ -6,6 +6,7 @@ import { PersonalGreeting } from "@/components/personal/personal-greeting";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
+import { Progress } from "@/components/ui/progress";
 import { TaskCheck, TaskItem, TaskList } from "@/components/ui/task-list";
 
 export default function PersonalOverviewPage() {
@@ -25,7 +26,7 @@ export default function PersonalOverviewPage() {
             <MetricRow>
               <Metric label="Meals logged" value="2/3" note="Dinner remains" />
               <Metric label="Energy" value="4.1" note="7-day average" />
-              <Metric label="Movement" value="38m" note="Today" />
+              <Metric label="Movement" value="38m" note="12 min above goal" />
             </MetricRow>
           </Card>
           <Card>
@@ -43,25 +44,17 @@ export default function PersonalOverviewPage() {
           </Card>
         </div>
 
-        <aside className="grid content-start gap-stack">
+        <aside className="grid content-start gap-[18px]">
           <Card>
             <CardHeader>
-              <CardTitle>This week</CardTitle>
+              <div>
+                <CardTitle>This week</CardTitle>
+                <CardDescription>Consistency across the basics</CardDescription>
+              </div>
             </CardHeader>
-            <dl className="divide-y divide-line text-sm">
-              <div className="flex items-center justify-between gap-4 py-3 first:pt-0">
-                <dt className="text-ink-soft">Meals recorded</dt>
-                <dd className="font-semibold">5 days</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-ink-soft">Reflections</dt>
-                <dd className="font-semibold">2 entries</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 pt-3">
-                <dt className="text-ink-soft">Movement</dt>
-                <dd className="font-semibold">164 minutes</dd>
-              </div>
-            </dl>
+            <Progress value={74} aria-label="Weekly plan completion" />
+            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">74%</p>
+            <p className="text-[13px] text-ink-soft">Eleven of fifteen planned actions complete.</p>
           </Card>
           <Card>
             <CardHeader>

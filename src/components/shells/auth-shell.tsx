@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, Leaf } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/site/brand-mark";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,20 @@ export function AuthShell({
 }) {
   const step = stage === "sign-up" ? 0 : stage === "profile" ? 1 : 2;
   return (
-    <main className="grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
+    <main className="relative isolate grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
+      <div
+        className="pointer-events-none fixed bottom-0 right-0 -z-10 h-[75svh] w-screen opacity-[0.055] [mask-image:linear-gradient(to_bottom,transparent_25%,black)] lg:h-[min(86svh,980px)] lg:w-[min(50vw,760px)] lg:opacity-[0.16] lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,transparent_8%,black_82%),linear-gradient(to_bottom,transparent,black_65%)]"
+        aria-hidden="true"
+      >
+        <Image
+          src="/images/nourish-keto-table.png"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="object-cover object-[left_70%]"
+        />
+      </div>
       <section
         className="relative z-10 flex min-h-svh min-w-0 flex-col px-5 pb-6 pt-7 min-[421px]:px-[clamp(24px,5vw,80px)]"
         aria-labelledby="auth-title"
@@ -27,7 +41,7 @@ export function AuthShell({
           <BrandMark />
           <Link
             href="/"
-            className="inline-flex items-center gap-[7px] text-caption text-ink-soft transition-colors duration-200 hover:text-leaf min-[421px]:text-xs"
+            className="inline-flex items-center gap-[7px] text-[11px] text-ink-soft transition-colors duration-200 hover:text-leaf min-[421px]:text-xs"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Back to home
@@ -44,7 +58,7 @@ export function AuthShell({
                   key={label}
                   aria-current={index === step ? "step" : undefined}
                   className={cn(
-                    "flex items-center gap-[7px] text-caption font-semibold [&+li]:before:mr-[5px] [&+li]:before:h-px [&+li]:before:w-[clamp(12px,2vw,30px)] [&+li]:before:bg-line-strong [&+li]:before:content-['']",
+                    "flex items-center gap-[7px] text-[11px] font-semibold [&+li]:before:mr-[5px] [&+li]:before:h-px [&+li]:before:w-[clamp(12px,2vw,30px)] [&+li]:before:bg-line-strong [&+li]:before:content-['']",
                     index === step ? "text-leaf-deep" : "text-ink-soft",
                   )}
                 >
@@ -67,11 +81,11 @@ export function AuthShell({
           )}
           <h1
             id="auth-title"
-            className="m-0 text-balance text-center font-display text-[clamp(34px,3.5vw,48px)] font-action leading-[1.08] tracking-display"
+            className="m-0 text-balance text-center font-display text-[clamp(34px,3.5vw,48px)] font-[720] leading-[1.08] tracking-[-0.04em]"
           >
             {title}
           </h1>
-          <p className="mx-auto mb-[30px] mt-4 max-w-[44ch] text-center text-copy-sm leading-[1.65] text-ink-soft">
+          <p className="mx-auto mb-[30px] mt-4 max-w-[44ch] text-center text-[15px] leading-[1.65] text-ink-soft">
             {description}
           </p>
           {children}

@@ -46,9 +46,9 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
                 className="grid gap-5 py-7 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
               >
                 <div className="max-w-[62ch]">
-                  <h2 className="text-lg font-[700] tracking-title">{tool.title}</h2>
+                  <h2 className="text-lg font-[700] tracking-[-0.025em]">{tool.title}</h2>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">{tool.description}</p>
-                  <p className="mt-3 text-detail font-[700] text-ink-soft">{tool.duration}</p>
+                  <p className="mt-3 text-[13px] font-[700] text-ink-soft">{tool.duration}</p>
                 </div>
                 <Button
                   className="justify-self-start dark:text-paper"
