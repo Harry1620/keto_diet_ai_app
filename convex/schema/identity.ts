@@ -32,16 +32,13 @@ export const identityTables = {
     .index("by_clerk_user", ["clerkUserId"])
     .index("by_email", ["email"]),
   workspaces: defineTable({
-    clerkOrganizationId: v.string(),
     slug: v.string(),
     name: v.string(),
     status: v.union(v.literal("active"), v.literal("suspended"), v.literal("closed")),
     createdBy: v.id("users"),
     createdAt: v.number(),
     updatedAt: v.number(),
-  })
-    .index("by_clerk_organization", ["clerkOrganizationId"])
-    .index("by_slug", ["slug"]),
+  }).index("by_slug", ["slug"]),
   workspaceMembers: defineTable({
     workspaceId: v.id("workspaces"),
     userId: v.id("users"),
