@@ -77,7 +77,7 @@ export const demoSources = [
 ];
 
 export const weeklyMeals = [
-  ["Mon", "Sep 2", "Paneer bhurji", "Palak paneer bowl"],
+  ["Mon", "Sep 2", "Paneer bhurji", "Palak Paneer bowl"],
   ["Tue", "Sep 3", "Chia coconut bowl", "Tofu coconut curry"],
   ["Wed", "Sep 4", "Mushroom omelette", "Fish coconut stew"],
   ["Thu", "Sep 5", "Tofu scramble", "Zucchini paneer"],

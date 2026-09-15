@@ -64,7 +64,7 @@ export const current = query({
         relationship.status === "active" &&
         relationship.consentStatus === "granted"
       )
-        activeRelationships.push(relationship);
+        activeRelationships.push({ ...relationship, workspaceName: workspace.name });
     }
     return {
       user: { ...user, profile },
@@ -80,7 +80,8 @@ export const saveProfile = mutation({
     age: v.number(),
     gender: v.string(),
     language: v.string(),
-    type: v.string(),
+    // Only first setup sends a type; a saved account always reuses the one on its user record.
+    type: v.optional(v.string()),
     role: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -91,21 +92,22 @@ export const saveProfile = mutation({
       .unique();
     if (existing && existing.status !== "active")
       throw new ConvexError("This account is unavailable.");
-    const parsed = profileUpdateSchema(existing?.profile?.type).safeParse(args);
+    const parsed = profileUpdateSchema(existing?.profile).safeParse(args);
     if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
     const { displayName, ...profile } = parsed.data;
     const data = { email: identity.email as string, displayName, profile, updatedAt: Date.now() };
     if (existing) {
       // Selecting a type or professional role never grants membership or relationship access.
       await ctx.db.patch(existing._id, data);
-      return existing._id;
+      return { userId: existing._id, type: profile.type };
     }
-    return await ctx.db.insert("users", {
+    const userId = await ctx.db.insert("users", {
       ...data,
       clerkUserId: identity.subject,
       status: "active",
       createdAt: Date.now(),
     });
+    return { userId, type: profile.type };
   },
 });
 

@@ -69,8 +69,8 @@ export default function PersonalOverviewPage() {
               />
               <TaskItem
                 marker={<TaskCheck />}
-                title="Upload recent labs"
-                detail="PDF blood report"
+                title="Refresh your meal plan"
+                detail="Needs a recent blood report"
                 due="Fri"
               />
             </TaskList>

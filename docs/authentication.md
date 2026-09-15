@@ -10,7 +10,7 @@ Styling uses Tailwind utilities in the shared shell and form controls. `src/comp
 
 Profiles store `type` as `personal`, `professional`, or `client`. Only Professional profiles have a `role`, currently `dietitian` or `coach`. Professional roles describe the user's work; they do not grant organization permissions. The separate `workspaceMembers.role` and Clerk organization roles continue to control workspace permissions.
 
-Account type is fixed after the first profile save. Returning to onboarding restores the saved profile and displays the type as read-only. The backend rejects type changes, including direct requests. Profile details and professional role can still be updated within the original account type.
+Account type is fixed after the first profile save. Returning to onboarding restores the saved profile and displays the type as read-only. The save mutation reads the type from the stored user record and only accepts one during first setup, so a direct request cannot change it. Profile details and professional role can still be updated within the original account type.
 
 Onboarding and client invitation forms use React Hook Form with Zod resolvers, field errors, and submission state. Conditional role and invitation fields unregister when hidden. The server independently validates the same profile and email schemas. Changing an invitation code clears the previous preview and consent.
 
@@ -38,6 +38,22 @@ The existing Clerk development instance enables Google, passwords, and signup em
 ```
 
 Set `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment to the matching Clerk Frontend API URL. Local credentials stay in `.env.local`. Synchronize backend changes using `pnpm exec convex dev --once` against the development deployment. Production needs matching Clerk and Convex settings and Google's production OAuth configuration.
+
+Vercel builds run `pnpm build:vercel`. With `CONVEX_DEPLOY_KEY` set in Vercel, the build pushes Convex functions to that key's deployment before `next build`, so the site never runs against stale backend functions. Without the key, the build skips Convex and functions must be pushed manually. `convex.json` marks `pdf-parse` as an external Node package; the meal plan action cannot be bundled without it.
+
+## Production Frontend API proxy
+
+The production deployment runs on a Vercel domain, so Clerk cannot issue `clerk.<domain>` DNS records for it and serves the Frontend API through this app instead. `clerkMiddleware()` in `src/proxy.ts` enables `frontendApiProxy` whenever `NEXT_PUBLIC_CLERK_PROXY_URL` is set, forwarding `/__clerk/*` to Clerk with the secret key and client IP headers. The matcher includes `/__clerk/(.*)` so those requests reach the middleware.
+
+Development keeps the variable unset and talks to the Clerk development Frontend API directly.
+
+Production values:
+
+- Vercel: `NEXT_PUBLIC_CLERK_PROXY_URL=https://<production-domain>/__clerk`, plus the live `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_WEBHOOK_SIGNING_SECRET`.
+- Convex production: `CLERK_JWT_ISSUER_DOMAIN=https://<production-domain>/__clerk`, matching the `iss` claim of the proxied session token.
+- Clerk: register the proxy on the production domain so Clerk accepts requests from it.
+
+After deploying, `https://<production-domain>/__clerk/.well-known/jwks.json` must return Clerk's JWKS. Convex reads that URL through `convex/auth.config.ts`, so a 404 there means authenticated queries will fail.
 
 ## Manual testing
 

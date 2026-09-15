@@ -6,17 +6,15 @@ import {
   BookOpen,
   Brain,
   ChartNoAxesCombined,
+  Check,
   ChevronDown,
   ClipboardCheck,
-  FileHeart,
   FileText,
   Gauge,
   HeartPulse,
   House,
-  MessageSquareText,
   NotebookPen,
   Salad,
-  Settings,
   Trophy,
   Users,
 } from "lucide-react";
@@ -24,6 +22,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 const portalIcons = {
@@ -32,21 +38,19 @@ const portalIcons = {
   brain: Brain,
   chart: ChartNoAxesCombined,
   checkIn: ClipboardCheck,
-  bloodReport: FileHeart,
   file: FileText,
   gauge: Gauge,
   help: HeartPulse,
   home: House,
-  message: MessageSquareText,
   plan: NotebookPen,
   meal: Salad,
-  settings: Settings,
   sport: Trophy,
   users: Users,
 } as const;
 
 export type PortalIcon = keyof typeof portalIcons;
 export type PortalNavItem = { href: string; label: string; icon: PortalIcon };
+export type PortalSwitcherItem = { href: string; label: string; detail: string };
 
 export function PortalShell({
   children,
@@ -54,12 +58,16 @@ export function PortalShell({
   contextDetail,
   nav,
   accent,
+  demo = false,
+  switcher,
 }: {
   children: React.ReactNode;
   contextLabel: string;
   contextDetail: string;
   nav: PortalNavItem[];
   accent: "personal" | "professional" | "client";
+  demo?: boolean;
+  switcher?: PortalSwitcherItem[];
 }) {
   const pathname = usePathname();
   const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -76,25 +84,55 @@ export function PortalShell({
     active: item.href === activeHref,
   }));
 
+  const contextClassName =
+    "grid w-full max-w-[240px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]";
+  const contextSummary = (
+    <>
+      <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
+      <span className="min-w-0">
+        <strong className="block truncate text-[13px]">{contextLabel}</strong>
+        <small className="mt-px block truncate text-[11px] text-ink-soft">{contextDetail}</small>
+      </span>
+    </>
+  );
+
   return (
     <div data-context={accent} className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px] print:hidden">
         <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
           {/* Visible on phones, where the bottom bar owns navigation, and again from
-              1050px up. Between those the header rail needs the room. */}
-          <button
-            className="grid w-full max-w-[240px] cursor-pointer grid-cols-[12px_1fr_18px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]"
-            type="button"
-          >
-            <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
-            <span className="min-w-0">
-              <strong className="block truncate text-[13px]">{contextLabel}</strong>
-              <small className="mt-px block truncate text-[11px] text-ink-soft">
-                {contextDetail}
-              </small>
-            </span>
-            <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
-          </button>
+              1050px up. Between those the header rail needs the room. Portals without
+              anything to switch to show the context as a plain label. */}
+          {switcher?.length ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(contextClassName, "cursor-pointer grid-cols-[12px_1fr_18px]")}
+              >
+                {contextSummary}
+                <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Switch dashboard</DropdownMenuLabel>
+                  {switcher.map(({ href, label }) => {
+                    const current = pathname === href || pathname.startsWith(`${href}/`);
+                    return (
+                      <DropdownMenuItem
+                        aria-current={current ? "page" : undefined}
+                        key={href}
+                        render={<Link href={href} />}
+                      >
+                        {label}
+                        {current && <Check aria-hidden="true" />}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className={cn(contextClassName, "grid-cols-[12px_1fr]")}>{contextSummary}</div>
+          )}
 
           {/* Tablet and desktop navigation. The rail scrolls horizontally when the
               destinations exceed the row, with a fade on the trailing edge. */}
@@ -131,21 +169,31 @@ export function PortalShell({
             <p className="flex items-center gap-2 text-[11px] text-ink-soft">
               <span className="size-2 rounded-full bg-leaf" />
               <strong className="sr-only text-ink md:not-sr-only">
-                {clerkConfigured ? "Sample data" : "Demo mode"}
+                {demo ? "Demo mode" : "Sample data"}
               </strong>
               <span className="sr-only">
-                {clerkConfigured
-                  ? "Signed in. Wellness dashboard content is illustrative."
-                  : "Integration keys not required"}
+                {demo
+                  ? "Browsing sample data. No account required."
+                  : "Signed in. Wellness dashboard content is illustrative."}
               </span>
             </p>
             <ThemeToggle />
-            {clerkConfigured ? (
-              <UserButton />
+            {demo ? (
+              <>
+                <Avatar tone="demo" aria-label="Demo user" role="img">
+                  <AvatarFallback>NA</AvatarFallback>
+                </Avatar>
+                {clerkConfigured && (
+                  <Link
+                    className="hidden text-[13px] font-[650] text-ink-soft hover:text-ink sm:block"
+                    href="/sign-in"
+                  >
+                    Sign in
+                  </Link>
+                )}
+              </>
             ) : (
-              <Avatar tone="demo" aria-label="Demo user" role="img">
-                <AvatarFallback>NA</AvatarFallback>
-              </Avatar>
+              <UserButton />
             )}
           </div>
         </div>

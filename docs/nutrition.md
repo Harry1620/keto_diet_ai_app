@@ -1,6 +1,6 @@
 # Nutrition notebook
 
-Nutrition extends the existing Personal meal-planning route. Its direction contract lives in `src/components/nutrition/nutrition-workspace.tsx`; `docs/design-system.md` remains the canonical visual authority. The extension uses shared controls and Tailwind utilities, textual meal tables, and nutrition descriptions in words. It introduces no food photos, raster assets, or macro charts.
+Nutrition is available at `/personal/nutrition` through the Personal navigation. Generated meal plans remain at `/personal/meals`; the notebook stores its own weekly plans independently. Its direction contract lives in `src/components/nutrition/nutrition-workspace.tsx`; `docs/design-system.md` remains the canonical visual authority. The extension uses shared controls and Tailwind utilities, textual meal tables, and nutrition descriptions in words. It introduces no food photos, raster assets, or macro charts.
 
 ## Planning and editing
 

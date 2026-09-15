@@ -18,8 +18,24 @@ export default async function ProfessionalLayout({
         account?.workspaces.find((w) => w?.slug === workspaceSlug)?.name ?? "Nourish Studio"
       }
       contextDetail="Professional workspace"
+      switcher={
+        account
+          ? account.workspaces.flatMap((w) =>
+              w
+                ? [{ href: `/pro/${w.slug}`, label: w.name, detail: "Professional workspace" }]
+                : [],
+            )
+          : [
+              {
+                href: `/pro/${workspaceSlug}`,
+                label: "Nourish Studio",
+                detail: "Professional workspace",
+              },
+            ]
+      }
       nav={professionalNav(workspaceSlug)}
       accent="professional"
+      demo={!account}
     >
       {account && <ClientInvitationForm workspaceSlug={workspaceSlug} />}
       {children}
