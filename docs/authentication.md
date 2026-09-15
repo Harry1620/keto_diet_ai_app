@@ -2,13 +2,13 @@
 
 ## Interface
 
-Authentication pages use the existing Nourish paper, emerald and Manrope theme. Sign-in, signup, profile and workspace setup use one full-screen paper background with a centered form and faint food photography fading into the outer edge. Smaller screens prioritize the form. Account setup has a progress indicator, compact role selection and a contextual description. Clerk's stable classes are styled only inside the authentication shell, preserving its verification, recovery and organization flows. The shared brand link is rendered directly to avoid nested anchors.
+Authentication pages use the existing Nourish paper, emerald and Manrope theme. Sign-in, signup, profile and workspace setup use one full-screen paper background with a centered form and faint food photography fading into the outer edge. Smaller screens prioritize the form. Account setup has a progress indicator, compact role selection and a contextual description. Clerk's stable classes are styled only inside the authentication shell, preserving its verification and recovery flows. The shared brand link is rendered directly to avoid nested anchors.
 
 Styling uses Tailwind utilities in the shared shell and form controls. `src/components/features/auth-appearance.ts` supplies Tailwind classes through Clerk's appearance API; no authentication CSS file is needed. The image and its generation prompt are stored in `public/images/`. Browser and visual testing are left to the project owner as requested.
 
 ## User types and professional roles
 
-Profiles store `type` as `personal`, `professional`, or `client`. Only Professional profiles have a `role`, currently `dietitian` or `coach`. Professional roles describe the user's work; they do not grant organization permissions. The separate `workspaceMembers.role` and Clerk organization roles continue to control workspace permissions.
+Profiles store `type` as `personal`, `professional`, or `client`. Only Professional profiles have a `role`, currently `dietitian` or `coach`. Professional roles describe the user's work; they do not grant workspace permissions. The separate `workspaceMembers.role` controls those.
 
 Account type is fixed after the first profile save. Returning to onboarding restores the saved profile and displays the type as read-only. The save mutation reads the type from the stored user record and only accepts one during first setup, so a direct request cannot change it. Profile details and professional role can still be updated within the original account type.
 
@@ -18,9 +18,9 @@ Google and email/password use Clerk's SignUp and SignIn components. Clerk handle
 
 `/onboarding` saves name, age, gender, language preference, and Personal, Professional, or Client context in Convex. Language is a saved preference; screen translations are not implemented.
 
-Personal users continue to `/personal`. Professionals create or select a Clerk organization they own at `/professional-setup`, then provision its Convex workspace. Clients enter an invitation code, check the professional name, and consent before connecting. Professional workspaces include a form that generates a single-use, email-bound code with a seven-day expiry. The professional shares the code manually; no email is sent by the app.
+Personal users continue to `/personal`. Professionals name their practice at `/professional-setup`, which provisions a Convex workspace owned by that account and redirects to it. Workspaces are Convex records: the app does not use Clerk Organizations, so no Clerk dashboard feature has to be enabled for setup to work. The workspace slug comes from the practice name and gains a numeric suffix when a slug is already taken. Clients enter an invitation code, check the professional name, and consent before connecting. Professional workspaces include a form that generates a single-use, email-bound code with a seven-day expiry. The professional shares the code manually; no email is sent by the app.
 
-`/account` routes returning users by their selected type. Protected layout checks enforce profile completion, organization membership, and active client relationships. Selecting a type or professional role does not grant access to another workspace or client. Existing wellness dashboards still display sample data.
+`/account` routes returning users by their selected type. Protected layout checks enforce profile completion, `workspaceMembers` membership, and active client relationships. Selecting a type or professional role does not grant access to another workspace or client. Existing wellness dashboards still display sample data.
 
 ## Development configuration
 
@@ -31,9 +31,7 @@ The existing Clerk development instance enables Google, passwords, and signup em
   "aud": "convex",
   "name": "{{user.full_name}}",
   "email": "{{user.primary_email_address}}",
-  "email_verified": "{{user.email_verified}}",
-  "org_id": "{{org.id}}",
-  "org_role": "{{org.role}}"
+  "email_verified": "{{user.email_verified}}"
 }
 ```
 
