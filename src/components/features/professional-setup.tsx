@@ -1,63 +1,67 @@
 "use client";
-import { CreateOrganization, OrganizationSwitcher, useOrganization } from "@clerk/nextjs";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { finishProfessionalSetup } from "@/app/(auth)/onboarding/actions";
-import { authAppearance } from "@/components/features/auth-appearance";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { workspaceNameSchema } from "@/features/identity/workspace";
+import { AuthFieldError, authControlClass, authLabelClass } from "./auth-form-controls";
+
+const workspaceFormSchema = z.object({ name: workspaceNameSchema });
 
 export function ProfessionalSetup() {
-  const { organization, membership, isLoaded } = useOrganization();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState("");
-  if (!isLoaded) return <p role="status">Loading your workspace…</p>;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<{ name: string }>({
+    resolver: zodResolver(workspaceFormSchema),
+    defaultValues: { name: "" },
+  });
+  const submit = handleSubmit(async ({ name }) => {
+    clearErrors("root");
+    try {
+      const result = await finishProfessionalSetup(name);
+      if (result.error) setError("root", { message: result.error });
+      else if (result.slug) {
+        router.push(`/pro/${result.slug}`);
+        router.refresh();
+      }
+    } catch {
+      setError("root", { message: "Couldn't finish setup. Please try again." });
+    }
+  });
   return (
-    <div className="grid gap-5">
-      <OrganizationSwitcher
-        appearance={authAppearance}
-        hidePersonal
-        afterSelectOrganizationUrl="/professional-setup"
-        afterCreateOrganizationUrl="/professional-setup"
-      />
-      {organization && membership?.role === "org:admin" ? (
-        <>
-          <p>
-            Continue with <strong>{organization.name}</strong>.
-          </p>
-          <Button
-            disabled={pending}
-            onClick={() => {
-              setError("");
-              startTransition(async () => {
-                try {
-                  const result = await finishProfessionalSetup(organization.name);
-                  if (result.error) setError(result.error);
-                  else if (result.slug) {
-                    router.push(`/pro/${result.slug}`);
-                    router.refresh();
-                  }
-                } catch {
-                  setError("Couldn't finish setup. Please try again.");
-                }
-              });
-            }}
-          >
-            {pending ? "Setting up…" : "Open professional workspace"}
-          </Button>
-        </>
-      ) : (
-        <CreateOrganization
-          appearance={authAppearance}
-          skipInvitationScreen
-          afterCreateOrganizationUrl="/professional-setup"
+    <form className="grid gap-5" onSubmit={submit} noValidate aria-busy={isSubmitting}>
+      <label className={authLabelClass}>
+        Practice name
+        <Input
+          {...register("name")}
+          className={authControlClass}
+          required
+          autoComplete="organization"
+          autoFocus
+          disabled={isSubmitting}
+          maxLength={100}
+          placeholder="Nourish Studio"
+          aria-invalid={!!errors.name}
+          aria-describedby={errors.name ? "workspace-name-error" : undefined}
         />
-      )}
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
+        <AuthFieldError id="workspace-name-error" message={errors.name?.message} />
+      </label>
+      <Button disabled={isSubmitting} type="submit">
+        {isSubmitting ? "Setting up…" : "Open professional workspace"}
+      </Button>
+      {errors.root && (
+        <p role="alert" className="text-sm text-danger">
+          {errors.root.message}
         </p>
       )}
-    </div>
+    </form>
   );
 }

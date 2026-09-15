@@ -46,14 +46,12 @@ export const preview = query({
 export const create = mutation({
   args: { workspaceSlug: v.string(), email: v.string(), tokenHash: v.string() },
   handler: async (ctx, args) => {
-    const { user, identity } = await activeUser(ctx);
+    const { user } = await activeUser(ctx);
     const workspace = await ctx.db
       .query("workspaces")
       .withIndex("by_slug", (q) => q.eq("slug", args.workspaceSlug))
       .unique();
     if (workspace?.status !== "active") throw new ConvexError("Workspace access denied.");
-    if (identity.org_id !== workspace.clerkOrganizationId || identity.org_role !== "org:admin")
-      throw new ConvexError("Select this professional workspace before creating an invitation.");
     const member = await ctx.db
       .query("workspaceMembers")
       .withIndex("by_workspace_user", (q) =>
