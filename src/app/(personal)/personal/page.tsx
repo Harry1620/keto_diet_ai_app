@@ -44,7 +44,7 @@ export default function PersonalOverviewPage() {
           </Card>
         </div>
 
-        <aside className="grid content-start gap-[18px]">
+        <aside className="grid content-start gap-stack">
           <Card>
             <CardHeader>
               <div>
@@ -53,8 +53,8 @@ export default function PersonalOverviewPage() {
               </div>
             </CardHeader>
             <Progress value={74} aria-label="Weekly plan completion" />
-            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">74%</p>
-            <p className="text-[13px] text-ink-soft">Eleven of fifteen planned actions complete.</p>
+            <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">74%</p>
+            <p className="text-detail text-ink-soft">Eleven of fifteen planned actions complete.</p>
           </Card>
           <Card>
             <CardHeader>

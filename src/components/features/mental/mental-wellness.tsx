@@ -50,7 +50,7 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
                   <Badge tone="quiet">{tool.badge}</Badge>
                 </div>
                 <div>
-                  <h2 className="text-[17px] font-[700] tracking-[-0.025em]">{tool.title}</h2>
+                  <h2 className="text-[17px] font-[700] tracking-title">{tool.title}</h2>
                   <p className="mt-1 text-sm text-ink-soft">{tool.description}</p>
                 </div>
                 <Button

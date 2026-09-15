@@ -38,7 +38,7 @@ export function MealSwapModal({
     <Dialog open={swapModal.isOpen} onOpenChange={(open) => !open && closeSwapModal()}>
       <DialogContent>
         <DialogHeader>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-leaf">
+          <span className="text-caption font-bold uppercase tracking-wider text-leaf">
             Swap {swapModal.slot}
           </span>
           <DialogTitle>Choose a keto alternative</DialogTitle>
@@ -64,7 +64,7 @@ export function MealSwapModal({
                       {recipe.category}
                     </span>
                   </span>
-                  <span className="flex items-center gap-3 text-[11px] text-ink-soft">
+                  <span className="flex items-center gap-3 text-caption text-ink-soft">
                     <span>{recipe.carbs}g carbs</span>
                     <span>•</span>
                     <span>{recipe.protein}g protein</span>

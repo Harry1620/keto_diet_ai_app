@@ -28,10 +28,10 @@ function TaskItem({
     >
       {marker}
       <div className="min-w-0">
-        <strong className="block text-[13px]">{title}</strong>
+        <strong className="block text-detail">{title}</strong>
         <small className="text-ink-soft">{detail}</small>
       </div>
-      <time className="text-[11px] text-ink-soft">{due}</time>
+      <time className="text-caption text-ink-soft">{due}</time>
     </div>
   );
 }

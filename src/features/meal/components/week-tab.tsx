@@ -44,7 +44,7 @@ export function WeekTab({ days, dates, openSwapModal }: WeekTabProps) {
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[15px] font-bold text-ink leading-tight">
+                    <h2 className="text-copy-sm font-bold text-ink leading-tight">
                       <button
                         type="button"
                         onClick={() => setSelectedDayId(day.id)}
@@ -68,7 +68,7 @@ export function WeekTab({ days, dates, openSwapModal }: WeekTabProps) {
                       {slot}
                     </span>
                     <div className="min-h-[28px] flex items-start">
-                      <span className="text-[13px] font-medium text-ink leading-snug">
+                      <span className="text-detail font-medium text-ink leading-snug">
                         {day[slot].name}
                       </span>
                     </div>
@@ -76,7 +76,7 @@ export function WeekTab({ days, dates, openSwapModal }: WeekTabProps) {
                       <button
                         type="button"
                         onClick={() => openSwapModal(day.id, slot, day[slot].name)}
-                        className="inline-flex items-center bg-leaf hover:bg-leaf/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
+                        className="inline-flex items-center bg-leaf hover:bg-leaf/90 text-white dark:text-paper text-caption font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
                       >
                         Swap
                         <span className="sr-only">
@@ -91,7 +91,7 @@ export function WeekTab({ days, dates, openSwapModal }: WeekTabProps) {
 
               <div
                 className={cn(
-                  "mt-4 pt-3 border-t text-[11px] text-ink-soft flex items-center justify-between transition-colors",
+                  "mt-4 pt-3 border-t text-caption text-ink-soft flex items-center justify-between transition-colors",
                   isSelected ? "border-leaf/20" : "border-line/60 group-hover:border-leaf/20",
                 )}
               >

@@ -22,7 +22,7 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
   ].map((macro) => ({ ...macro, fill: `var(--color-${macro.name})` }));
 
   return (
-    <Card className="grid gap-[22px]">
+    <Card className="grid gap-layout">
       <div className="flex flex-col items-start justify-between gap-5 sm:flex-row">
         <CardHeader className="mb-0 block">
           <Badge>Health risk snapshot</Badge>
@@ -48,12 +48,12 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
                 />
               </PieChart>
             </ChartContainer>
-            <p className="pointer-events-none absolute inset-0 grid content-center text-center text-[11px] font-bold leading-tight">
+            <p className="pointer-events-none absolute inset-0 grid content-center text-center text-caption font-bold leading-tight">
               100%
               <span className="text-ink-soft">MACROS</span>
             </p>
           </div>
-          <dl className="grid gap-1.5 text-[13px]">
+          <dl className="grid gap-1.5 text-detail">
             {macros.map((macro) => (
               <div key={macro.name} className="flex items-center gap-2">
                 <span
@@ -80,10 +80,10 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
           >
             <span className="text-xs font-bold text-ink-soft">{signal.label}</span>
             {signal.readings.length === 0 ? (
-              <p className="mt-1.5 text-[13px] text-ink-soft">{signal.emptyMessage}</p>
+              <p className="mt-1.5 text-detail text-ink-soft">{signal.emptyMessage}</p>
             ) : (
               <>
-                <p className="mt-1.5 text-[13px] font-semibold">
+                <p className="mt-1.5 text-detail font-semibold">
                   {signal.readings
                     .map((reading) => `${reading.label} ${reading.value} ${reading.unit}`)
                     .join(" · ")}
@@ -98,7 +98,7 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
       </ul>
 
       {plan.lowConfidence ? (
-        <p className="text-[13px] text-ink-soft">
+        <p className="text-detail text-ink-soft">
           This report carried little marker data. Check these values against your original report
           before relying on the plan.
         </p>

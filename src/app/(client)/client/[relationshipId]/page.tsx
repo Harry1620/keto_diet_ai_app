@@ -24,8 +24,8 @@ export default async function ClientTodayPage({
           </Button>
         }
       />
-      <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
-        <div className="grid content-start gap-[18px]">
+      <div className="grid grid-cols-1 gap-layout md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+        <div className="grid content-start gap-stack">
           <Card>
             <CardHeader>
               <div>
@@ -66,14 +66,14 @@ export default async function ClientTodayPage({
               <Salad className="w-7 shrink-0 text-rose" />
               <div>
                 <strong className="text-lg">Palak paneer bowl</strong>
-                <p className="mt-[5px] text-[13px] text-ink-soft">
+                <p className="mt-[5px] text-detail text-ink-soft">
                   Leafy greens, paneer, toasted seeds. Swap paneer for tofu if preferred.
                 </p>
               </div>
             </div>
           </Card>
         </div>
-        <aside className="grid content-start gap-[18px]">
+        <aside className="grid content-start gap-stack">
           <Card>
             <CardHeader>
               <div>
@@ -82,8 +82,8 @@ export default async function ClientTodayPage({
               </div>
             </CardHeader>
             <Progress value={71} aria-label="Weekly core actions completed" />
-            <p className="mt-[18px] text-[38px] font-[760] tracking-[-0.045em]">5/7</p>
-            <p className="text-[13px] text-ink-soft">Core actions completed this week.</p>
+            <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">5/7</p>
+            <p className="text-detail text-ink-soft">Core actions completed this week.</p>
           </Card>
         </aside>
       </div>
