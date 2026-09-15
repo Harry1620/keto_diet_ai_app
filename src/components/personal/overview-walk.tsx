@@ -80,7 +80,9 @@ export function OverviewWalk() {
           </p>
         </figure>
       </CardContent>
-      <CardFooter className="mt-auto pt-5 text-xs text-ink-soft">12 min above goal</CardFooter>
+      <CardFooter className="mt-auto pt-5 text-xs text-ink-soft">
+        Seven-day total: 200 minutes
+      </CardFooter>
     </Card>
   );
 }

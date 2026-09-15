@@ -47,9 +47,9 @@ export default function ProgressPage() {
       </Card>
       <Card flat>
         <MetricRow>
-          <Metric label="Plan consistency" value="76%" note="Up 8 points" />
+          <Metric label="Plan notes" value="5" note="Last seven days" />
           <Metric label="Reflections" value="6" note="This month" />
-          <Metric label="Current streak" value="4d" note="Core actions" />
+          <Metric label="Latest check-in" value="Wed" note="Energy and routine" />
         </MetricRow>
       </Card>
     </>
