@@ -1,13 +1,6 @@
 export type ClerkLifecycleEvent = {
   id: string;
-  type:
-    | "user.created"
-    | "user.updated"
-    | "user.deleted"
-    | "organization.created"
-    | "organization.updated"
-    | "organization.deleted"
-    | string;
+  type: "user.created" | "user.updated" | "user.deleted" | string;
   data: Record<string, unknown>;
 };
 
