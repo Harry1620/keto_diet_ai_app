@@ -5,7 +5,6 @@ import { MentalIntro } from "@/components/features/mental/mental-intro";
 import { MENTAL_TOOLS, type MentalToolId } from "@/components/features/mental/mental-tools";
 import { QuickRelief } from "@/components/features/mental/quick-relief";
 import { WellnessCheckInForm } from "@/components/features/mental/wellness-check-in";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -38,20 +37,18 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
   return (
     <>
       <MentalIntro open={showIntro} onClose={closeIntro} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
-        <div className="grid content-start gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)] lg:gap-12">
+        <div className="grid content-start gap-10">
+          <div className="divide-y divide-line border-y border-line">
             {MENTAL_TOOLS.map((tool) => (
-              <Card key={tool.id} className="grid content-start gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid size-10 place-items-center rounded-lg bg-leaf-soft text-leaf-deep">
-                    <tool.icon aria-hidden="true" className="size-[18px]" />
-                  </span>
-                  <Badge tone="quiet">{tool.badge}</Badge>
-                </div>
-                <div>
-                  <h2 className="text-[17px] font-[700] tracking-[-0.025em]">{tool.title}</h2>
-                  <p className="mt-1 text-sm text-ink-soft">{tool.description}</p>
+              <section
+                key={tool.id}
+                className="grid gap-5 py-7 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
+              >
+                <div className="max-w-[62ch]">
+                  <h2 className="text-lg font-[700] tracking-title">{tool.title}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{tool.description}</p>
+                  <p className="mt-3 text-detail font-[700] text-ink-soft">{tool.duration}</p>
                 </div>
                 <Button
                   className="justify-self-start dark:text-paper"
@@ -60,12 +57,12 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
                 >
                   {tool.action}
                 </Button>
-              </Card>
+              </section>
             ))}
           </div>
           {children}
         </div>
-        <aside className="grid content-start gap-5">
+        <aside className="grid content-start gap-8">
           <Card>
             <CardHeader>
               <div>

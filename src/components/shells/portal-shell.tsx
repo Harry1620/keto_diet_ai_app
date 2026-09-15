@@ -85,24 +85,21 @@ export function PortalShell({
   }));
 
   const contextClassName =
-    "grid w-full max-w-[240px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]";
+    "grid w-full items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left";
   const contextSummary = (
     <>
       <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
       <span className="min-w-0">
-        <strong className="block truncate text-[13px]">{contextLabel}</strong>
-        <small className="mt-px block truncate text-[11px] text-ink-soft">{contextDetail}</small>
+        <strong className="block truncate text-detail">{contextLabel}</strong>
+        <small className="mt-px block truncate text-caption text-ink-soft">{contextDetail}</small>
       </span>
     </>
   );
 
   return (
-    <div data-context={accent} className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px] print:hidden">
-        <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
-          {/* Visible on phones, where the bottom bar owns navigation, and again from
-              1050px up. Between those the header rail needs the room. Portals without
-              anything to switch to show the context as a plain label. */}
+    <div data-context={accent} className="min-h-screen md:grid md:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-screen border-r border-line bg-surface p-5 print:hidden md:flex md:flex-col">
+        <div className="mb-8">
           {switcher?.length ? (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -133,75 +130,133 @@ export function PortalShell({
           ) : (
             <div className={cn(contextClassName, "grid-cols-[12px_1fr]")}>{contextSummary}</div>
           )}
+        </div>
 
-          {/* Tablet and desktop navigation. The rail scrolls horizontally when the
-              destinations exceed the row, with a fade on the trailing edge. */}
-          <nav
-            className="relative hidden min-w-0 flex-1 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-8 after:bg-gradient-to-l after:from-paper after:to-transparent after:content-[''] md:block"
-            aria-label={`${contextLabel} navigation`}
-          >
-            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] md:gap-2 [&::-webkit-scrollbar]:hidden">
-              {destinations.map(({ href, label, Icon, active }) => (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-[650]",
-                    active
-                      ? "bg-context-soft text-context-strong"
-                      : "text-ink-soft hover:bg-surface-strong hover:text-ink",
-                  )}
-                  href={href}
-                  key={href}
-                >
-                  <Icon aria-hidden="true" className="size-[18px]" />
-                  <span>{label}</span>
-                </Link>
-              ))}
-            </div>
-          </nav>
+        <nav className="grid gap-1" aria-label={`${contextLabel} navigation`}>
+          {destinations.map(({ href, label, Icon, active }) => (
+            <Link
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-strong",
+                active
+                  ? "bg-context-soft text-context-strong"
+                  : "text-ink-soft hover:bg-surface-strong hover:text-ink",
+              )}
+              href={href}
+              key={href}
+            >
+              <Icon aria-hidden="true" className="size-[18px]" />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
 
-          <span className="flex-1 md:hidden" />
-
-          <div className="flex shrink-0 items-center gap-2.5">
-            {/* Demo state is never dropped: the signal dot always renders and the label
-                stays in the accessibility tree at every width. Below 800px the label is
-                visually collapsed so the nav rail keeps its room. */}
-            <p className="flex items-center gap-2 text-[11px] text-ink-soft">
-              <span className="size-2 rounded-full bg-leaf" />
-              <strong className="sr-only text-ink md:not-sr-only">
-                {demo ? "Demo mode" : "Sample data"}
-              </strong>
-              <span className="sr-only">
-                {demo
-                  ? "Browsing sample data. No account required."
-                  : "Signed in. Wellness dashboard content is illustrative."}
-              </span>
-            </p>
-            <ThemeToggle />
+        <div className="mt-auto border-t border-line pt-5">
+          <p className="mb-4 flex items-center gap-2 text-caption text-ink-soft">
+            <span className="size-2 rounded-full bg-leaf" />
+            <strong className="text-ink">{demo ? "Demo mode" : "Sample data"}</strong>
+          </p>
+          <div className="flex items-center justify-between gap-3">
             {demo ? (
-              <>
+              <div className="flex items-center gap-2.5">
                 <Avatar tone="demo" aria-label="Demo user" role="img">
                   <AvatarFallback>NA</AvatarFallback>
                 </Avatar>
                 {clerkConfigured && (
                   <Link
-                    className="hidden text-[13px] font-[650] text-ink-soft hover:text-ink sm:block"
+                    className="text-detail font-strong text-ink-soft hover:text-ink"
                     href="/sign-in"
                   >
                     Sign in
                   </Link>
                 )}
-              </>
+              </div>
             ) : (
               <UserButton />
             )}
+            <ThemeToggle />
           </div>
         </div>
-      </header>
+      </aside>
 
-      <main className="mx-auto w-[min(1440px,100%)] px-[18px] pb-[124px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]">
-        {children}
-      </main>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 border-b border-line bg-paper px-[18px] print:hidden md:hidden">
+          <div className="flex h-[68px] items-center gap-3">
+            <div className="min-w-0 flex-1">
+              {switcher?.length ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className={cn(
+                      contextClassName,
+                      "max-w-[220px] cursor-pointer grid-cols-[12px_1fr_18px]",
+                    )}
+                  >
+                    {contextSummary}
+                    <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>Switch dashboard</DropdownMenuLabel>
+                      {switcher.map(({ href, label }) => {
+                        const current = pathname === href || pathname.startsWith(`${href}/`);
+                        return (
+                          <DropdownMenuItem
+                            aria-current={current ? "page" : undefined}
+                            key={href}
+                            render={<Link href={href} />}
+                          >
+                            {label}
+                            {current && <Check aria-hidden="true" />}
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <div className={cn(contextClassName, "max-w-[220px] grid-cols-[12px_1fr]")}>
+                  {contextSummary}
+                </div>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <p className="flex items-center gap-2 text-caption text-ink-soft">
+                <span className="size-2 rounded-full bg-leaf" />
+                <strong className="sr-only text-ink md:not-sr-only">
+                  {demo ? "Demo mode" : "Sample data"}
+                </strong>
+                <span className="sr-only">
+                  {demo
+                    ? "Browsing sample data. No account required."
+                    : "Signed in. Wellness dashboard content is illustrative."}
+                </span>
+              </p>
+              <ThemeToggle />
+              {demo ? (
+                <>
+                  <Avatar tone="demo" aria-label="Demo user" role="img">
+                    <AvatarFallback>NA</AvatarFallback>
+                  </Avatar>
+                  {clerkConfigured && (
+                    <Link
+                      className="hidden text-detail font-strong text-ink-soft hover:text-ink sm:block"
+                      href="/sign-in"
+                    >
+                      Sign in
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <UserButton />
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1440px] px-[18px] pb-[124px] pt-8 md:px-[clamp(28px,4vw,58px)] md:pb-20 md:pt-[42px]">
+          {children}
+        </main>
+      </div>
 
       {/* Phone navigation. A floating bar keeps every destination in thumb reach,
           which a horizontally scrolling header rail cannot do at this width.

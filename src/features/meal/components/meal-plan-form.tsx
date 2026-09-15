@@ -80,7 +80,7 @@ export function MealPlanForm({
       </h2>
       <Separator className="my-[18px]" />
 
-      <div className="grid gap-[18px] md:grid-cols-3">
+      <div className="grid gap-stack md:grid-cols-3">
         <div className="md:col-span-2">
           <BloodReportField
             file={file}
@@ -168,7 +168,7 @@ export function MealPlanForm({
         </Label>
       </div>
 
-      <p aria-live="polite" className="mt-[18px] min-h-5 text-[13px] font-semibold text-danger">
+      <p aria-live="polite" className="mt-stack min-h-5 text-detail font-semibold text-danger">
         {error}
       </p>
       <Button type="submit" disabled={busy} className="w-full">

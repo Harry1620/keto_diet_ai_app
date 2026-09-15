@@ -1,7 +1,6 @@
 "use client";
 
 import { dailyCalories, dailyNetCarbs, type PlannedDay } from "@convex/meals/lib/week";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const getTodayDayId = (): string => {
@@ -16,92 +15,69 @@ interface WeekTabProps {
 }
 
 export function WeekTab({ days, dates, openSwapModal }: WeekTabProps) {
-  const [selectedDayId, setSelectedDayId] = useState<string>(getTodayDayId);
   const todayDayId = getTodayDayId();
 
   return (
-    <div className="w-full overflow-x-auto pb-4 pt-1">
-      <div className="grid grid-cols-[repeat(7,minmax(140px,1fr))] gap-3 min-w-[980px] lg:min-w-0">
-        {days.map((day, index) => {
-          const isSelected = selectedDayId === day.id;
-          const isToday = day.id === todayDayId;
+    <div className="w-full overflow-x-auto border-y border-line">
+      <table className="w-full min-w-[720px] table-fixed text-left text-sm">
+        <caption className="sr-only">Seven-day keto meal plan</caption>
+        <thead>
+          <tr className="border-b border-line text-xs text-ink-soft">
+            <th scope="col" className="w-32 px-3 py-3 font-semibold">
+              Day
+            </th>
+            <th scope="col" className="px-3 py-3 font-semibold">
+              Breakfast
+            </th>
+            <th scope="col" className="px-3 py-3 font-semibold">
+              Dinner
+            </th>
+            <th scope="col" className="w-36 px-3 py-3 text-right font-semibold">
+              Daily total
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day, index) => {
+            const isToday = day.id === todayDayId;
 
-          return (
-            <article
-              key={day.id}
-              className={cn(
-                "group rounded-2xl border transition-all duration-200 flex flex-col justify-between min-h-[310px] p-4",
-                isSelected
-                  ? "bg-leaf-soft border-leaf/40 shadow-sm ring-1 ring-leaf/20"
-                  : "bg-surface border-line hover:bg-leaf-soft/60 hover:border-leaf/40 shadow-xs",
-              )}
-            >
-              <div>
-                <header
-                  className={cn(
-                    "pb-3 border-b transition-colors",
-                    isSelected ? "border-leaf/20" : "border-line group-hover:border-leaf/20",
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-[15px] font-bold text-ink leading-tight">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDayId(day.id)}
-                        aria-pressed={isSelected}
-                        className="cursor-pointer text-left"
-                      >
-                        {day.day} - {dates[index]}
-                      </button>
-                    </h2>
-                    {isToday && (
-                      <span className="text-[10px] font-bold text-leaf-deep bg-leaf-soft px-1.5 py-0.5 rounded-full">
-                        Today
-                      </span>
-                    )}
-                  </div>
-                </header>
-
-                {(["breakfast", "dinner"] as const).map((slot) => (
-                  <div key={slot} className={slot === "breakfast" ? "mt-4" : "mt-5"}>
-                    <span className="block text-[10.5px] font-[800] uppercase tracking-wider text-ink-soft mb-1.5">
-                      {slot}
-                    </span>
-                    <div className="min-h-[28px] flex items-start">
-                      <span className="text-[13px] font-medium text-ink leading-snug">
-                        {day[slot].name}
-                      </span>
-                    </div>
-                    <div className="mt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => openSwapModal(day.id, slot, day[slot].name)}
-                        className="inline-flex items-center bg-leaf hover:bg-leaf/90 text-white dark:text-paper text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs cursor-pointer transition-all active:scale-95"
-                      >
-                        Swap
-                        <span className="sr-only">
-                          {" "}
-                          {slot} on {day.day}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div
-                className={cn(
-                  "mt-4 pt-3 border-t text-[11px] text-ink-soft flex items-center justify-between transition-colors",
-                  isSelected ? "border-leaf/20" : "border-line/60 group-hover:border-leaf/20",
-                )}
+            return (
+              <tr
+                key={day.id}
+                className={cn("border-b border-line last:border-b-0", isToday && "bg-leaf-soft/50")}
               >
-                <span>{dailyNetCarbs(day)}g net carbs</span>
-                <span>{dailyCalories(day)} kcal</span>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                <th scope="row" className="px-3 py-4 align-top">
+                  <span className="block font-semibold text-ink">{day.day}</span>
+                  <span className="mt-0.5 block text-xs font-normal text-ink-soft">
+                    {dates[index]}
+                    {isToday ? " · Today" : ""}
+                  </span>
+                </th>
+                {(["breakfast", "dinner"] as const).map((slot) => (
+                  <td key={slot} className="px-3 py-4 align-top">
+                    <span className="block leading-snug text-ink">{day[slot].name}</span>
+                    <button
+                      type="button"
+                      onClick={() => openSwapModal(day.id, slot, day[slot].name)}
+                      className="mt-2 text-xs font-semibold text-leaf-deep underline decoration-line-strong underline-offset-4 transition-colors hover:text-leaf focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2"
+                    >
+                      Swap
+                      <span className="sr-only">
+                        {" "}
+                        {slot} on {day.day}
+                      </span>
+                    </button>
+                  </td>
+                ))}
+                <td className="px-3 py-4 text-right align-top text-xs tabular-nums text-ink-soft">
+                  <span className="block">{dailyNetCarbs(day)}g net carbs</span>
+                  <span className="mt-1 block">{dailyCalories(day)} kcal</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

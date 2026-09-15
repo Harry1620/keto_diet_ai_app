@@ -220,6 +220,8 @@ At 800px the header drops to 68px and content padding becomes `32px 18px 124px`,
 
 The spacing rhythm is based on 4px increments, with 8px, 12px, 16px, 20px, 24px, 32px, and 40px doing most of the work. Use 8px to 12px inside compact controls, 16px to 24px inside operational panels, and 32px or more between page-level regions.
 
+Shared Tailwind tokens live in `src/app/globals.css`. Use `font-display` and `font-sans` for the two font families; `text-caption`, `text-detail`, and `text-copy-sm` for the recurring 11px, 13px, and 15px roles; and `tracking-title`, `tracking-heading`, or `tracking-display` for established heading tracking. Use `gap-stack` or `mt-stack` for the recurring 18px panel rhythm and `gap-layout` for the 22px primary/rail split. Prefer the standard Tailwind spacing scale for all other spacing.
+
 ## Elevation & Depth
 
 The portal is flat by default. Borders and tonal fills separate most surfaces. Standard panels, tables, forms, and navigation do not cast shadows. Shadows appear on the expressive landing illustration, evidence cards, and plan documents where a distinct object sits above the canvas.
