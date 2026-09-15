@@ -1,5 +1,5 @@
 import "server-only";
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { api } from "@convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
@@ -60,16 +60,9 @@ export async function requirePortal(kind: "personal" | "professional" | "client"
   // Professional and client accounts never open the personal portal.
   if (kind === "personal" && account.user.profile.type !== "personal")
     redirect(accountHome(account));
-  if (kind === "professional") {
-    const workspace = account.workspaces.find((w) => w?.slug === scope);
-    if (!workspace) notFound();
-    const clerk = await clerkClient();
-    const memberships = await clerk.organizations.getOrganizationMembershipList({
-      organizationId: workspace.clerkOrganizationId,
-      userId: [account.user.clerkUserId],
-    });
-    if (!memberships.data.length) notFound();
-  }
+  // Workspace membership lives in Convex, and account.workspaces is built from the
+  // caller's own membership rows, so matching the slug is the access check.
+  if (kind === "professional" && !account.workspaces.some((w) => w?.slug === scope)) notFound();
   if (kind === "client" && !account.relationships.some((r) => r._id === scope)) notFound();
   return account;
 }
