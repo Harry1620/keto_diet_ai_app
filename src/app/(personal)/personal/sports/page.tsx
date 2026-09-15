@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
-import { Progress } from "@/components/ui/progress";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 
 export default function SportsPage() {
@@ -50,9 +49,12 @@ export default function SportsPage() {
           />
         </Timeline>
       </Card>
-      <Card className="mt-6">
-        <Progress value={85} aria-label="Weekly activity completion" />
-        <p className="mt-2 text-sm text-ink-soft">85% of weekly activity goal complete</p>
+      <Card className="mt-6" flat>
+        <p className="text-sm font-semibold">This week's activity</p>
+        <p className="mt-2 max-w-[60ch] text-sm text-ink-soft">
+          Four sessions across strength, walking, cardio, and mobility, with recovery time between
+          higher-effort days.
+        </p>
       </Card>
     </>
   );
