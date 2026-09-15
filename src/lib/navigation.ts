@@ -4,7 +4,7 @@ export const personalNav: PortalNavItem[] = [
   { href: "/personal", label: "Overview", icon: "home" },
   { href: "/personal/meals", label: "Nutrition", icon: "meal" },
   { href: "/personal/mental", label: "Mental", icon: "brain" },
-  { href: "/personal/sports", label: "Sports", icon: "sport" },
+  { href: "/personal/sports", label: "Performance", icon: "sport" },
 ];
 
 export function professionalNav(workspaceSlug: string): PortalNavItem[] {
