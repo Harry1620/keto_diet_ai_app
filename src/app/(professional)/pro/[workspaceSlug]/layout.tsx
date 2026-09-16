@@ -1,4 +1,3 @@
-import { ClientInvitationForm } from "@/components/features/client-invitation-form";
 import { PortalShell } from "@/components/shells/portal-shell";
 import { requirePortal } from "@/lib/identity/server";
 import { professionalNav } from "@/lib/navigation";
@@ -37,7 +36,6 @@ export default async function ProfessionalLayout({
       accent="professional"
       demo={!account}
     >
-      {account && <ClientInvitationForm workspaceSlug={workspaceSlug} />}
       {children}
     </PortalShell>
   );
