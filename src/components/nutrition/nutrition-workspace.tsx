@@ -37,7 +37,7 @@ export function NutritionWorkspace() {
   if (!week) return <p role="status">Loading your nutrition notebook…</p>;
   const props = { week, navigate: setWeek };
   if (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.NEXT_PUBLIC_CONVEX_URL) {
-    return <ConnectedWeek key={week} {...props} />;
+    return <AccountWeek key={week} {...props} />;
   }
   if (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) return <ScopedDemo key={week} {...props} />;
   return <DemoWeek key={week} {...props} scope="demo" />;
@@ -45,9 +45,15 @@ export function NutritionWorkspace() {
 
 type WeekProps = { week: string; navigate: (week: string) => void };
 
+// Signed-out visitors get the demo notebook; the saved week query requires an account.
+function AccountWeek(props: WeekProps) {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  if (isLoading) return <p role="status">Loading your saved week…</p>;
+  return isAuthenticated ? <ConnectedWeek {...props} /> : <ScopedDemo {...props} />;
+}
+
 function ConnectedWeek(props: WeekProps) {
-  const { isAuthenticated } = useConvexAuth();
-  const record = useQuery(api.nutrition.getWeek, isAuthenticated ? { week: props.week } : "skip");
+  const record = useQuery(api.nutrition.getWeek, { week: props.week });
   const save = useMutation(api.nutrition.saveWeek);
   if (record === undefined) return <p role="status">Loading your saved week…</p>;
   return (
