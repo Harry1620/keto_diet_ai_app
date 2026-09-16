@@ -22,6 +22,16 @@ Personal users continue to `/personal`. Professionals name their practice at `/p
 
 `/account` routes returning users by their selected type. Protected layout checks enforce profile completion, `workspaceMembers` membership, and active client relationships. Selecting a type or professional role does not grant access to another workspace or client. Existing wellness dashboards still display sample data.
 
+## Clerk user synchronization
+
+`POST /api/webhooks/clerk` verifies the Svix signature with Clerk's `verifyWebhook`, then forwards the event to `api.webhooks.clerk.applyClerkEvent`. That mutation is public, so it re-checks `CLERK_WEBHOOK_SIGNING_SECRET`, which must therefore be set on the Convex deployment as well as on Vercel. Register the endpoint in the Clerk dashboard and subscribe it to `user.created`, `user.updated`, and `user.deleted`.
+
+Each event is recorded in `webhookEvents` keyed by the `svix-id` delivery header before it is applied, so a Clerk retry of a processed delivery is dropped instead of replayed. `user.created` inserts a `users` record with no profile, which leaves `accounts.current` returning null and the account routed to `/onboarding`. `user.updated` refreshes the email and avatar but never the display name, because onboarding stores the name the person chose. `user.deleted` sets `status` to `deleted` and keeps the row, so workspace and relationship records continue to resolve while access stops. Applied events append an `auditEvents` entry carrying only the event type and ids.
+
+A payload that cannot be read, or an account with no primary email address, is stored as `failed` and answered with 422, since redelivering it cannot change the outcome. An unreachable Convex returns 500 so Clerk retries. Without the signing secret or `NEXT_PUBLIC_CONVEX_URL` the route returns 503 and writes nothing.
+
+Profile creation does not depend on this webhook: `accounts.saveProfile` still inserts a record when onboarding runs before the event arrives, and patches the existing row when it arrives first.
+
 ## Development configuration
 
 The existing Clerk development instance enables Google, passwords, and signup email verification. A `convex` JWT template was added during setup. Its claims must include:
