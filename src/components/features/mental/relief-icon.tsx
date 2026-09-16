@@ -4,6 +4,7 @@ import {
   Eye,
   Footprints,
   Heart,
+  Lightbulb,
   MessageCircle,
   Move,
   NotebookPen,
@@ -12,14 +13,13 @@ import {
   Trees,
   Waves,
   Wind,
-  Zap,
 } from "lucide-react";
 import type { ReliefIcon } from "@/features/mental/relief";
 
 const reliefIcons: Record<ReliefIcon, typeof Wind> = {
   breath: Wind,
   wave: Waves,
-  spark: Zap,
+  spark: Lightbulb,
   body: PersonStanding,
   ground: Trees,
   walk: Footprints,
