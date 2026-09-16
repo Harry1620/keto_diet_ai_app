@@ -1,13 +1,38 @@
-import { FileAudio, FileText, Link2, Video } from "lucide-react";
+import { BookOpen, FileAudio, FileText, Link2, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { demoSources } from "@/lib/demo-data";
+import { requirePortal } from "@/lib/identity/server";
 import { cn } from "@/lib/utils";
 
 const icons = { PDF: FileText, URL: Link2, VIDEO: Video, AUDIO: FileAudio };
 
-export default function KnowledgePage() {
+export default async function KnowledgePage({
+  params,
+}: {
+  params: Promise<{ workspaceSlug: string }>;
+}) {
+  const { workspaceSlug } = await params;
+  const account = await requirePortal("professional", workspaceSlug);
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Build from sources you trust."
+          description="Add PDFs, web pages, audio, or video. Provider adapters keep ingestion replaceable."
+        />
+        <EmptyState
+          icon={BookOpen}
+          title="No sources yet"
+          body="Add a PDF, web page, audio, or video file. Approved sources are the only evidence a plan can be drafted from, so this is the first step before writing one."
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading

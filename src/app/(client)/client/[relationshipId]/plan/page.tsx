@@ -1,6 +1,9 @@
+import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
+import { requirePortal } from "@/lib/identity/server";
 
 const sections = [
   {
@@ -20,7 +23,30 @@ const sections = [
   },
 ];
 
-export default function ClientPlanPage() {
+export default async function ClientPlanPage({
+  params,
+}: {
+  params: Promise<{ relationshipId: string }>;
+}) {
+  const { relationshipId } = await params;
+  const account = await requirePortal("client", relationshipId);
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Your current care plan."
+          description="Only the latest published version appears here; draft changes stay with your professional."
+        />
+        <EmptyState
+          icon={FileText}
+          title="No published plan yet"
+          body="Once your professional publishes a version, the full plan appears here and stays available to read or download."
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading

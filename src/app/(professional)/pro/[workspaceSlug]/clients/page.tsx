@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import { UserPlus } from "lucide-react";
+import { CaseloadTable } from "@/components/features/caseload-table";
 import { ClientInvitationDialog } from "@/components/features/client-invitation-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,20 +21,18 @@ import {
 import { demoClients } from "@/lib/demo-data";
 import { convexToken, requirePortal } from "@/lib/identity/server";
 
-function initials(name: string) {
-  const letters = name
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "");
-  return letters.join("") || "?";
-}
-
 const heading = {
   title: "Your caseload, clearly sorted.",
   description:
     "Find the relationship, recent signal, and next action without opening five screens.",
 };
+
+/** Plain-language count so the table has a stated scope rather than an implied one. */
+function summary(total: number, invited: number) {
+  const clients = `${total} ${total === 1 ? "client" : "clients"}`;
+  if (invited === 0) return clients;
+  return `${clients} · ${invited} ${invited === 1 ? "invitation" : "invitations"} outstanding`;
+}
 
 export default async function ClientsPage({
   params,
@@ -105,14 +104,14 @@ export default async function ClientsPage({
     );
   }
 
-  const clients = await fetchQuery(
-    api.clients.listForWorkspace,
+  const { rows } = await fetchQuery(
+    api.clients.caseload,
     { workspaceSlug },
     { token: await convexToken() },
   );
 
   // Nothing to sort or filter yet: the first invitation is the only useful action.
-  if (!clients.length) {
+  if (!rows.length) {
     return (
       <>
         <PageHeading {...heading} />
@@ -126,6 +125,8 @@ export default async function ClientsPage({
     );
   }
 
+  const invited = rows.filter((row) => row.status === "invited").length;
+
   return (
     <>
       <PageHeading
@@ -133,39 +134,8 @@ export default async function ClientsPage({
         actions={<ClientInvitationDialog workspaceSlug={workspaceSlug} />}
       />
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Client</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {clients.map((client) => (
-              <TableRow key={client.id} className="hover:bg-paper">
-                <TableCell>
-                  <div className="flex items-center gap-[11px]">
-                    <Avatar>
-                      <AvatarFallback>{initials(client.name)}</AvatarFallback>
-                    </Avatar>
-                    <strong className="block">{client.name}</strong>
-                  </div>
-                </TableCell>
-                <TableCell>{client.email ?? "—"}</TableCell>
-                <TableCell>
-                  <Badge tone={client.status === "active" ? "ready" : "attention"}>
-                    {client.status === "active"
-                      ? "Active"
-                      : client.status === "paused"
-                        ? "Paused"
-                        : "Invited"}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <p className="mb-[18px] text-detail text-ink-soft">{summary(rows.length, invited)}</p>
+        <CaseloadTable rows={rows} />
       </Card>
     </>
   );

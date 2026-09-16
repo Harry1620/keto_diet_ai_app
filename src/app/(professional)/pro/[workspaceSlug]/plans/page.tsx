@@ -1,6 +1,8 @@
+import { NotebookPen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import {
   Table,
@@ -10,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requirePortal } from "@/lib/identity/server";
 
 const plans = [
   {
@@ -35,7 +38,30 @@ const plans = [
   },
 ];
 
-export default function PlansPage() {
+export default async function PlansPage({
+  params,
+}: {
+  params: Promise<{ workspaceSlug: string }>;
+}) {
+  const { workspaceSlug } = await params;
+  const account = await requirePortal("professional", workspaceSlug);
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Draft deliberately. Publish clearly."
+          description="Every published plan is immutable, attributable, and distinct from the working draft."
+        />
+        <EmptyState
+          icon={NotebookPen}
+          title="No plans yet"
+          body="Plans are drafted against a client and approved workspace sources. Drafts stay private to you until you publish a version."
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading
