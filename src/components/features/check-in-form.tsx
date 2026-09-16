@@ -11,7 +11,7 @@ export function CheckInForm() {
   const [complete, setComplete] = useState(false);
   return (
     <Card
-      className="grid gap-[22px]"
+      className="grid gap-layout"
       render={
         <form
           onSubmit={(event) => {
@@ -41,7 +41,7 @@ export function CheckInForm() {
           <option value="session">Discuss in next session</option>
         </Select>
       </Label>
-      <div className="flex flex-col items-stretch justify-between gap-[18px] sm:flex-row sm:items-center">
+      <div className="flex flex-col items-stretch justify-between gap-stack sm:flex-row sm:items-center">
         <p aria-live="polite" className="text-xs text-ink-soft">
           {complete ? "Check-in recorded for review." : "Your answers go only to your care team."}
         </p>

@@ -17,7 +17,7 @@ function InsightList({ title, items, marker }: { title: string; items: string[];
       </CardHeader>
       <ul className="grid gap-2.5">
         {items.map((item) => (
-          <li key={item} className="flex gap-2 text-[15px]">
+          <li key={item} className="flex gap-2 text-copy-sm">
             <span aria-hidden="true" className="text-ink-soft">
               {marker}
             </span>
@@ -53,13 +53,13 @@ export function InsightsView({
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="flex items-baseline gap-3">
-            <strong className="font-display text-[clamp(1.8rem,4vw,3.3rem)] font-[760] tabular-nums leading-none tracking-[-0.04em]">
+            <strong className="font-display text-[clamp(1.8rem,4vw,3.3rem)] font-metric tabular-nums leading-none tracking-display">
               {insights.overallScore}
             </strong>
             <span className="text-sm text-ink-soft">out of 100</span>
           </div>
           <Progress value={insights.overallScore} aria-label="Overall wellness score" />
-          <p className="text-[15px]">{insights.summary}</p>
+          <p className="text-copy-sm">{insights.summary}</p>
         </CardContent>
       </Card>
       <div className="grid gap-4 lg:grid-cols-3">

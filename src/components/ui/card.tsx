@@ -41,11 +41,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
-    <h2
-      data-slot="card-title"
-      className={cn("text-xl tracking-[-0.025em]", className)}
-      {...props}
-    />
+    <h2 data-slot="card-title" className={cn("text-xl tracking-title", className)} {...props} />
   );
 }
 
@@ -53,7 +49,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("mt-1 text-[13px] text-ink-soft", className)}
+      className={cn("mt-1 text-detail text-ink-soft", className)}
       {...props}
     />
   );
@@ -67,7 +63,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-footer"
-      className={cn("mt-[18px] flex items-center justify-between gap-2.5", className)}
+      className={cn("mt-stack flex items-center justify-between gap-2.5", className)}
       {...props}
     />
   );

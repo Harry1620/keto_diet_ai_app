@@ -138,6 +138,23 @@
   --font-display: "Manrope Variable", "Avenir Next", sans-serif;
   --font-sans: "Avenir Next", "Segoe UI", sans-serif;
 
+  /* Reusable type roles. Keep component markup on these names instead of
+     repeating pixel sizes and non-standard weights. */
+  --text-caption: 11px;
+  --text-detail: 13px;
+  --text-copy-sm: 15px;
+  --font-weight-strong: 650;
+  --font-weight-action: 720;
+  --font-weight-metric: 760;
+  --font-weight-badge: 780;
+  --tracking-title: -0.025em;
+  --tracking-heading: -0.03em;
+  --tracking-display: -0.04em;
+
+  /* Semantic additions to Tailwind's 4px spacing scale. */
+  --spacing-stack: 18px;
+  --spacing-layout: 22px;
+
   --radius-xs: 5px;
   --radius-sm: 10px;
   --radius-md: 11px;
