@@ -16,8 +16,7 @@ test("meal tabs preserve edits and swap recipes into the week", async ({ page },
     const clerk = (window as Window & { Clerk?: { loaded: boolean } }).Clerk;
     return !document.querySelector("script[data-clerk-publishable-key]") || clerk?.loaded;
   });
-  // The macro ring resizes after mount, which shifts everything below it.
-  await expect(page.locator(".recharts-sector").first()).toBeVisible();
+  await expect(page.getByText("How your macros are divided")).toBeVisible();
 
   const week = page.getByRole("tab", { name: "Week", exact: true });
   const groceries = page.getByRole("tab", { name: "Groceries", exact: true });
