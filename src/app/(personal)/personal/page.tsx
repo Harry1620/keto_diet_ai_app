@@ -1,14 +1,37 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Salad } from "lucide-react";
+import Link from "next/link";
 import { OverviewMeal } from "@/components/personal/overview-meal";
 import { OverviewReflection } from "@/components/personal/overview-reflection";
 import { OverviewWalk } from "@/components/personal/overview-walk";
 import { PersonalGreeting } from "@/components/personal/personal-greeting";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { TaskCheck, TaskItem, TaskList } from "@/components/ui/task-list";
+import { requirePortal } from "@/lib/identity/server";
 
-export default function PersonalOverviewPage() {
+export default async function PersonalOverviewPage() {
+  // Signed-out visitors get the tour. A real account has no meal, movement, or
+  // activity history service behind it yet, so it starts empty instead of
+  // reporting the tour's figures as the visitor's own.
+  const account = await requirePortal("personal");
+
+  if (account) {
+    return (
+      <>
+        <PersonalGreeting />
+        <EmptyState
+          icon={Salad}
+          title="Start with a meal plan"
+          body="Upload a recent blood report and Nourish builds a keto week from your markers. Your daily rhythm, movement, and reflections collect on this page once you do."
+          action={<Button render={<Link href="/personal/meals" />}>Create a meal plan</Button>}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PersonalGreeting />

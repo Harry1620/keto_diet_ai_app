@@ -1,6 +1,11 @@
+import { ChartNoAxesCombined } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
+import { requirePortal } from "@/lib/identity/server";
 
 const values = [
   { day: "Thu", value: 48 },
@@ -12,7 +17,35 @@ const values = [
   { day: "Wed", value: 78 },
 ];
 
-export default function ProgressPage() {
+export default async function ProgressPage({
+  params,
+}: {
+  params: Promise<{ relationshipId: string }>;
+}) {
+  const { relationshipId } = await params;
+  const account = await requirePortal("client", relationshipId);
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Patterns over perfection."
+          description="A calm view of consistency, energy, and the signals you choose to track."
+        />
+        <EmptyState
+          icon={ChartNoAxesCombined}
+          title="Nothing to chart yet"
+          body="Your check-ins are what this page reads from. Submit your first one and the energy, consistency, and note counts start building here."
+          action={
+            <Button render={<Link href={`/client/${relationshipId}/check-ins`} />}>
+              Submit a check-in
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading

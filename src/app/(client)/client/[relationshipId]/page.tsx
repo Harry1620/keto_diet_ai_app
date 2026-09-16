@@ -1,11 +1,13 @@
-import { CheckCircle2, Circle, MessageSquareText, Salad } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { TaskItem, TaskList } from "@/components/ui/task-list";
+import { requirePortal } from "@/lib/identity/server";
 
 export default async function ClientTodayPage({
   params,
@@ -13,6 +15,41 @@ export default async function ClientTodayPage({
   params: Promise<{ relationshipId: string }>;
 }) {
   const { relationshipId } = await params;
+
+  // Matches the layout's own demo test, so the shell and the page always agree. A
+  // real relationship has no published plan behind it yet, so the day stays empty
+  // rather than showing the tour's tasks.
+  const account = await requirePortal("client", relationshipId);
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Your day, once your plan arrives."
+          description="When your professional publishes a plan, its daily actions appear here."
+          actions={
+            <Button
+              variant="secondary"
+              render={<Link href={`/client/${relationshipId}/messages`} />}
+            >
+              <MessageSquareText size={17} /> Ask a question
+            </Button>
+          }
+        />
+        <EmptyState
+          icon={ClipboardCheck}
+          title="No plan published yet"
+          body="Your professional is preparing your plan. Drafts stay with them until a version is published, and you will see today's actions here as soon as it is."
+          action={
+            <Button render={<Link href={`/client/${relationshipId}/check-ins`} />}>
+              Submit a check-in
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading

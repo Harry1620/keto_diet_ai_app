@@ -69,20 +69,6 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Recent pattern</CardTitle>
-                <CardDescription>From your own entries</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <p className="text-lg leading-relaxed">
-                “Afternoon energy is more stable on days with an unrushed lunch.”
-              </p>
-              <p className="text-sm text-ink-soft">This is an observation, not medical advice.</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <div>
                 <CardTitle>How this works</CardTitle>
                 <CardDescription>Scope and limits</CardDescription>
               </div>

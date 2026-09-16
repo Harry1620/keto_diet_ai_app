@@ -11,7 +11,7 @@ test("landing exposes the three product contexts", async ({ page }) => {
 test("demo portals render without signing in", async ({ page }) => {
   for (const path of ["/personal", "/pro/demo", "/client/demo"]) {
     await page.goto(path);
-    await expect(page.getByText("Demo mode")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Demo user" })).toBeVisible();
   }
 });
 

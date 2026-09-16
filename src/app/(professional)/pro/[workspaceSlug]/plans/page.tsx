@@ -49,8 +49,10 @@ export default async function PlansPage({
   if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
 
   // The page is scoped to the selected client, so the client column is gone and only
-  // their plans are listed.
-  const clientPlans = plans.filter((plan) => plan.client === client.name);
+  // their plans are listed. Sample plans belong to demo mode; a signed-in workspace
+  // has no plan records yet and says so rather than showing someone else's data.
+  const clientPlans = demo ? plans.filter((plan) => plan.client === client.name) : [];
+
   return (
     <>
       <PageHeading
@@ -99,7 +101,7 @@ export default async function PlansPage({
         <EmptyState
           icon={NotebookPen}
           title={`No plans for ${client.name} yet`}
-          body="Draft one to work through goals, targets, and the weekly structure. Drafts stay private until you publish them."
+          body="Plans are drafted against approved workspace sources. Drafts stay private to you until you publish a version."
           action={<Button type="button">New plan</Button>}
         />
       )}
