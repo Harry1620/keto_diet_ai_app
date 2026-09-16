@@ -27,7 +27,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -50,12 +49,11 @@ const portalIcons = {
 
 export type PortalIcon = keyof typeof portalIcons;
 export type PortalNavItem = { href: string; label: string; icon: PortalIcon };
-export type PortalSwitcherItem = { href: string; label: string; detail: string };
+export type PortalSwitcherItem = { href: string; label: string };
 
 export function PortalShell({
   children,
   contextLabel,
-  contextDetail,
   nav,
   accent,
   demo = false,
@@ -63,7 +61,6 @@ export function PortalShell({
 }: {
   children: React.ReactNode;
   contextLabel: string;
-  contextDetail: string;
   nav: PortalNavItem[];
   accent: "personal" | "professional" | "client";
   demo?: boolean;
@@ -91,7 +88,6 @@ export function PortalShell({
       <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
       <span className="min-w-0">
         <strong className="block truncate text-detail">{contextLabel}</strong>
-        <small className="mt-px block truncate text-caption text-ink-soft">{contextDetail}</small>
       </span>
     </>
   );
@@ -113,7 +109,6 @@ export function PortalShell({
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Switch dashboard</DropdownMenuLabel>
                   {switcher.map(({ href, label }) => {
                     const current = pathname === href || pathname.startsWith(`${href}/`);
                     return (
