@@ -10,7 +10,7 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
   const { protein, fat, carbs } = plan.macroSplit;
 
   return (
-    <Card className="grid gap-[22px]">
+    <Card className="grid gap-layout">
       <div className="flex flex-col items-start justify-between gap-5 sm:flex-row">
         <CardHeader className="mb-0 block">
           <Badge>Health risk snapshot</Badge>
@@ -22,7 +22,7 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
         </CardHeader>
         <div className="max-w-md border-t border-line pt-4 sm:max-w-sm sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
           <h3 className="text-sm font-semibold">How your macros are divided</h3>
-          <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+          <p className="mt-2 text-detail leading-relaxed text-ink-soft">
             Most of your daily energy comes from fat at {fat}%. Protein accounts for {protein}%,
             while carbohydrates make up the remaining {carbs}%.
           </p>
@@ -44,10 +44,10 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
           >
             <span className="text-xs font-bold text-ink-soft">{signal.label}</span>
             {signal.readings.length === 0 ? (
-              <p className="mt-1.5 text-[13px] text-ink-soft">{signal.emptyMessage}</p>
+              <p className="mt-1.5 text-detail text-ink-soft">{signal.emptyMessage}</p>
             ) : (
               <>
-                <p className="mt-1.5 text-[13px] font-semibold">
+                <p className="mt-1.5 text-detail font-semibold">
                   {signal.readings
                     .map((reading) => `${reading.label} ${reading.value} ${reading.unit}`)
                     .join(" · ")}
@@ -62,7 +62,7 @@ export function PlanSnapshot({ plan }: { plan: MealPlan }) {
       </ul>
 
       {plan.lowConfidence ? (
-        <p className="text-[13px] text-ink-soft">
+        <p className="text-detail text-ink-soft">
           This report carried little marker data. Check these values against your original report
           before relying on the plan.
         </p>

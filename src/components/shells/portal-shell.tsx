@@ -90,8 +90,8 @@ export function PortalShell({
     <>
       <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
       <span className="min-w-0">
-        <strong className="block truncate text-[13px]">{contextLabel}</strong>
-        <small className="mt-px block truncate text-[11px] text-ink-soft">{contextDetail}</small>
+        <strong className="block truncate text-detail">{contextLabel}</strong>
+        <small className="mt-px block truncate text-caption text-ink-soft">{contextDetail}</small>
       </span>
     </>
   );
@@ -145,7 +145,7 @@ export function PortalShell({
                 <Link
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-[650]",
+                    "flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-strong",
                     active
                       ? "bg-context-soft text-context-strong"
                       : "text-ink-soft hover:bg-surface-strong hover:text-ink",
@@ -166,7 +166,7 @@ export function PortalShell({
             {/* Demo state is never dropped: the signal dot always renders and the label
                 stays in the accessibility tree at every width. Below 800px the label is
                 visually collapsed so the nav rail keeps its room. */}
-            <p className="flex items-center gap-2 text-[11px] text-ink-soft">
+            <p className="flex items-center gap-2 text-caption text-ink-soft">
               <span className="size-2 rounded-full bg-leaf" />
               <strong className="sr-only text-ink md:not-sr-only">
                 {demo ? "Demo mode" : "Sample data"}
@@ -185,7 +185,7 @@ export function PortalShell({
                 </Avatar>
                 {clerkConfigured && (
                   <Link
-                    className="hidden text-[13px] font-[650] text-ink-soft hover:text-ink sm:block"
+                    className="hidden text-detail font-strong text-ink-soft hover:text-ink sm:block"
                     href="/sign-in"
                   >
                     Sign in

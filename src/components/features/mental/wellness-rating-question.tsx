@@ -16,9 +16,9 @@ export function RatingQuestion({
   return (
     <fieldset className="grid gap-3 border-line border-b pb-6 last:border-b-0 last:pb-0">
       <legend id={legendId} className="grid gap-1">
-        <span className="text-[15px] font-[700]">{question.question}</span>
+        <span className="text-copy-sm font-[700]">{question.question}</span>
         {question.description ? (
-          <span className="text-[13px] text-ink-soft">{question.description}</span>
+          <span className="text-detail text-ink-soft">{question.description}</span>
         ) : null}
       </legend>
       <ToggleGroup
@@ -37,8 +37,8 @@ export function RatingQuestion({
             aria-label={`${question.label}: ${rating} of 5, ${question.scale[rating - 1]}`}
             className="grid content-center gap-1 px-1 py-2"
           >
-            <span className="text-[15px] font-[700] tabular-nums">{rating}</span>
-            <span className="text-[11px] leading-tight">{question.scale[rating - 1]}</span>
+            <span className="text-copy-sm font-[700] tabular-nums">{rating}</span>
+            <span className="text-caption leading-tight">{question.scale[rating - 1]}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
