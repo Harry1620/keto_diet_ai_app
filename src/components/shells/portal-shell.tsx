@@ -163,20 +163,6 @@ export function PortalShell({
           <span className="flex-1 md:hidden" />
 
           <div className="flex shrink-0 items-center gap-2.5">
-            {/* Demo state is never dropped: the signal dot always renders and the label
-                stays in the accessibility tree at every width. Below 800px the label is
-                visually collapsed so the nav rail keeps its room. */}
-            <p className="flex items-center gap-2 text-caption text-ink-soft">
-              <span className="size-2 rounded-full bg-leaf" />
-              <strong className="sr-only text-ink md:not-sr-only">
-                {demo ? "Demo mode" : "Sample data"}
-              </strong>
-              <span className="sr-only">
-                {demo
-                  ? "Browsing sample data. No account required."
-                  : "Signed in. Wellness dashboard content is illustrative."}
-              </span>
-            </p>
             <ThemeToggle />
             {demo ? (
               <>

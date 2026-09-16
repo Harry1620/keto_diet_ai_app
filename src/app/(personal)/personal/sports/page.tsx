@@ -1,11 +1,31 @@
-import { Dumbbell, Footprints, Heart, Timer } from "lucide-react";
+import { Dumbbell, Footprints, Heart, PersonStanding, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
+import { requirePortal } from "@/lib/identity/server";
 
-export default function SportsPage() {
+export default async function SportsPage() {
+  const account = await requirePortal("personal");
+
+  if (account) {
+    return (
+      <>
+        <PageHeading
+          title="Movement with room to recover."
+          description="Track what matters without turning every day into a competition."
+        />
+        <EmptyState
+          icon={PersonStanding}
+          title="No activity logged yet"
+          body="Once you log a session, this page shows active minutes, how effort is spread across the week, and where you left room to recover."
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeading
