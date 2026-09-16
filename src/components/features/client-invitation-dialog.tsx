@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ClientInvitationForm } from "@/components/features/client-invitation-form";
@@ -17,10 +18,12 @@ export function ClientInvitationDialog({
   workspaceSlug,
   label = "Add client",
   variant,
+  demo = false,
 }: {
   workspaceSlug: string;
   label?: string;
   variant?: React.ComponentProps<typeof Button>["variant"];
+  demo?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -34,9 +37,20 @@ export function ClientInvitationDialog({
             Create a single-use invitation for their email address. It expires in seven days.
           </DialogDescription>
         </DialogHeader>
-        {/* The code stays on screen after it is created, so the caseload refreshes in
-            the background rather than closing the dialog out from under it. */}
-        <ClientInvitationForm workspaceSlug={workspaceSlug} onCreated={() => router.refresh()} />
+        {demo ? (
+          // The tour has no account behind it, so the form would only fail on submit.
+          <div className="grid gap-4">
+            <p className="text-sm text-ink-soft">
+              The sample workspace is read-only. Sign in to invite clients into a workspace of your
+              own.
+            </p>
+            <Button render={<Link href="/sign-in" />}>Sign in</Button>
+          </div>
+        ) : (
+          // The code stays on screen after it is created, so the caseload refreshes in
+          // the background rather than closing the dialog out from under it.
+          <ClientInvitationForm workspaceSlug={workspaceSlug} onCreated={() => router.refresh()} />
+        )}
       </DialogContent>
     </Dialog>
   );

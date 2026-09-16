@@ -44,11 +44,14 @@ export default async function ClientsPage({
   const account = await requirePortal("professional", workspaceSlug);
 
   // Demo mode has no records behind it, so the sample caseload stands in and the
-  // invitation flow is not offered.
+  // invite button explains why it cannot create anything.
   if (!account) {
     return (
       <>
-        <PageHeading {...heading} />
+        <PageHeading
+          {...heading}
+          actions={<ClientInvitationDialog demo workspaceSlug={workspaceSlug} />}
+        />
         <Card>
           <div className="mb-[18px] flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
             <label className="flex-1">
