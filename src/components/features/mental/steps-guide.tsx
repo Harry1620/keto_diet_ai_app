@@ -52,12 +52,12 @@ export function StepsGuide({ steps, onComplete }: { steps: string[]; onComplete:
             >
               {done[index] ? <Check aria-hidden="true" className="size-3.5" /> : index + 1}
             </span>
-            <p className="flex-1 text-[15px]">{step}</p>
+            <p className="flex-1 text-copy-sm">{step}</p>
             {index === current ? (
               <Button
                 variant="quiet"
                 type="button"
-                className="min-h-9 px-3 py-1.5 text-[13px]"
+                className="min-h-9 px-3 py-1.5 text-detail"
                 onClick={() =>
                   setDone((previous) => previous.map((value, i) => (i === index ? true : value)))
                 }

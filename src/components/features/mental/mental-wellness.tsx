@@ -43,15 +43,15 @@ export function MentalWellness({ children }: { children: React.ReactNode }) {
             {MENTAL_TOOLS.map((tool) => (
               <section
                 key={tool.id}
-                className="grid gap-5 py-7 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8"
+                className="group grid gap-5 px-3 py-8 transition-colors duration-150 hover:bg-surface-strong/60 focus-within:bg-surface-strong/60 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8"
               >
                 <div className="max-w-[62ch]">
-                  <h2 className="text-lg font-[700] tracking-[-0.025em]">{tool.title}</h2>
+                  <h2 className="text-lg font-[700] tracking-title">{tool.title}</h2>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">{tool.description}</p>
-                  <p className="mt-3 text-[13px] font-[700] text-ink-soft">{tool.duration}</p>
+                  <p className="mt-3 text-detail font-[700] text-ink-soft">{tool.duration}</p>
                 </div>
                 <Button
-                  className="justify-self-start dark:text-paper"
+                  className="justify-self-start group-hover:shadow-none dark:text-paper"
                   type="button"
                   onClick={() => setView(tool.id)}
                 >

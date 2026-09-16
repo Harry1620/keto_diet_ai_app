@@ -28,9 +28,9 @@ export function MessageWorkspace({ professional = false }: { professional?: bool
             </Avatar>
             <div className="min-w-0">
               <strong>{conversation.name}</strong>
-              <p className="truncate text-[11px] text-ink-soft">{conversation.preview}</p>
+              <p className="truncate text-caption text-ink-soft">{conversation.preview}</p>
             </div>
-            <small className="text-[11px] text-ink-soft">{conversation.time}</small>
+            <small className="text-caption text-ink-soft">{conversation.time}</small>
           </div>
         ))}
       </aside>
@@ -39,13 +39,13 @@ export function MessageWorkspace({ professional = false }: { professional?: bool
           <h2 className="text-base">{professional ? "Aarav Mehta" : "Dr. Ananya"}</h2>
         </header>
         <div className="grid flex-1 content-end gap-[13px] px-3.5 py-[18px] sm:p-7">
-          <p className="max-w-[88%] rounded-[14px_14px_14px_4px] bg-surface-strong px-[15px] py-3 text-[13px] sm:max-w-[min(520px,80%)]">
+          <p className="max-w-[88%] rounded-[14px_14px_14px_4px] bg-surface-strong px-[15px] py-3 text-detail sm:max-w-[min(520px,80%)]">
             How did the breakfast swap feel this morning?
           </p>
-          <p className="ml-auto max-w-[88%] rounded-[14px_14px_4px_14px] bg-leaf px-[15px] py-3 text-[13px] text-white sm:max-w-[min(520px,80%)]">
+          <p className="ml-auto max-w-[88%] rounded-[14px_14px_4px_14px] bg-leaf px-[15px] py-3 text-detail text-white sm:max-w-[min(520px,80%)]">
             Much easier. I stayed full until lunch and had no energy dip.
           </p>
-          <p className="max-w-[88%] rounded-[14px_14px_14px_4px] bg-surface-strong px-[15px] py-3 text-[13px] sm:max-w-[min(520px,80%)]">
+          <p className="max-w-[88%] rounded-[14px_14px_14px_4px] bg-surface-strong px-[15px] py-3 text-detail sm:max-w-[min(520px,80%)]">
             Good signal. Keep it unchanged for three days so we can compare your check-ins.
           </p>
         </div>

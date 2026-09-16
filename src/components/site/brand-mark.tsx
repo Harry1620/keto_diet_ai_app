@@ -3,7 +3,7 @@ import Link from "next/link";
 export function BrandMark() {
   return (
     <Link
-      className="inline-flex shrink-0 items-center gap-2.5 text-xl font-[780] tracking-[-0.035em]"
+      className="inline-flex shrink-0 items-center gap-2.5 text-xl font-badge tracking-[-0.035em]"
       href="/"
       aria-label="Nourish home"
     >

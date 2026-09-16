@@ -167,7 +167,7 @@ function MealsWorkspace({
           <TabsTrigger value="groceries">Groceries</TabsTrigger>
         </TabsList>
 
-        <Card flat className="flex flex-wrap items-center justify-between gap-4 py-4 text-[13px]">
+        <Card flat className="flex flex-wrap items-center justify-between gap-4 py-4 text-detail">
           <span className="text-ink-soft">
             Generated{" "}
             {new Date(plan.generatedAt).toLocaleDateString(undefined, {
@@ -267,7 +267,7 @@ function ConnectedMeals() {
 function DemoMeals() {
   return (
     <div className="space-y-6">
-      <Card flat className="py-4 text-[13px] text-ink-soft">
+      <Card flat className="py-4 text-detail text-ink-soft">
         {accountsConfigured
           ? "Sample plan. Sign in to generate a week from your own blood report."
           : "Sample plan. Connect Convex to generate a week from your own blood report."}

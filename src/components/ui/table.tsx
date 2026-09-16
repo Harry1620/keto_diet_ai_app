@@ -31,7 +31,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "border-b border-line-strong px-3.5 py-3 text-left text-[11px] uppercase tracking-[0.04em] text-ink-soft",
+        "border-b border-line-strong px-3.5 py-3 text-left text-caption uppercase tracking-[0.04em] text-ink-soft",
         className,
       )}
       {...props}
@@ -43,7 +43,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("border-b border-line px-3.5 py-4 text-[13px]", className)}
+      className={cn("border-b border-line px-3.5 py-4 text-detail", className)}
       {...props}
     />
   );

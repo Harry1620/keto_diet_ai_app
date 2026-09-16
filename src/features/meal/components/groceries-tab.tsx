@@ -78,7 +78,7 @@ export function GroceriesTab({ groceries }: { groceries: GroceryItem[] }) {
                     />
                     <span className="font-medium">{item.name}</span>
                   </span>
-                  <span className="text-ink-soft text-[11px]">
+                  <span className="text-ink-soft text-caption">
                     {item.usedIn} meal{item.usedIn === 1 ? "" : "s"}
                   </span>
                 </label>
