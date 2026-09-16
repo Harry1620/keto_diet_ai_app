@@ -13,12 +13,19 @@ test("professional navigation omits Clients, Messages and Settings", async ({ pa
   }
 });
 
-test("clients are picked from the header switcher", async ({ page }) => {
+test("the header switcher picks one client and offers an invite", async ({ page }) => {
   await page.goto("/pro/nourish-studio");
 
-  await page.getByRole("button", { name: "Switch client" }).click();
-  await expect(page.getByRole("menuitem", { name: "All clients" })).toBeVisible();
+  const switcher = page.getByRole("button", { name: "Switch client" });
+  await expect(switcher).toContainText("Aarav Mehta");
+
+  await switcher.click();
+  await expect(page.getByRole("menuitem", { name: "All clients" })).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Invite client" })).toBeVisible();
+
+  await page.getByRole("menuitem", { name: "Maya Rao" }).click();
+  await expect(page.getByRole("heading", { name: "Maya Rao" })).toBeVisible();
+  await expect(switcher).toContainText("Maya Rao");
 });
 
 test("professional clients, messages and settings routes are gone", async ({ page }) => {

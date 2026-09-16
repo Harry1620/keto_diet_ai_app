@@ -1,17 +1,27 @@
 import { FileAudio, FileText, Link2, Video } from "lucide-react";
+import { NoClients } from "@/components/features/no-clients";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/ui/page-heading";
+import { professionalScope } from "@/features/clients/caseload";
 import { demoSources } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 const icons = { PDF: FileText, URL: Link2, VIDEO: Video, AUDIO: FileAudio };
 
-export default function KnowledgePage() {
+export default async function KnowledgePage({
+  params,
+}: {
+  params: Promise<{ workspaceSlug: string }>;
+}) {
+  const { workspaceSlug } = await params;
+  const { client, demo } = await professionalScope(workspaceSlug);
+  if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
+
   return (
     <>
       <PageHeading
-        title="Build from sources you trust."
+        title={`Sources behind ${client.name}’s plans`}
         description="Add PDFs, web pages, audio, or video. Provider adapters keep ingestion replaceable."
         actions={<Button type="button">Add source</Button>}
       />

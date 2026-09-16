@@ -1,19 +1,18 @@
 import { CircleAlert, FileText, MessageSquareText } from "lucide-react";
 import Link from "next/link";
+import { NoClients } from "@/components/features/no-clients";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { caseloadOptions } from "@/features/clients/caseload";
-import { activeClientId } from "@/lib/identity/active-client";
-import { requirePortal } from "@/lib/identity/server";
+import { professionalScope } from "@/features/clients/caseload";
 
-const caseload = [
-  { label: "Active clients", value: "24", note: "2 joined this month" },
-  { label: "Check-ins due", value: "3", note: "Oldest is 3 days" },
-  { label: "Draft plans", value: "5", note: "2 ready to publish" },
+const engagement = [
+  { label: "Weeks together", value: "6", note: "Started 12 February" },
+  { label: "Check-ins logged", value: "14", note: "Last one 3 days ago" },
+  { label: "Plan versions", value: "4", note: "1 draft awaiting review" },
 ];
 
 export default async function ProfessionalOverviewPage({
@@ -22,37 +21,27 @@ export default async function ProfessionalOverviewPage({
   params: Promise<{ workspaceSlug: string }>;
 }) {
   const { workspaceSlug } = await params;
-  const account = await requirePortal("professional", workspaceSlug);
+  const { client, demo } = await professionalScope(workspaceSlug);
+  if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
+
   const root = `/pro/${workspaceSlug}`;
-  const clients = await caseloadOptions(workspaceSlug, !account);
-  const selectedId = await activeClientId(clients);
-  const selected = clients.find((client) => client.id === selectedId);
   return (
     <>
       <PageHeading
-        title={selected ? selected.name : "Three clients need your attention."}
-        description={
-          selected
-            ? "Follow-ups, plan work, and new signals for the client you have selected."
-            : "A focused view of follow-ups, plan work, and new signals across your caseload."
-        }
-        actions={selected ? <Badge tone="info">Scoped to one client</Badge> : undefined}
+        title={client.name}
+        description="Follow-ups, plan work, and new signals for the client you have in view."
       />
       <div className="grid grid-cols-1 gap-layout md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
         <div className="grid content-start gap-stack">
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>{selected ? "Client status" : "Caseload status"}</CardTitle>
-                <CardDescription>
-                  {selected
-                    ? `Current work with ${selected.name}`
-                    : "Current workload across your caseload"}
-                </CardDescription>
+                <CardTitle>Engagement</CardTitle>
+                <CardDescription>Your work with {client.name}</CardDescription>
               </div>
             </CardHeader>
             <div className="grid">
-              {caseload.map((row) => (
+              {engagement.map((row) => (
                 <div className="border-t border-line py-3.5 first:border-t-0" key={row.label}>
                   <span className="flex items-baseline justify-between gap-stack">
                     <strong className="text-sm">{row.label}</strong>
@@ -67,26 +56,26 @@ export default async function ProfessionalOverviewPage({
             <CardHeader>
               <div>
                 <CardTitle>Attention queue</CardTitle>
-                <CardDescription>Ordered by urgency and recency</CardDescription>
+                <CardDescription>What {client.name} needs from you next</CardDescription>
               </div>
             </CardHeader>
             <Timeline>
               <TimelineItem
                 icon={<CircleAlert />}
-                title="Isha missed her weekly check-in"
-                detail="Mindful routine · last activity 3 days ago"
+                title="Weekly check-in was missed"
+                detail="Last activity 3 days ago"
                 trailing={<Badge tone="attention">Follow up</Badge>}
               />
               <TimelineItem
                 icon={<FileText />}
-                title="Maya’s plan is ready for review"
-                detail="Strength nutrition · draft v4"
+                title="Draft v4 is ready for review"
+                detail="Edited 18 minutes ago"
                 trailing={<Badge tone="info">Review</Badge>}
               />
               <TimelineItem
                 icon={<MessageSquareText />}
-                title="Aarav sent a progress note"
-                detail="Metabolic reset · 16 minutes ago"
+                title="Progress note received"
+                detail="16 minutes ago"
                 trailing={<Badge tone="ready">New</Badge>}
               />
             </Timeline>
@@ -97,12 +86,12 @@ export default async function ProfessionalOverviewPage({
             <CardHeader>
               <div>
                 <CardTitle>This week</CardTitle>
-                <CardDescription>Care operations</CardDescription>
+                <CardDescription>Adherence to the current plan</CardDescription>
               </div>
             </CardHeader>
-            <Progress value={68} aria-label="Weekly review completion" />
+            <Progress value={68} aria-label={`Plan adherence for ${client.name}`} />
             <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">68%</p>
-            <p className="text-detail text-ink-soft">17 of 25 planned reviews complete.</p>
+            <p className="text-detail text-ink-soft">17 of 25 planned actions complete.</p>
           </Card>
           <Card>
             <CardHeader>
@@ -116,7 +105,7 @@ export default async function ProfessionalOverviewPage({
                 className="justify-start"
                 render={<Link href={`${root}/plans`} />}
               >
-                <FileText size={17} /> New plan
+                <FileText size={17} /> Open plans
               </Button>
             </div>
           </Card>

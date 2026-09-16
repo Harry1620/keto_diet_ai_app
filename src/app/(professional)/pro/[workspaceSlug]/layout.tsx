@@ -1,8 +1,6 @@
 import { ClientSwitcher } from "@/components/features/client-switcher";
 import { PortalShell } from "@/components/shells/portal-shell";
-import { caseloadOptions } from "@/features/clients/caseload";
-import { activeClientId } from "@/lib/identity/active-client";
-import { requirePortal } from "@/lib/identity/server";
+import { professionalScope } from "@/features/clients/caseload";
 import { professionalNav } from "@/lib/navigation";
 
 export default async function ProfessionalLayout({
@@ -13,8 +11,7 @@ export default async function ProfessionalLayout({
   params: Promise<{ workspaceSlug: string }>;
 }) {
   const { workspaceSlug } = await params;
-  const account = await requirePortal("professional", workspaceSlug);
-  const clients = await caseloadOptions(workspaceSlug, !account);
+  const { account, clients, client, demo } = await professionalScope(workspaceSlug);
   return (
     <PortalShell
       // The workspace is never switched from here, so its name only labels the
@@ -25,14 +22,14 @@ export default async function ProfessionalLayout({
       switcherSlot={
         <ClientSwitcher
           clients={clients}
-          demo={!account}
-          selectedId={await activeClientId(clients)}
+          demo={demo}
+          selectedId={client?.id}
           workspaceSlug={workspaceSlug}
         />
       }
       nav={professionalNav(workspaceSlug)}
       accent="professional"
-      demo={!account}
+      demo={demo}
     >
       {children}
     </PortalShell>

@@ -1,6 +1,9 @@
+import { NotebookPen } from "lucide-react";
+import { NoClients } from "@/components/features/no-clients";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import {
   Table,
@@ -10,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { professionalScope } from "@/features/clients/caseload";
 
 const plans = [
   {
@@ -35,52 +39,70 @@ const plans = [
   },
 ];
 
-export default function PlansPage() {
+export default async function PlansPage({
+  params,
+}: {
+  params: Promise<{ workspaceSlug: string }>;
+}) {
+  const { workspaceSlug } = await params;
+  const { client, demo } = await professionalScope(workspaceSlug);
+  if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
+
+  // The page is scoped to the selected client, so the client column is gone and only
+  // their plans are listed.
+  const clientPlans = plans.filter((plan) => plan.client === client.name);
   return (
     <>
       <PageHeading
-        title="Draft deliberately. Publish clearly."
+        title={`Plans for ${client.name}`}
         description="Every published plan is immutable, attributable, and distinct from the working draft."
         actions={<Button type="button">New plan</Button>}
       />
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Client</TableHead>
-              <TableHead>Plan</TableHead>
-              <TableHead>Version</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {plans.map((plan) => (
-              <TableRow key={plan.client} className="hover:bg-paper">
-                <TableCell>
-                  <strong>{plan.client}</strong>
-                </TableCell>
-                <TableCell>{plan.name}</TableCell>
-                <TableCell>{plan.version}</TableCell>
-                <TableCell>{plan.updated}</TableCell>
-                <TableCell>
-                  <Badge
-                    tone={
-                      plan.status === "Published"
-                        ? "ready"
-                        : plan.status === "Draft"
-                          ? "quiet"
-                          : "info"
-                    }
-                  >
-                    {plan.status}
-                  </Badge>
-                </TableCell>
+      {clientPlans.length ? (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Plan</TableHead>
+                <TableHead>Version</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+            </TableHeader>
+            <TableBody>
+              {clientPlans.map((plan) => (
+                <TableRow key={plan.name} className="hover:bg-paper">
+                  <TableCell>
+                    <strong>{plan.name}</strong>
+                  </TableCell>
+                  <TableCell>{plan.version}</TableCell>
+                  <TableCell>{plan.updated}</TableCell>
+                  <TableCell>
+                    <Badge
+                      tone={
+                        plan.status === "Published"
+                          ? "ready"
+                          : plan.status === "Draft"
+                            ? "quiet"
+                            : "info"
+                      }
+                    >
+                      {plan.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : (
+        <EmptyState
+          icon={NotebookPen}
+          title={`No plans for ${client.name} yet`}
+          body="Draft one to work through goals, targets, and the weekly structure. Drafts stay private until you publish them."
+          action={<Button type="button">New plan</Button>}
+        />
+      )}
     </>
   );
 }
