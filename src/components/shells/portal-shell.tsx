@@ -14,8 +14,8 @@ import {
   HeartPulse,
   House,
   NotebookPen,
+  PersonStanding,
   Salad,
-  Trophy,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -44,7 +44,7 @@ const portalIcons = {
   home: House,
   plan: NotebookPen,
   meal: Salad,
-  sport: Trophy,
+  sport: PersonStanding,
   users: Users,
 } as const;
 

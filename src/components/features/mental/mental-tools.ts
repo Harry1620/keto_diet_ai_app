@@ -1,4 +1,4 @@
-import { ClipboardCheck, type LucideIcon, Sparkles } from "lucide-react";
+import { ClipboardCheck, HeartPulse, type LucideIcon } from "lucide-react";
 
 export type MentalToolId = "checkin" | "relief";
 
@@ -24,7 +24,7 @@ export const MENTAL_TOOLS: MentalTool[] = [
   },
   {
     id: "relief",
-    icon: Sparkles,
+    icon: HeartPulse,
     title: "Quick relief",
     description:
       "Pick how you feel, then follow a guided breathing, grounding, movement, journaling, or mindfulness exercise.",

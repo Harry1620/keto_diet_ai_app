@@ -3,11 +3,11 @@ import {
   ArrowRight,
   BookOpenCheck,
   Check,
+  ClipboardCheck,
   HeartHandshake,
   LockKeyhole,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 
@@ -41,7 +41,7 @@ const contexts = [
   },
   {
     href: "/pro/demo",
-    icon: Sparkles,
+    icon: ClipboardCheck,
     title: "Professional",
     body: "Clients, approved knowledge, notes, check-ins, drafts, and publication controls.",
     cta: "View workspace",
