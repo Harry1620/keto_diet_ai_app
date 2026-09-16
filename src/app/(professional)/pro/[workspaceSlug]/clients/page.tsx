@@ -2,10 +2,9 @@ import { api } from "@convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import { UserPlus } from "lucide-react";
 import { CaseloadTable } from "@/components/features/caseload-table";
-import { ClientInvitationForm } from "@/components/features/client-invitation-form";
+import { ClientInvitationDialog } from "@/components/features/client-invitation-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -22,7 +21,7 @@ import {
 import { demoClients } from "@/lib/demo-data";
 import { convexToken, requirePortal } from "@/lib/identity/server";
 
-const HEADING = {
+const heading = {
   title: "Your caseload, clearly sorted.",
   description:
     "Find the relationship, recent signal, and next action without opening five screens.",
@@ -43,87 +42,100 @@ export default async function ClientsPage({
   const { workspaceSlug } = await params;
   const account = await requirePortal("professional", workspaceSlug);
 
-  if (account) {
-    const { rows } = await fetchQuery(
-      api.clients.caseload,
-      { workspaceSlug },
-      { token: await convexToken() },
-    );
-    const invited = rows.filter((row) => row.status === "invited").length;
-
+  // Demo mode has no records behind it, so the sample caseload stands in and the
+  // invite button explains why it cannot create anything.
+  if (!account) {
     return (
       <>
-        <PageHeading {...HEADING} />
-        {/* The invitation form is the only way a client enters the caseload, so it
-            lives with the caseload rather than pinned above every workspace page. */}
-        <ClientInvitationForm workspaceSlug={workspaceSlug} />
-        {rows.length === 0 ? (
-          <EmptyState
-            icon={UserPlus}
-            title="No clients yet"
-            body="Create an invitation above and share the code. Your client appears here as soon as it is created, and moves to active once they accept."
-          />
-        ) : (
-          <Card>
-            <p className="mb-[18px] text-detail text-ink-soft">{summary(rows.length, invited)}</p>
-            <CaseloadTable rows={rows} />
-          </Card>
-        )}
+        <PageHeading
+          {...heading}
+          actions={<ClientInvitationDialog demo workspaceSlug={workspaceSlug} />}
+        />
+        <Card>
+          <div className="mb-[18px] flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+            <label className="flex-1">
+              <span className="sr-only">Filter clients</span>
+              <Input placeholder="Filter clients…" />
+            </label>
+            <Select aria-label="Client status" className="w-full sm:w-auto">
+              <option>All statuses</option>
+              <option>Needs check-in</option>
+              <option>On track</option>
+            </Select>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Client</TableHead>
+                <TableHead>Program</TableHead>
+                <TableHead>Last check-in</TableHead>
+                <TableHead>Readiness</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {demoClients.map((client) => (
+                <TableRow key={client.id} className="hover:bg-paper">
+                  <TableCell>
+                    <div className="flex items-center gap-[11px]">
+                      <Avatar>
+                        <AvatarFallback>{client.initials}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <strong className="block">{client.name}</strong>
+                        <small className="block text-ink-soft">{client.id}</small>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>{client.program}</TableCell>
+                  <TableCell>{client.lastCheckIn}</TableCell>
+                  <TableCell>{client.readiness}%</TableCell>
+                  <TableCell>
+                    <Badge tone={client.status === "On track" ? "ready" : "attention"}>
+                      {client.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
       </>
     );
   }
 
+  const { rows } = await fetchQuery(
+    api.clients.caseload,
+    { workspaceSlug },
+    { token: await convexToken() },
+  );
+
+  // Nothing to sort or filter yet: the first invitation is the only useful action.
+  if (!rows.length) {
+    return (
+      <>
+        <PageHeading {...heading} />
+        <EmptyState
+          icon={UserPlus}
+          title="No clients yet"
+          body="Invite your first client with a single-use code. They enter it after signing up, and their caseload row appears here."
+          action={<ClientInvitationDialog workspaceSlug={workspaceSlug} label="Invite client" />}
+        />
+      </>
+    );
+  }
+
+  const invited = rows.filter((row) => row.status === "invited").length;
+
   return (
     <>
-      <PageHeading {...HEADING} actions={<Button type="button">Invite client</Button>} />
+      <PageHeading
+        {...heading}
+        actions={<ClientInvitationDialog workspaceSlug={workspaceSlug} />}
+      />
       <Card>
-        <div className="mb-[18px] flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-          <label className="flex-1">
-            <span className="sr-only">Filter clients</span>
-            <Input placeholder="Filter clients…" />
-          </label>
-          <Select aria-label="Client status" className="w-full sm:w-auto">
-            <option>All statuses</option>
-            <option>Needs check-in</option>
-            <option>On track</option>
-          </Select>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Client</TableHead>
-              <TableHead>Program</TableHead>
-              <TableHead>Last check-in</TableHead>
-              <TableHead>Readiness</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {demoClients.map((client) => (
-              <TableRow key={client.id} className="hover:bg-paper">
-                <TableCell>
-                  <div className="flex items-center gap-[11px]">
-                    <Avatar>
-                      <AvatarFallback>{client.initials}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <strong className="block">{client.name}</strong>
-                      <small className="block text-ink-soft">{client.id}</small>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell>{client.program}</TableCell>
-                <TableCell>{client.lastCheckIn}</TableCell>
-                <TableCell>{client.readiness}%</TableCell>
-                <TableCell>
-                  <Badge tone={client.status === "On track" ? "ready" : "attention"}>
-                    {client.status}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <p className="mb-[18px] text-detail text-ink-soft">{summary(rows.length, invited)}</p>
+        <CaseloadTable rows={rows} />
       </Card>
     </>
   );

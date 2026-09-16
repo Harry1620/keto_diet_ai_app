@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input";
 import { clientInvitationSchema } from "@/features/clients/invitations";
 import { AuthFieldError } from "./auth-form-controls";
 
-export function ClientInvitationForm({ workspaceSlug }: { workspaceSlug: string }) {
+export function ClientInvitationForm({
+  workspaceSlug,
+  onCreated,
+}: {
+  workspaceSlug: string;
+  onCreated?: () => void;
+}) {
   const [code, setCode] = useState("");
   const {
     register,
@@ -26,18 +32,17 @@ export function ClientInvitationForm({ workspaceSlug }: { workspaceSlug: string 
     try {
       const result = await createInvitation(workspaceSlug, email);
       if (result.error) setError("root", { message: result.error });
-      else if (result.code) setCode(result.code);
+      else if (result.code) {
+        setCode(result.code);
+        onCreated?.();
+      }
     } catch {
       setError("root", { message: "Couldn't create the invitation. Please try again." });
     }
   });
   return (
-    <section className="mb-8 max-w-xl rounded-xl border border-line bg-surface p-5">
-      <h2 className="text-xl font-semibold">Invite a client</h2>
-      <p className="mt-2 text-sm text-ink-soft">
-        Create a single-use invitation for their email address. It expires in seven days.
-      </p>
-      <form className="mt-4 grid gap-3" onSubmit={submit} noValidate aria-busy={isSubmitting}>
+    <div>
+      <form className="grid gap-3" onSubmit={submit} noValidate aria-busy={isSubmitting}>
         <label className="grid gap-2 text-sm font-semibold">
           Client email
           <Input
@@ -75,6 +80,6 @@ export function ClientInvitationForm({ workspaceSlug }: { workspaceSlug: string 
           </p>
         </div>
       )}
-    </section>
+    </div>
   );
 }

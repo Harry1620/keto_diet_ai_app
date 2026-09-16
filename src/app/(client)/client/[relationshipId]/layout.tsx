@@ -14,21 +14,13 @@ export default async function ClientLayout({
   return (
     <PortalShell
       contextLabel={account ? "Client" : "Dr. Ananya"}
-      contextDetail="Nutrition program"
       switcher={
         account
           ? account.relationships.map((r) => ({
               href: `/client/${r._id}`,
               label: r.workspaceName,
-              detail: "Nutrition program",
             }))
-          : [
-              {
-                href: `/client/${relationshipId}`,
-                label: "Dr. Ananya",
-                detail: "Nutrition program",
-              },
-            ]
+          : [{ href: `/client/${relationshipId}`, label: "Dr. Ananya" }]
       }
       nav={clientNav(relationshipId)}
       accent="client"
