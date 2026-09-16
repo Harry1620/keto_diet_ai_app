@@ -19,17 +19,29 @@ export function ClientInvitationDialog({
   label = "Add client",
   variant,
   demo = false,
+  open,
+  onOpenChange,
 }: {
   workspaceSlug: string;
   label?: string;
   variant?: React.ComponentProps<typeof Button>["variant"];
   demo?: boolean;
+  // Controlled from the outside when the opener lives somewhere that unmounts on
+  // click, such as a dropdown menu item.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = open !== undefined;
   const router = useRouter();
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button type="button" variant={variant} />}>{label}</DialogTrigger>
+    <Dialog
+      open={controlled ? open : ownOpen}
+      onOpenChange={controlled ? onOpenChange : setOwnOpen}
+    >
+      {!controlled && (
+        <DialogTrigger render={<Button type="button" variant={variant} />}>{label}</DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Invite a client</DialogTitle>

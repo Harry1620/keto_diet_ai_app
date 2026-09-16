@@ -51,6 +51,11 @@ export type PortalIcon = keyof typeof portalIcons;
 export type PortalNavItem = { href: string; label: string; icon: PortalIcon };
 export type PortalSwitcherItem = { href: string; label: string };
 
+// The header context widget. Portals that switch on something other than a link list
+// pass their own control as switcherSlot and reuse this to match the shell.
+export const portalContextClassName =
+  "grid w-full max-w-[240px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]";
+
 export function PortalShell({
   children,
   contextLabel,
@@ -58,6 +63,7 @@ export function PortalShell({
   accent,
   demo = false,
   switcher,
+  switcherSlot,
 }: {
   children: React.ReactNode;
   contextLabel: string;
@@ -65,6 +71,7 @@ export function PortalShell({
   accent: "personal" | "professional" | "client";
   demo?: boolean;
   switcher?: PortalSwitcherItem[];
+  switcherSlot?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -81,8 +88,7 @@ export function PortalShell({
     active: item.href === activeHref,
   }));
 
-  const contextClassName =
-    "grid w-full max-w-[240px] items-center gap-2.5 rounded-[13px] border border-line bg-paper px-3 py-2 text-left md:hidden lg:grid lg:w-[170px] xl:w-[210px]";
+  const contextClassName = portalContextClassName;
   const contextSummary = (
     <>
       <span className="size-[9px] rounded-full bg-context shadow-[0_0_0_4px_color-mix(in_srgb,var(--context)_15%,transparent)]" />
@@ -99,35 +105,36 @@ export function PortalShell({
           {/* Visible on phones, where the bottom bar owns navigation, and again from
               1050px up. Between those the header rail needs the room. Portals without
               anything to switch to show the context as a plain label. */}
-          {switcher?.length ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(contextClassName, "cursor-pointer grid-cols-[12px_1fr_18px]")}
-              >
-                {contextSummary}
-                <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuGroup>
-                  {switcher.map(({ href, label }) => {
-                    const current = pathname === href || pathname.startsWith(`${href}/`);
-                    return (
-                      <DropdownMenuItem
-                        aria-current={current ? "page" : undefined}
-                        key={href}
-                        render={<Link href={href} />}
-                      >
-                        {label}
-                        {current && <Check aria-hidden="true" />}
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className={cn(contextClassName, "grid-cols-[12px_1fr]")}>{contextSummary}</div>
-          )}
+          {switcherSlot ??
+            (switcher?.length ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(contextClassName, "cursor-pointer grid-cols-[12px_1fr_18px]")}
+                >
+                  {contextSummary}
+                  <ChevronDown aria-hidden="true" className="w-4 text-ink-soft" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuGroup>
+                    {switcher.map(({ href, label }) => {
+                      const current = pathname === href || pathname.startsWith(`${href}/`);
+                      return (
+                        <DropdownMenuItem
+                          aria-current={current ? "page" : undefined}
+                          key={href}
+                          render={<Link href={href} />}
+                        >
+                          {label}
+                          {current && <Check aria-hidden="true" />}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <div className={cn(contextClassName, "grid-cols-[12px_1fr]")}>{contextSummary}</div>
+            ))}
 
           {/* Tablet and desktop navigation. The rail scrolls horizontally when the
               destinations exceed the row, with a fade on the trailing edge. */}

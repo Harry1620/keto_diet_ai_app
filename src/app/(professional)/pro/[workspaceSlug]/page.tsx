@@ -1,4 +1,4 @@
-import { CircleAlert, FileText, MessageSquareText, UserPlus } from "lucide-react";
+import { CircleAlert, FileText, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,9 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
+import { caseloadOptions } from "@/features/clients/caseload";
+import { activeClientId } from "@/lib/identity/active-client";
+import { requirePortal } from "@/lib/identity/server";
 
 const caseload = [
   { label: "Active clients", value: "24", note: "2 joined this month" },
@@ -19,21 +22,33 @@ export default async function ProfessionalOverviewPage({
   params: Promise<{ workspaceSlug: string }>;
 }) {
   const { workspaceSlug } = await params;
+  const account = await requirePortal("professional", workspaceSlug);
   const root = `/pro/${workspaceSlug}`;
+  const clients = await caseloadOptions(workspaceSlug, !account);
+  const selectedId = await activeClientId(clients);
+  const selected = clients.find((client) => client.id === selectedId);
   return (
     <>
       <PageHeading
-        title="Three clients need your attention."
-        description="A focused view of follow-ups, plan work, and new signals across your caseload."
-        actions={<Button render={<Link href={`${root}/clients`} />}>Open clients</Button>}
+        title={selected ? selected.name : "Three clients need your attention."}
+        description={
+          selected
+            ? "Follow-ups, plan work, and new signals for the client you have selected."
+            : "A focused view of follow-ups, plan work, and new signals across your caseload."
+        }
+        actions={selected ? <Badge tone="info">Scoped to one client</Badge> : undefined}
       />
       <div className="grid grid-cols-1 gap-layout md:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
         <div className="grid content-start gap-stack">
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Caseload status</CardTitle>
-                <CardDescription>Current workload across Nourish Studio</CardDescription>
+                <CardTitle>{selected ? "Client status" : "Caseload status"}</CardTitle>
+                <CardDescription>
+                  {selected
+                    ? `Current work with ${selected.name}`
+                    : "Current workload across your caseload"}
+                </CardDescription>
               </div>
             </CardHeader>
             <div className="grid">
@@ -93,14 +108,9 @@ export default async function ProfessionalOverviewPage({
             <CardHeader>
               <CardTitle>Quick actions</CardTitle>
             </CardHeader>
+            {/* Inviting a client lives in the header switcher, next to the list it
+                adds to, so it is not duplicated here. */}
             <div className="grid gap-[9px]">
-              <Button
-                variant="secondary"
-                className="justify-start"
-                render={<Link href={`${root}/clients`} />}
-              >
-                <UserPlus size={17} /> Invite client
-              </Button>
               <Button
                 variant="secondary"
                 className="justify-start"
