@@ -11,14 +11,18 @@ export default async function ClientLayout({
 }) {
   const { relationshipId } = await params;
   const account = await requirePortal("client", relationshipId);
+  // The portal belongs to the professional the client is working with, so the header
+  // names them rather than repeating the portal type. requirePortal has already
+  // matched the id against the account's own relationships.
+  const relationship = account?.relationships.find((r) => r._id === relationshipId);
   return (
     <PortalShell
-      contextLabel={account ? "Client" : "Dr. Ananya"}
+      contextLabel={relationship ? relationship.professionalName : "Dr. Ananya"}
       switcher={
         account
           ? account.relationships.map((r) => ({
               href: `/client/${r._id}`,
-              label: r.workspaceName,
+              label: r.professionalName,
             }))
           : [{ href: `/client/${relationshipId}`, label: "Dr. Ananya" }]
       }
