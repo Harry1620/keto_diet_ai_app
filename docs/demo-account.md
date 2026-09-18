@@ -63,6 +63,26 @@ All four share the password `Nourish-Demo-Client-2026!`.
 
 Every relationship has consent granted and status active, which is the state a client reaches by ticking the consent box during onboarding.
 
+### Professional — Second Dietitian Practice
+
+| Field | Value |
+| --- | --- |
+| Email | `demo.professional3+clerk_test@nourishdemo.dev` |
+| Password | `Nourish-Demo-Pro3-2026!` |
+| Clerk user id | `user_3JUugGdjuP20m0t8aLArhY6WJFc` |
+| Account type | Professional, role Dietitian |
+| Workspace | Second Dietitian Practice, slug `second-dietitian-practice` |
+| Caseload | Demo Client Six, Demo Client Seven, and one pending invitation for Demo Client Two |
+
+A second dietitian exists so the one-professional-per-care-role rule is testable. Demo Practice is the other dietitian, so an invitation from one to the other's client is refused, while a coach inviting the same client is not. Its Clerk user was created through the Backend API rather than `/sign-up`, because Clerk's bot protection blocks an automated sign-up; everything after that — onboarding, the role, the workspace — went through the UI.
+
+| Name | Email | Clerk user id | Professional |
+| --- | --- | --- | --- |
+| Demo Client Six | `demo.client6+clerk_test@nourishdemo.dev` | `user_3JUwWUL5G3xFRJXYOPfervy7lTc` | Second Dietitian Practice |
+| Demo Client Seven | `demo.client7+clerk_test@nourishdemo.dev` | `user_3JUwvVn19R6fH4GaFQaJ41gejAo` | Second Dietitian Practice |
+
+Both share the client password above. Each also holds a pending Demo Practice invitation issued before they connected, which is the stale-code case: the code is valid, and the care role check refuses it on `/onboarding`.
+
 ### One stale invitation
 
 Demo Practice also holds a pending invitation for `demo.client1+clerk_test@nourishdemo.dev` with no account behind it. Its code was created and then lost before it could be written down, and only a SHA-256 hash of a code is stored, so it cannot be recovered. There is no mutation that revokes an invitation, so the row stays in the caseload until it expires on 2026-09-25, after which `convex/clients.ts` stops listing it.
