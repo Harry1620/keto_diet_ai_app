@@ -1,7 +1,40 @@
 import { ConvexError, v } from "convex/values";
-import { clientInvitationSchema, transitionInvitation } from "../src/features/clients/invitations";
+import {
+  type CaseloadSeat,
+  clientInvitationSchema,
+  duplicateInvitationReason,
+  transitionInvitation,
+} from "../src/features/clients/invitations";
+import type { Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { activeUser, verifiedIdentity } from "./accounts";
+
+/**
+ * Every email the workspace already holds a seat for, from both populations the
+ * caseload shows: clients with a live relationship, and invitations still pending.
+ */
+async function caseloadSeats(ctx: MutationCtx, workspaceId: Id<"workspaces">, now: number) {
+  const seats: CaseloadSeat[] = [];
+  const relationships = await ctx.db
+    .query("relationships")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+  for (const relationship of relationships) {
+    if (relationship.status === "ended") continue;
+    const client = await ctx.db.get(relationship.clientId);
+    if (!client || client.status === "merged" || client.status === "closed") continue;
+    seats.push({ email: client.email ?? null, kind: "connected" });
+  }
+  // Index prefix scan: by_workspace_client keyed on the workspace alone.
+  const invitations = await ctx.db
+    .query("clientInvitations")
+    .withIndex("by_workspace_client", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+  for (const invitation of invitations)
+    if (invitation.status === "pending" && invitation.expiresAt > now)
+      seats.push({ email: invitation.email, kind: "pending" });
+  return seats;
+}
 
 async function validInvitation(ctx: QueryCtx | MutationCtx, tokenHash: string) {
   const identity = await verifiedIdentity(ctx);
@@ -66,6 +99,9 @@ export const create = mutation({
     if (email === user.email.toLowerCase())
       throw new ConvexError("Use your client's email address.");
     const now = Date.now();
+    const seats = await caseloadSeats(ctx, workspace._id, now);
+    const duplicate = duplicateInvitationReason(email, seats);
+    if (duplicate) throw new ConvexError(duplicate);
     const clientId = await ctx.db.insert("clients", {
       displayName: email,
       email,
