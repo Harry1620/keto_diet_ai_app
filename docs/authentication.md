@@ -49,6 +49,18 @@ Set `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment to the matching Clerk Fro
 
 Vercel builds run `pnpm build:vercel`. With `CONVEX_DEPLOY_KEY` set in Vercel, the build pushes Convex functions to that key's deployment before `next build`, so the site never runs against stale backend functions. Without the key, the build skips Convex and functions must be pushed manually. `convex.json` marks `pdf-parse` as an external Node package; the meal plan action cannot be bundled without it.
 
+## Preview deployments
+
+The key decides which deployment a build writes to, so the Preview scope in Vercel holds a preview deploy key rather than the development one. With a preview key, `convex deploy` creates or reuses a Convex deployment named `preview/<branch>` and `--cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL` hands its URL to `next build`. A branch therefore gets its own backend and its own data, and a schema change on one branch cannot break another.
+
+Variables that name a specific deployment must not reach a preview build. `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL` belong to Development scope alone; left on Preview they point the app at the development deployment the build no longer wrote to. Clerk stays shared: previews use the same development Clerk instance as local work, so Clerk variables can stay on all pre-production environments.
+
+A new preview deployment starts with no environment variables of its own. `convex/auth.config.ts` throws without `CLERK_JWT_ISSUER_DOMAIN`, so that variable and `CLERK_WEBHOOK_SIGNING_SECRET` are set as default environment variables in the Convex project settings, which apply to each deployment as it is created.
+
+Its tables also start empty, so `--preview-run seed:demoRoster` writes the accounts in `docs/demo-account.md` after the functions are pushed. The flag is ignored on a production deploy. A throw inside the seed fails the build after the deployment already exists, so fix the function and redeploy rather than expecting a clean slate.
+
+Clerk webhooks point at one fixed URL and do not reach a preview's `.convex.site` domain. Identity rows a preview needs must come from the seed, not from a webhook.
+
 ## Production Frontend API proxy
 
 The production deployment runs on a Vercel domain, so Clerk cannot issue `clerk.<domain>` DNS records for it and serves the Frontend API through this app instead. `clerkMiddleware()` in `src/proxy.ts` enables `frontendApiProxy` whenever `NEXT_PUBLIC_CLERK_PROXY_URL` is set, forwarding `/__clerk/*` to Clerk with the secret key and client IP headers. The matcher includes `/__clerk/(.*)` so those requests reach the middleware.
