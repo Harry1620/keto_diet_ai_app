@@ -14,6 +14,7 @@ export type CaseloadRow = {
   lastCheckInAt: number | null;
   openTasks: number;
   invitationExpiresAt: number | null;
+  invitationId: Id<"clientInvitations"> | null;
 };
 
 /**
@@ -101,6 +102,7 @@ export const caseload = query({
           status: relationship.status,
           consentStatus: relationship.consentStatus,
           invitationExpiresAt: null,
+          invitationId: null,
           ...(await careSignals(ctx, workspace._id, client._id)),
         }),
       );
@@ -136,6 +138,7 @@ export const caseload = query({
           lastCheckInAt: null,
           openTasks: 0,
           invitationExpiresAt: invitation.expiresAt,
+          invitationId: invitation._id,
         }),
       );
     }

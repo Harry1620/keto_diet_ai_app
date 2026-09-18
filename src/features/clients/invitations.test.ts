@@ -14,6 +14,8 @@ describe("invitations", () => {
     expect(inviteDestination("client", "studio", "abc")).toBe("/client/accept?token=abc"));
   it("makes accepted invitations terminal", () =>
     expect(() => transitionInvitation("accepted", "revoked")).toThrow());
+  it("lets a professional revoke an outstanding invitation", () =>
+    expect(transitionInvitation("pending", "revoked")).toBe("revoked"));
   it("lets a new email through", () =>
     expect(duplicateInvitationReason("new@example.com", [connected, pending])).toBeNull());
   it("refuses an email that is already connected", () =>

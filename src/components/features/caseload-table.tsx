@@ -1,4 +1,5 @@
 import type { CaseloadRow } from "@convex/clients";
+import { InvitationRevokeButton } from "@/components/features/invitation-revoke-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -63,6 +64,9 @@ export function CaseloadTable({ rows }: { rows: CaseloadRow[] }) {
           <TableHead>Program</TableHead>
           <TableHead>Last check-in</TableHead>
           <TableHead>Open tasks</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -102,6 +106,16 @@ export function CaseloadTable({ rows }: { rows: CaseloadRow[] }) {
               </TableCell>
               <TableCell className="tabular-nums">
                 {row.openTasks === 0 ? <span className="text-ink-soft">—</span> : row.openTasks}
+              </TableCell>
+              <TableCell className="text-right">
+                {/* Only an outstanding invitation can be deleted; a connected client is
+                    ended through the relationship, not by removing an invite. */}
+                {row.invitationId && (
+                  <InvitationRevokeButton
+                    email={row.email ?? row.name}
+                    invitationId={row.invitationId}
+                  />
+                )}
               </TableCell>
             </TableRow>
           );
