@@ -26,3 +26,23 @@ export function inviteDestination(kind: InviteKind, workspaceSlug: string, token
     ? `/pro/${workspaceSlug}/accept?token=${token}`
     : `/client/accept?token=${token}`;
 }
+
+/**
+ * A caseload seat as the invite guard sees it: the email it belongs to, and whether
+ * that seat is a connected client or an invitation still waiting to be accepted.
+ */
+export type CaseloadSeat = { email: string | null; kind: "connected" | "pending" };
+
+/**
+ * An email that already holds a seat has nothing left to accept. Inviting it again
+ * mints a second client record that no sign-in can ever resolve, so the caseload
+ * keeps an "Invited" row for someone who is already there. Returns the reason to
+ * refuse, or null when the invitation is new work.
+ */
+export function duplicateInvitationReason(email: string, caseload: readonly CaseloadSeat[]) {
+  const seats = caseload.filter((entry) => entry.email?.toLowerCase() === email.toLowerCase());
+  if (seats.some((seat) => seat.kind === "connected"))
+    return "That client is already on your caseload.";
+  if (seats.length) return "An invitation for that email is already outstanding.";
+  return null;
+}
