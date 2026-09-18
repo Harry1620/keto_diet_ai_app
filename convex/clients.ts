@@ -14,6 +14,7 @@ export type CaseloadRow = {
   lastCheckInAt: number | null;
   openTasks: number;
   invitationExpiresAt: number | null;
+  invitationId: Id<"clientInvitations"> | null;
 };
 
 /**
@@ -101,6 +102,7 @@ export const caseload = query({
           status: relationship.status,
           consentStatus: relationship.consentStatus,
           invitationExpiresAt: null,
+          invitationId: null,
           ...(await careSignals(ctx, workspace._id, client._id)),
         }),
       );
@@ -112,11 +114,19 @@ export const caseload = query({
       .withIndex("by_workspace_client", (q) => q.eq("workspaceId", workspace._id))
       .collect();
     const connectedIds = new Set(connected.map((entry) => entry.clientId));
+    // An invitation sent to someone who is already connected here was answered by the
+    // relationship, not by this record: the client signed in and has nothing left to
+    // accept. Matching on email keeps those rows out of the caseload even when the
+    // invitation minted a second client record before that was refused at creation.
+    const connectedEmails = new Set(
+      connected.flatMap((entry) => (entry.email ? [entry.email.toLowerCase()] : [])),
+    );
     const now = Date.now();
     const pending: CaseloadRow[] = [];
     for (const invitation of invitations) {
       if (invitation.status !== "pending" || invitation.expiresAt <= now) continue;
       if (connectedIds.has(invitation.clientId)) continue;
+      if (connectedEmails.has(invitation.email.toLowerCase())) continue;
       const client = await ctx.db.get(invitation.clientId);
       if (!client) continue;
       pending.push(
@@ -128,6 +138,7 @@ export const caseload = query({
           lastCheckInAt: null,
           openTasks: 0,
           invitationExpiresAt: invitation.expiresAt,
+          invitationId: invitation._id,
         }),
       );
     }

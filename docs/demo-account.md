@@ -85,7 +85,7 @@ Both share the client password above. Each also holds a pending Demo Practice in
 
 ### One stale invitation
 
-Demo Practice also holds a pending invitation for `demo.client1+clerk_test@nourishdemo.dev` with no account behind it. Its code was created and then lost before it could be written down, and only a SHA-256 hash of a code is stored, so it cannot be recovered. There is no mutation that revokes an invitation, so the row stays in the caseload until it expires on 2026-09-25, after which `convex/clients.ts` stops listing it.
+Demo Practice also holds a pending invitation for `demo.client1+clerk_test@nourishdemo.dev` with no account behind it. Its code was created and then lost before it could be written down, and only a SHA-256 hash of a code is stored, so it cannot be recovered. It expires on 2026-09-25, after which `convex/clients.ts` stops listing it. Deleting it from the Clients page is also possible now, so anyone who needs a caseload without it should create their own invitation to delete rather than removing this one.
 
 Numbering starts at client2 because of this. Nothing is missing.
 
@@ -107,7 +107,7 @@ After sign-in each account routes to where its type belongs: a professional to i
 
 ## Adding another client
 
-Sign in as either professional, open the workspace's Clients page, and use the invite button. The dialog shows a single-use code once. **Copy it before doing anything else** — the code is never stored in plain text and the dialog does not show it again, so a lost code means a pending invitation that cannot be used or revoked.
+Sign in as either professional, open the workspace's Clients page, and use the invite button. The dialog shows a single-use code once. **Copy it before doing anything else** — the code is never stored in plain text and the dialog does not show it again, so a lost code means a pending invitation that cannot be used. Delete that row from the Clients page rather than waiting out its expiry.
 
 Then sign out, sign up the client's address, and on `/onboarding` choose Client, paste the code, press Check professional, tick consent, and submit.
 

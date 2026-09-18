@@ -1,5 +1,10 @@
 import { ConvexError, v } from "convex/values";
-import { clientInvitationSchema } from "../src/features/clients/invitations";
+import {
+  type CaseloadSeat,
+  clientInvitationSchema,
+  duplicateInvitationReason,
+  transitionInvitation,
+} from "../src/features/clients/invitations";
 import {
   clientCareRoleConflict,
   occupiesCareRole,
@@ -46,6 +51,33 @@ async function clientForIdentity(ctx: QueryCtx | MutationCtx, clerkUserId: strin
     .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
     .unique();
   return client?.status === "active" ? client : null;
+}
+
+/**
+ * Every email the workspace already holds a seat for, from both populations the
+ * caseload shows: clients with a live relationship, and invitations still pending.
+ */
+async function caseloadSeats(ctx: MutationCtx, workspaceId: Id<"workspaces">, now: number) {
+  const seats: CaseloadSeat[] = [];
+  const relationships = await ctx.db
+    .query("relationships")
+    .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+  for (const relationship of relationships) {
+    if (relationship.status === "ended") continue;
+    const client = await ctx.db.get(relationship.clientId);
+    if (!client || client.status === "merged" || client.status === "closed") continue;
+    seats.push({ email: client.email ?? null, kind: "connected" });
+  }
+  // Index prefix scan: by_workspace_client keyed on the workspace alone.
+  const invitations = await ctx.db
+    .query("clientInvitations")
+    .withIndex("by_workspace_client", (q) => q.eq("workspaceId", workspaceId))
+    .collect();
+  for (const invitation of invitations)
+    if (invitation.status === "pending" && invitation.expiresAt > now)
+      seats.push({ email: invitation.email, kind: "pending" });
+  return seats;
 }
 
 async function validInvitation(ctx: QueryCtx | MutationCtx, tokenHash: string) {
@@ -123,6 +155,9 @@ export const create = mutation({
     const taken = existingClient && (await careRoleConflict(ctx, existingClient._id, user._id));
     if (taken) throw new ConvexError(professionalCareRoleConflict(taken));
     const now = Date.now();
+    const seats = await caseloadSeats(ctx, workspace._id, now);
+    const duplicate = duplicateInvitationReason(email, seats);
+    if (duplicate) throw new ConvexError(duplicate);
     const clientId = await ctx.db.insert("clients", {
       displayName: email,
       email,
@@ -141,6 +176,39 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+/**
+ * Revoking is the only way out of a pending invitation before it expires: the code
+ * is stored as a hash, so an invite whose code was lost cannot be resent or used,
+ * and without this it sits in the caseload for a week looking like a live lead.
+ */
+export const revoke = mutation({
+  args: { invitationId: v.id("clientInvitations") },
+  handler: async (ctx, args) => {
+    const { user } = await activeUser(ctx);
+    const invitation = await ctx.db.get(args.invitationId);
+    if (!invitation) throw new ConvexError("This invitation is no longer available.");
+    const member = await ctx.db
+      .query("workspaceMembers")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", invitation.workspaceId).eq("userId", user._id),
+      )
+      .unique();
+    if (!member || member.role === "assistant") throw new ConvexError("Workspace access denied.");
+    if (invitation.status !== "pending")
+      throw new ConvexError("This invitation has already been used or revoked.");
+    const now = Date.now();
+    await ctx.db.patch(invitation._id, {
+      status: transitionInvitation("pending", "revoked"),
+      updatedAt: now,
+    });
+    // The placeholder client row exists only to carry the invited email. Once the
+    // invitation is gone it has nothing behind it, so it closes with the invite.
+    const client = await ctx.db.get(invitation.clientId);
+    if (client?.status === "invited" && !client.clerkUserId)
+      await ctx.db.patch(client._id, { status: "closed", updatedAt: now });
   },
 });
 

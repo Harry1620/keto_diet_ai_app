@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { type ProfileInput, profileSchema } from "@/features/identity/profile";
@@ -65,6 +66,16 @@ export async function createInvitation(workspaceSlug: string, email: string) {
       { token },
     );
     return { code };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
+
+export async function revokeInvitation(invitationId: Id<"clientInvitations">) {
+  const token = await convexToken();
+  try {
+    await fetchMutation(api.invitations.revoke, { invitationId }, { token });
+    return {};
   } catch (error) {
     return { error: errorMessage(error) };
   }
