@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { clientInvitationSchema } from "../src/features/clients/invitations";
+import { clientInvitationSchema, transitionInvitation } from "../src/features/clients/invitations";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { activeUser, verifiedIdentity } from "./accounts";
 
@@ -84,6 +84,39 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+/**
+ * Revoking is the only way out of a pending invitation before it expires: the code
+ * is stored as a hash, so an invite whose code was lost cannot be resent or used,
+ * and without this it sits in the caseload for a week looking like a live lead.
+ */
+export const revoke = mutation({
+  args: { invitationId: v.id("clientInvitations") },
+  handler: async (ctx, args) => {
+    const { user } = await activeUser(ctx);
+    const invitation = await ctx.db.get(args.invitationId);
+    if (!invitation) throw new ConvexError("This invitation is no longer available.");
+    const member = await ctx.db
+      .query("workspaceMembers")
+      .withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", invitation.workspaceId).eq("userId", user._id),
+      )
+      .unique();
+    if (!member || member.role === "assistant") throw new ConvexError("Workspace access denied.");
+    if (invitation.status !== "pending")
+      throw new ConvexError("This invitation has already been used or revoked.");
+    const now = Date.now();
+    await ctx.db.patch(invitation._id, {
+      status: transitionInvitation("pending", "revoked"),
+      updatedAt: now,
+    });
+    // The placeholder client row exists only to carry the invited email. Once the
+    // invitation is gone it has nothing behind it, so it closes with the invite.
+    const client = await ctx.db.get(invitation.clientId);
+    if (client?.status === "invited" && !client.clerkUserId)
+      await ctx.db.patch(client._id, { status: "closed", updatedAt: now });
   },
 });
 
