@@ -113,12 +113,20 @@ Then sign out, sign up the client's address, and on `/onboarding` choose Client,
 
 ## Development environment only
 
-Preview deployments run against the development Clerk instance `wired-drum-4049` and the development Convex deployment `youthful-weasel-728`, the same pair `.env.local` points at. These users exist only in that Clerk instance, and their profile, workspace, client, and relationship rows exist only in that Convex deployment.
+These users exist only in the development Clerk instance `wired-drum-4049`, which `.env.local` and every preview deployment point at.
 
 Production uses a separate Clerk instance and a separate Convex deployment, and neither carries these users. These credentials will not sign in on production, and the `424242` code is a development-instance behaviour that production rejects. Do not create these accounts on production to make this document accurate; use a real account there instead.
 
 ## Shared state
 
-Every reviewer and every agent sees the same rows. Anything one of them does from these accounts is what the next one opens: an invitation sent, a client accepted, a plan published, a check-in submitted.
+On the development deployment `youthful-weasel-728`, every reviewer and every agent sees the same rows. Anything one of them does from these accounts is what the next one opens: an invitation sent, a client accepted, a plan published, a check-in submitted.
 
 Work that needs a clean starting point should create its own account rather than reset one of these. Work that changes one of these accounts on purpose should say so here in the same change.
+
+## On a preview deployment
+
+A pull request gets its own Convex deployment with empty tables, so the Clerk users above sign in and find nothing behind them. `convex/seed.ts` writes what they need: the three profiles, both workspaces with their owner membership, the four clients, and the four active consented relationships. It runs as `--preview-run seed:demoRoster` during the preview build and is idempotent, so a rebuild on the same branch reuses the rows rather than duplicating them.
+
+Two differences from development are worth knowing before reading a preview as a bug. The relationship ids in the roster table are development ids, so a client's landing path differs on every preview; the seed logs the paths it created, and signing in routes there anyway. The stale invitation is not seeded, because only a hash of its lost code was ever stored, so a preview caseload shows four clients and no pending row.
+
+The seed writes rows directly, which the conventions above forbid for the roster itself. It is allowed here because a preview is disposable and the alternative is a deployment nobody can sign into. Anything the seed cannot produce still has to be created through the UI on the preview.

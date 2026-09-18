@@ -11,7 +11,7 @@
     "dev": "next dev",
     "env:pull": "vercel env pull .env.local --environment=development",
     "build": "next build",
-    "build:vercel": "if [ -n \"$CONVEX_DEPLOY_KEY\" ]; then convex deploy --cmd 'pnpm build' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL; else pnpm build; fi",
+    "build:vercel": "if [ -n \"$CONVEX_DEPLOY_KEY\" ]; then convex deploy --cmd 'pnpm build' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --preview-run seed:demoRoster; else pnpm build; fi",
     "start": "next start",
     "lint": "biome lint src convex scripts tests",
     "check": "biome check src convex scripts tests",
