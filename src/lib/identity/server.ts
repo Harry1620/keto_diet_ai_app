@@ -1,7 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { api } from "@convex/_generated/api";
-import { fetchQuery } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
 import { clerkConfigured } from "./clerk";
 
@@ -31,6 +31,12 @@ export async function requireProfile() {
   if (!clerkConfigured()) return null;
   const account = await currentAccount();
   if (!account) redirect("/onboarding");
+  // A professional is never asked to create a workspace. Onboarding provisions one,
+  // and this covers accounts that predate that or whose provisioning did not land.
+  if (account.user.profile.type === "professional" && !account.workspaces.length) {
+    await fetchMutation(api.accounts.provisionWorkspace, {}, { token: await convexToken() });
+    return (await currentAccount()) ?? account;
+  }
   return account;
 }
 
@@ -38,8 +44,10 @@ type Account = NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 
 // Where a signed-in account belongs, based on the type it was set up with.
 export function accountHome(account: Account) {
+  // requireProfile provisions a workspace for any professional missing one, so the
+  // fallback here only covers an account read that has not been through it.
   if (account.user.profile.type === "professional")
-    return account.workspaces[0] ? `/pro/${account.workspaces[0].slug}` : "/professional-setup";
+    return account.workspaces[0] ? `/pro/${account.workspaces[0].slug}` : "/onboarding";
   if (account.user.profile.type === "client")
     return account.relationships[0] ? `/client/${account.relationships[0]._id}` : "/onboarding";
   return "/personal";

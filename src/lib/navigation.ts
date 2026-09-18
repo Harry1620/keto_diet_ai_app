@@ -12,7 +12,6 @@ export function professionalNav(workspaceSlug: string): PortalNavItem[] {
   const root = `/pro/${workspaceSlug}`;
   return [
     { href: root, label: "Overview", icon: "gauge" },
-    { href: `${root}/clients`, label: "Clients", icon: "users" },
     { href: `${root}/knowledge`, label: "Knowledge", icon: "book" },
     { href: `${root}/plans`, label: "Plans", icon: "plan" },
   ];

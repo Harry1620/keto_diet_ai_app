@@ -49,7 +49,13 @@ export async function completeProfile(input: ProfileInput, code: string, consent
       );
       return { destination: `/client/${id}` };
     }
-    return { destination: type === "professional" ? "/professional-setup" : "/personal" };
+    // Professionals never name a practice by hand: the workspace is provisioned here
+    // and they land straight in it.
+    if (type === "professional") {
+      const slug = await fetchMutation(api.accounts.provisionWorkspace, {}, { token });
+      return { destination: `/pro/${slug}` };
+    }
+    return { destination: "/personal" };
   } catch (error) {
     return { error: errorMessage(error) };
   }
@@ -65,15 +71,6 @@ export async function createInvitation(workspaceSlug: string, email: string) {
       { token },
     );
     return { code };
-  } catch (error) {
-    return { error: errorMessage(error) };
-  }
-}
-
-export async function finishProfessionalSetup(name: string) {
-  const token = await convexToken();
-  try {
-    return { slug: await fetchMutation(api.accounts.provisionWorkspace, { name }, { token }) };
   } catch (error) {
     return { error: errorMessage(error) };
   }

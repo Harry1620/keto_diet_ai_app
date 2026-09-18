@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/site/brand-mark";
 import { cn } from "@/lib/utils";
 
-type AuthStage = "sign-in" | "sign-up" | "profile" | "workspace";
+type AuthStage = "sign-in" | "sign-up" | "profile";
 
 export function AuthShell({
   children,
@@ -17,7 +17,9 @@ export function AuthShell({
   description: string;
   stage?: AuthStage;
 }) {
-  const step = stage === "sign-up" ? 0 : stage === "profile" ? 1 : 2;
+  // Setup ends at the profile: a professional workspace is provisioned for the
+  // account, so there is no workspace step to walk through.
+  const step = stage === "sign-up" ? 0 : 1;
   return (
     <main className="relative isolate grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
       <div
@@ -53,7 +55,7 @@ export function AuthShell({
               className="mb-[30px] flex list-none items-center justify-center gap-2 p-0 min-[421px]:gap-3"
               aria-label="Account setup progress"
             >
-              {["Account", "Profile", "Workspace"].map((label, index) => (
+              {["Account", "Profile"].map((label, index) => (
                 <li
                   key={label}
                   aria-current={index === step ? "step" : undefined}

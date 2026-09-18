@@ -113,7 +113,9 @@ export const saveProfile = mutation({
 });
 
 export const provisionWorkspace = mutation({
-  args: { name: v.string() },
+  // The name is optional because a professional account provisions its workspace on
+  // its own, without a setup step that could ask for one.
+  args: { name: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const { user } = await activeUser(ctx);
     if (user.profile.type !== "professional")
@@ -128,9 +130,14 @@ export const provisionWorkspace = mutation({
       const workspace = await ctx.db.get(membership.workspaceId);
       if (workspace?.status === "active") return workspace.slug;
     }
-    const parsed = workspaceNameSchema.safeParse(args.name);
-    if (!parsed.success) throw new ConvexError(parsed.error.issues[0].message);
-    const name = parsed.data;
+    const parsed = workspaceNameSchema.safeParse(
+      args.name ?? `${user.displayName} practice`.trim(),
+    );
+    // A caller that chose a name hears why it was rejected. A derived name never
+    // blocks provisioning, so an unusable display name falls back to a generic one.
+    if (!parsed.success && args.name !== undefined)
+      throw new ConvexError(parsed.error.issues[0].message);
+    const name = parsed.success ? parsed.data : "My practice";
     // Slugs are the /pro/<slug> segment and must stay unique across workspaces.
     const base = workspaceSlug(name);
     let slug = base;

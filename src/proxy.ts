@@ -6,7 +6,6 @@ const protectedRoute = createRouteMatcher([
   "/client(.*)",
   "/onboarding(.*)",
   "/account(.*)",
-  "/professional-setup(.*)",
 ]);
 // The demo tours render sample data for signed-out visitors. /personal is left to
 // requirePortal, which shows the demo when there is no session.
