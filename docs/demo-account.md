@@ -1,6 +1,6 @@
 # Demo accounts
 
-Shared accounts exist so a reviewer or an agent can open a preview deployment and exercise a flow without creating a workspace first. They cover all three account types, and two of them are connected to each other, so a change that only shows up across a professional/client boundary can be seen end to end.
+Shared accounts exist so a reviewer or an agent can open a preview deployment and exercise a flow without creating a workspace first. They cover all three account types, and six of them are connected in pairs across a professional/client boundary, so a change that only shows up on one side of that boundary can be seen end to end.
 
 These are development-only accounts; see the environment note below before assuming they work anywhere else.
 
@@ -12,7 +12,19 @@ The accounts below are real Clerk users with real Convex rows behind them. Signi
 
 ## Roster
 
-Every account is created by signing up through the UI, not by writing rows directly, so this roster only lists what the product itself produced.
+Every account was created by signing up through the UI, not by writing rows directly, so this roster only lists what the product itself produced. Each client below accepted an invitation its professional generated, which is what created the relationship it lands on.
+
+### Personal — Demo Personal
+
+| Field | Value |
+| --- | --- |
+| Email | `demo.personal+clerk_test@nourishdemo.dev` |
+| Password | `Nourish-Demo-Personal-2026!` |
+| Clerk user id | `user_3JUmNVhwosby5nZSiefmwfPSdxj` |
+| Account type | Personal |
+| Lands on | `/personal` |
+
+No professional can see anything in this account. It is the one to use for a change that has to behave the same without a relationship behind it.
 
 ### Professional — Demo Practice
 
@@ -23,12 +35,39 @@ Every account is created by signing up through the UI, not by writing rows direc
 | Clerk user id | `user_3JUfR63ec79RfLj8suN0eYIUhmk` |
 | Account type | Professional, role Dietitian |
 | Workspace | Demo Practice, slug `demo-practice` |
+| Caseload | Demo Client Two, Demo Client Three, and one expired invitation (below) |
 
-Its caseload is empty until the paired client accounts below are created.
+### Professional — Demo Coaching
 
-### Remaining accounts
+| Field | Value |
+| --- | --- |
+| Email | `demo.professional2+clerk_test@nourishdemo.dev` |
+| Password | `Nourish-Demo-Pro2-2026!` |
+| Clerk user id | `user_3JUlmK5SGRVgOk2rEVqxeoghR8U` |
+| Account type | Professional, role Coach |
+| Workspace | Demo Coaching, slug `demo-coaching` |
+| Caseload | Demo Client Four, Demo Client Five |
 
-One personal account, a second professional with its own workspace, and four client accounts split across the two workspaces. Added here once they have been created through the preview deployment for this pull request.
+Two professionals exist so that workspace isolation is testable: anything Demo Coaching can see about its own clients, Demo Practice must not.
+
+### Clients
+
+All four share the password `Nourish-Demo-Client-2026!`.
+
+| Name | Email | Clerk user id | Professional | Lands on |
+| --- | --- | --- | --- | --- |
+| Demo Client Two | `demo.client2+clerk_test@nourishdemo.dev` | `user_3JUmUot1mXTEtFjaL2h74LEwvYg` | Demo Practice | `/client/nh77vnk981m64xntq7jjhs76zx8eneb8` |
+| Demo Client Three | `demo.client3+clerk_test@nourishdemo.dev` | `user_3JUme1auuvgGy1Ee4AdUvuHzVf2` | Demo Practice | `/client/nh7e315msncwr11ecys6a62xbd8enfr4` |
+| Demo Client Four | `demo.client4+clerk_test@nourishdemo.dev` | `user_3JUmmL0QTZPT66nDrmHfh8ZqxK4` | Demo Coaching | `/client/nh7b1cke1gt0qndxdkjk1y36xx8enbxy` |
+| Demo Client Five | `demo.client5+clerk_test@nourishdemo.dev` | `user_3JUmuhibDZrdW6wZWHPneTAaPba` | Demo Coaching | `/client/nh7f15mzvp623bx9qrf6vtdtps8enq9e` |
+
+Every relationship has consent granted and status active, which is the state a client reaches by ticking the consent box during onboarding.
+
+### One stale invitation
+
+Demo Practice also holds a pending invitation for `demo.client1+clerk_test@nourishdemo.dev` with no account behind it. Its code was created and then lost before it could be written down, and only a SHA-256 hash of a code is stored, so it cannot be recovered. There is no mutation that revokes an invitation, so the row stays in the caseload until it expires on 2026-09-25, after which `convex/clients.ts` stops listing it.
+
+Numbering starts at client2 because of this. Nothing is missing.
 
 ## Conventions
 
@@ -45,6 +84,12 @@ Anything added to this roster later should follow the same three rules, because 
 Open the preview link, enter the email and password, and continue. Clerk asks for an email verification code on each new device or browser profile; enter `424242`.
 
 After sign-in each account routes to where its type belongs: a professional to its workspace, a client to its relationship, a personal account to `/personal`. Onboarding and practice setup are already complete and do not run again.
+
+## Adding another client
+
+Sign in as either professional, open the workspace's Clients page, and use the invite button. The dialog shows a single-use code once. **Copy it before doing anything else** — the code is never stored in plain text and the dialog does not show it again, so a lost code means a pending invitation that cannot be used or revoked.
+
+Then sign out, sign up the client's address, and on `/onboarding` choose Client, paste the code, press Check professional, tick consent, and submit.
 
 ## Development environment only
 
