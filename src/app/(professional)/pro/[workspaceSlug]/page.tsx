@@ -3,6 +3,7 @@ import type { CaseloadRow } from "@convex/clients";
 import { fetchQuery } from "convex/nextjs";
 import { CircleAlert, Clock, FileText, MessageSquareText, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
+import { ClientInvitationDialog } from "@/components/features/client-invitation-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,11 +86,7 @@ export default async function ProfessionalOverviewPage({
           icon={Users}
           title="No clients yet"
           body="Invite your first client and their program, latest check-in, and anything needing your attention will appear on this page."
-          action={
-            <Button render={<Link href={`${root}/clients`} />}>
-              <UserPlus size={17} /> Invite a client
-            </Button>
-          }
+          action={<ClientInvitationDialog workspaceSlug={workspaceSlug} label="Invite a client" />}
         />
       );
     }
