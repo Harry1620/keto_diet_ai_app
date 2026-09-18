@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { professionalScope } from "@/features/clients/caseload";
-import { demoSources } from "@/lib/demo-data";
+import { demoDetail, demoSources } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
 const icons = { PDF: FileText, URL: Link2, VIDEO: Video, AUDIO: FileAudio };
@@ -19,9 +19,11 @@ export default async function KnowledgePage({
   const { client, demo } = await professionalScope(workspaceSlug);
   if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
 
-  // Sample sources belong to demo mode. A signed-in workspace ingests its own, so it
-  // starts empty instead of being shown evidence it never approved.
-  const sources = demo ? demoSources : [];
+  // Sample sources belong to demo mode, narrowed to the evidence behind this client's
+  // plans. A signed-in workspace ingests its own, so it starts empty instead of being
+  // shown evidence it never approved.
+  const approved = demo ? (demoDetail(client.id)?.sources ?? []) : [];
+  const sources = demoSources.filter((source) => approved.includes(source.id));
 
   return (
     <>

@@ -9,15 +9,16 @@ import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { professionalScope } from "@/features/clients/caseload";
+import { demoDetail } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
-const engagement = [
-  { label: "Weeks together", value: "6", note: "Started 12 February" },
-  { label: "Check-ins logged", value: "14", note: "Last one 3 days ago" },
-  { label: "Plan versions", value: "4", note: "1 draft awaiting review" },
-];
-
 const STALE_DAYS = 7;
+
+const demoIcons = {
+  "check-in": <CircleAlert />,
+  plan: <FileText />,
+  message: <MessageSquareText />,
+};
 
 function daysSince(timestamp: number) {
   return Math.round((Date.now() - timestamp) / 86_400_000);
@@ -82,9 +83,10 @@ export default async function ProfessionalOverviewPage({
   if (!client) return <NoClients demo={demo} workspaceSlug={workspaceSlug} />;
 
   const root = `/pro/${workspaceSlug}`;
+  // Demo mode has no records, so the page reads from the sample caseload. Either way
+  // every figure below belongs to the client selected in the header.
+  const sample = demo ? demoDetail(client.id) : null;
 
-  // Demo mode has no records behind the selected client, so it narrates a sample
-  // engagement. A signed-in workspace reports the client's own care signals.
   const signals = row
     ? [
         {
@@ -106,7 +108,7 @@ export default async function ProfessionalOverviewPage({
           numeric: true,
         },
       ]
-    : engagement.map((entry) => ({ ...entry, numeric: true }));
+    : (sample?.engagement ?? []).map((entry) => ({ ...entry, numeric: true }));
   const reason = row ? attention(row) : null;
 
   return (
@@ -163,24 +165,17 @@ export default async function ProfessionalOverviewPage({
               )
             ) : (
               <Timeline>
-                <TimelineItem
-                  icon={<CircleAlert />}
-                  title="Weekly check-in was missed"
-                  detail="Last activity 3 days ago"
-                  trailing={<Badge tone="attention">Follow up</Badge>}
-                />
-                <TimelineItem
-                  icon={<FileText />}
-                  title="Draft v4 is ready for review"
-                  detail="Edited 18 minutes ago"
-                  trailing={<Badge tone="info">Review</Badge>}
-                />
-                <TimelineItem
-                  icon={<MessageSquareText />}
-                  title="Progress note received"
-                  detail="16 minutes ago"
-                  trailing={<Badge tone="ready">New</Badge>}
-                />
+                {(sample?.attention ?? []).map((item) => (
+                  <TimelineItem
+                    key={item.title}
+                    icon={demoIcons[item.kind]}
+                    title={item.title}
+                    detail={item.detail}
+                    // A draft waiting on you opens the draft.
+                    href={"planId" in item ? `${root}/plans/${item.planId}` : undefined}
+                    trailing={<Badge tone={item.tone}>{item.label}</Badge>}
+                  />
+                ))}
               </Timeline>
             )}
           </Card>
@@ -216,9 +211,14 @@ export default async function ProfessionalOverviewPage({
                   <CardDescription>Adherence to the current plan</CardDescription>
                 </div>
               </CardHeader>
-              <Progress value={68} aria-label={`Plan adherence for ${client.name}`} />
-              <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">68%</p>
-              <p className="text-detail text-ink-soft">17 of 25 planned actions complete.</p>
+              <Progress
+                value={sample?.adherence.value ?? 0}
+                aria-label={`Plan adherence for ${client.name}`}
+              />
+              <p className="mt-stack text-[38px] font-metric tracking-[-0.045em]">
+                {sample?.adherence.value ?? 0}%
+              </p>
+              <p className="text-detail text-ink-soft">{sample?.adherence.note}</p>
             </Card>
           )}
           <Card>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 function Timeline({ className, ...props }: React.ComponentProps<"div">) {
@@ -8,6 +9,7 @@ function TimelineItem({
   icon,
   title,
   detail,
+  href,
   meta,
   trailing,
   className,
@@ -16,6 +18,7 @@ function TimelineItem({
   icon: React.ReactNode;
   title: string;
   detail: string;
+  href?: string;
   meta?: string;
   trailing?: React.ReactNode;
 }) {
@@ -25,6 +28,9 @@ function TimelineItem({
       className={cn(
         "grid grid-cols-[34px_minmax(0,1fr)] items-start gap-3 border-t border-line py-[17px] first:border-t-0",
         "sm:grid-cols-[36px_minmax(0,1fr)_auto]",
+        // An item that leads somewhere is clickable across its whole row, not just on
+        // the few words of its title.
+        href && "relative hover:bg-paper",
         className,
       )}
       {...props}
@@ -33,7 +39,15 @@ function TimelineItem({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="mb-[3px] mt-px text-sm">{title}</h3>
+        <h3 className="mb-[3px] mt-px text-sm">
+          {href ? (
+            <Link className="after:absolute after:inset-0 hover:underline" href={href}>
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </h3>
         <p className="text-xs text-ink-soft">{detail}</p>
       </div>
       {meta || trailing ? (

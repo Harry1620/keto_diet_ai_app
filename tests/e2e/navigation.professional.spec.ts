@@ -28,6 +28,35 @@ test("the header switcher picks one client and offers an invite", async ({ page 
   await expect(switcher).toContainText("Maya Rao");
 });
 
+test("overview figures follow the selected client", async ({ page }) => {
+  await page.goto("/pro/nourish-studio");
+
+  await expect(page.getByText("Started 4 January")).toBeVisible();
+  await expect(page.getByText("21 of 25 planned actions complete.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Switch client" }).click();
+  await page.getByRole("menuitem", { name: "Isha Kapoor" }).click();
+
+  await expect(page.getByText("Started 27 August")).toBeVisible();
+  await expect(page.getByText("15 of 25 planned actions complete.")).toBeVisible();
+  await expect(page.getByText("Started 4 January")).toHaveCount(0);
+});
+
+test("a draft waiting on review opens from the overview and the plans table", async ({ page }) => {
+  await page.goto("/pro/nourish-studio");
+  await page.getByRole("button", { name: "Switch client" }).click();
+  await page.getByRole("menuitem", { name: "Maya Rao" }).click();
+  // The switch refreshes the tree, so wait for her page before following a link on it.
+  await expect(page.getByRole("heading", { name: "Maya Rao" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Draft v4 is ready for review" }).click();
+  await expect(page.getByRole("heading", { name: "Build phase" })).toBeVisible();
+
+  await page.getByRole("link", { name: "All plans" }).click();
+  await page.getByRole("link", { name: "Ready for review" }).click();
+  await expect(page.getByRole("heading", { name: "Build phase" })).toBeVisible();
+});
+
 test("professional clients, messages and settings routes are gone", async ({ page }) => {
   for (const path of [
     "/pro/nourish-studio/clients",
