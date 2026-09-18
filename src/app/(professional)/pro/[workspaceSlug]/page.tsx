@@ -81,22 +81,16 @@ export default async function ProfessionalOverviewPage({
 
     if (rows.length === 0) {
       return (
-        <>
-          <PageHeading
-            title="Your workspace is ready."
-            description="Follow-ups, plan work, and new client signals collect here once your caseload starts."
-          />
-          <EmptyState
-            icon={Users}
-            title="No clients yet"
-            body="Invite your first client and their program, latest check-in, and anything needing your attention will appear on this page."
-            action={
-              <Button render={<Link href={`${root}/clients`} />}>
-                <UserPlus size={17} /> Invite a client
-              </Button>
-            }
-          />
-        </>
+        <EmptyState
+          icon={Users}
+          title="No clients yet"
+          body="Invite your first client and their program, latest check-in, and anything needing your attention will appear on this page."
+          action={
+            <Button render={<Link href={`${root}/clients`} />}>
+              <UserPlus size={17} /> Invite a client
+            </Button>
+          }
+        />
       );
     }
 
