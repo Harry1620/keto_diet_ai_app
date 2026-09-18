@@ -1,5 +1,4 @@
 import { ArrowLeft, Check, Leaf } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/site/brand-mark";
 import { cn } from "@/lib/utils";
@@ -19,20 +18,7 @@ export function AuthShell({
 }) {
   const step = stage === "sign-up" ? 0 : stage === "profile" ? 1 : 2;
   return (
-    <main className="relative isolate grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
-      <div
-        className="pointer-events-none fixed bottom-0 right-0 -z-10 h-[75svh] w-screen opacity-[0.055] [mask-image:linear-gradient(to_bottom,transparent_25%,black)] lg:h-[min(86svh,980px)] lg:w-[min(50vw,760px)] lg:opacity-[0.16] lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,transparent_8%,black_82%),linear-gradient(to_bottom,transparent,black_65%)]"
-        aria-hidden="true"
-      >
-        <Image
-          src="/images/nourish-keto-table.png"
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          className="object-cover object-[left_70%]"
-        />
-      </div>
+    <main className="grid min-h-svh grid-cols-1 bg-paper" data-stage={stage}>
       <section
         className="relative z-10 flex min-h-svh min-w-0 flex-col px-5 pb-6 pt-7 min-[421px]:px-[clamp(24px,5vw,80px)]"
         aria-labelledby="auth-title"
