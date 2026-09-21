@@ -5,10 +5,8 @@ import { useState } from "react";
 import { InsightsView } from "@/components/features/mental/wellness-insights";
 import { OptionalStep } from "@/components/features/mental/wellness-optional-step";
 import { RatingQuestion } from "@/components/features/mental/wellness-rating-question";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import {
   emptyCheckIn,
   generateInsights,
@@ -65,7 +63,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-8">
       <Button
         variant="secondary"
         type="button"
@@ -77,7 +75,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
       </Button>
 
       <Card
-        className="grid gap-6"
+        className="grid gap-8 p-6 sm:p-8"
         render={
           <form
             onSubmit={(event) => {
@@ -91,17 +89,12 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
         <CardHeader>
           <div>
             <CardTitle>{step.title}</CardTitle>
-            <CardDescription>{step.description}</CardDescription>
+            <CardDescription className="mt-2">{step.description}</CardDescription>
           </div>
-          <Badge tone="quiet">
+          <p className="text-[13px] font-[700] text-ink-soft">
             Step {stepIndex + 1} of {WELLNESS_STEPS.length}
-          </Badge>
+          </p>
         </CardHeader>
-
-        <Progress
-          value={((stepIndex + 1) / WELLNESS_STEPS.length) * 100}
-          aria-label="Check-in progress"
-        />
 
         {step.id === "optional" ? (
           <OptionalStep
@@ -121,7 +114,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
             }
           />
         ) : (
-          <CardContent className="grid gap-6">
+          <CardContent className="grid gap-8">
             {stepQuestions.map((question) => (
               <RatingQuestion
                 key={question.id}
