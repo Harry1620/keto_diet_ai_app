@@ -330,3 +330,40 @@ export function validateCheckIn(checkIn: WellnessCheckIn): { valid: boolean; err
 
   return { valid: errors.length === 0, errors };
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Rebuilds a check-in from a stored draft. Anything missing or malformed falls
+ * back to the empty value, so a stale or edited draft cannot break the form.
+ */
+export function restoreCheckIn(raw: unknown): WellnessCheckIn {
+  const checkIn = emptyCheckIn();
+  if (!isRecord(raw)) return checkIn;
+
+  for (const question of WELLNESS_QUESTIONS) {
+    const section = raw[question.section];
+    const value = isRecord(section) ? section[question.field] : null;
+    if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) {
+      (checkIn[question.section] as Record<string, WellnessRating | null>)[question.field] =
+        value as WellnessRating;
+    }
+  }
+
+  const openEnded = isRecord(raw.openEnded) ? raw.openEnded : {};
+  for (const field of Object.keys(checkIn.openEnded) as (keyof OpenEndedResponses)[]) {
+    const value = openEnded[field];
+    if (typeof value === "string") checkIn.openEnded[field] = value;
+  }
+
+  const healthInputs = isRecord(raw.healthInputs) ? raw.healthInputs : {};
+  for (const field of Object.keys(checkIn.healthInputs) as (keyof HealthInputs)[]) {
+    const value = healthInputs[field];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      checkIn.healthInputs[field] = value;
+    }
+  }
+
+  return checkIn;
+}

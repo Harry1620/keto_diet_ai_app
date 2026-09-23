@@ -81,7 +81,7 @@ export function ReflectionForm() {
         <p aria-live="polite" className="text-xs text-ink-soft">
           {error ||
             (saved
-              ? "Saved for this browser tab. Your overview is updated."
+              ? "Saved in this browser tab. It shows on your overview for the rest of today."
               : "Saved only in this browser tab, not synced across devices.")}
         </p>
         <Button className="dark:text-paper" type="submit" disabled={!ready}>

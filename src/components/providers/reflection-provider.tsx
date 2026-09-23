@@ -7,6 +7,8 @@ type Reflection = { body: string; energy?: number; date: string };
 type ReflectionState = {
   entry: Reflection | null;
   ready: boolean;
+  /** Clerk user id, "guest", or "demo". Null until Clerk has loaded. */
+  scope: string | null;
   save: (body: string, energy?: number) => void;
 };
 const ReflectionContext = createContext<ReflectionState | null>(null);
@@ -49,7 +51,7 @@ function ReflectionStore({ scope, children }: { scope: string | null; children: 
   };
 
   return (
-    <ReflectionContext.Provider value={{ entry, ready, save }}>
+    <ReflectionContext.Provider value={{ entry, ready, scope, save }}>
       {children}
     </ReflectionContext.Provider>
   );

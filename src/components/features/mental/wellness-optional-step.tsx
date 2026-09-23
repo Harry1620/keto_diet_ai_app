@@ -9,9 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import type { HealthInputs, OpenEndedResponses } from "@/features/mental/wellness";
 
 const LAB_FIELDS: { field: keyof HealthInputs; label: string; step?: string; example: string }[] = [
-  { field: "vitaminB12", label: "Vitamin B12 (pg/mL)", example: "500" },
-  { field: "vitaminD", label: "Vitamin D (ng/mL)", example: "40" },
-  { field: "ferritin", label: "Ferritin (ng/mL)", example: "100" },
+  { field: "vitaminB12", label: "Vitamin B12 (pg/mL)", step: "0.1", example: "500" },
+  { field: "vitaminD", label: "Vitamin D (ng/mL)", step: "0.1", example: "40" },
+  { field: "ferritin", label: "Ferritin (ng/mL)", step: "0.1", example: "100" },
   { field: "tsh", label: "TSH (mIU/L)", step: "0.01", example: "2.5" },
   { field: "crp", label: "CRP (mg/L)", step: "0.1", example: "1.0" },
 ];
@@ -64,7 +64,10 @@ export function OptionalStep({
   onOpenEndedChange: (field: keyof OpenEndedResponses, value: string) => void;
   onHealthInputChange: (field: keyof HealthInputs, value: number | null) => void;
 }) {
-  const [showLabs, setShowLabs] = useState(false);
+  // A restored draft with lab values opens the panel so those values stay visible.
+  const [showLabs, setShowLabs] = useState(() =>
+    Object.values(healthInputs).some((value) => value !== null),
+  );
 
   return (
     <CardContent className="grid gap-6">

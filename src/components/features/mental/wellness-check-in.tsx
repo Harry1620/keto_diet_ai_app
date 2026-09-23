@@ -1,10 +1,11 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InsightsView } from "@/components/features/mental/wellness-insights";
 import { OptionalStep } from "@/components/features/mental/wellness-optional-step";
 import { RatingQuestion } from "@/components/features/mental/wellness-rating-question";
+import { useReflection } from "@/components/providers/reflection-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import {
   generateInsights,
   type HealthInputs,
   type OpenEndedResponses,
+  restoreCheckIn,
   validateCheckIn,
   WELLNESS_QUESTIONS,
   WELLNESS_STEPS,
@@ -29,6 +31,39 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [insights, setInsights] = useState<WellnessInsights | null>(null);
   const [error, setError] = useState("");
+  // The draft is keyed per account so a shared browser does not show one
+  // person's answers to another. It is cleared once insights are generated.
+  const { scope } = useReflection();
+  const draftKey = scope ? `nourish:wellness-check-in:${scope}` : null;
+  const [restoredKey, setRestoredKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const stored = JSON.parse(localStorage.getItem(draftKey) || "null");
+      if (stored) {
+        setCheckIn(restoreCheckIn(stored.checkIn));
+        const savedStep = Number(stored.stepIndex);
+        if (Number.isInteger(savedStep) && savedStep >= 0 && savedStep < WELLNESS_STEPS.length) {
+          setStepIndex(savedStep);
+        }
+      }
+    } catch {
+      // Without storage the check-in still works; it just will not survive a reload.
+    }
+    setRestoredKey(draftKey);
+  }, [draftKey]);
+
+  useEffect(() => {
+    // Wait for the restore above so an empty first render cannot overwrite a saved draft.
+    if (!draftKey || restoredKey !== draftKey) return;
+    try {
+      if (insights) localStorage.removeItem(draftKey);
+      else localStorage.setItem(draftKey, JSON.stringify({ checkIn, stepIndex }));
+    } catch {
+      // Storage full or blocked. The in-memory answers are unaffected.
+    }
+  }, [checkIn, stepIndex, insights, draftKey, restoredKey]);
 
   const step = WELLNESS_STEPS[stepIndex];
   const stepQuestions = WELLNESS_QUESTIONS.filter((question) => question.section === step.id);
@@ -80,8 +115,19 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
         className="grid gap-6"
         render={
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              // The browser's own validation bubble is easy to miss, so report
+              // the first invalid field in the page and move focus to it.
+              const invalid = event.currentTarget.querySelector<HTMLInputElement>(":invalid");
+              if (invalid) {
+                const label = invalid.labels?.[0]?.firstChild?.textContent?.trim();
+                setError(`${label ? `${label}: ` : ""}${invalid.validationMessage}`);
+                invalid.focus();
+                return;
+              }
+              setError("");
               if (stepIndex < WELLNESS_STEPS.length - 1) setStepIndex(stepIndex + 1);
               else submit();
             }}
@@ -113,12 +159,13 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
                 openEnded: { ...previous.openEnded, [field]: value },
               }))
             }
-            onHealthInputChange={(field: keyof HealthInputs, value: number | null) =>
+            onHealthInputChange={(field: keyof HealthInputs, value: number | null) => {
+              setError("");
               setCheckIn((previous) => ({
                 ...previous,
                 healthInputs: { ...previous.healthInputs, [field]: value },
-              }))
-            }
+              }));
+            }}
           />
         ) : (
           <CardContent className="grid gap-6">
@@ -134,8 +181,12 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
         )}
 
         <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
-          <p aria-live="polite" className="text-xs text-ink-soft">
-            {error || "Your answers stay in this browser. Nothing is sent anywhere."}
+          <p
+            aria-live="polite"
+            className={error ? "text-xs font-semibold text-danger" : "text-xs text-ink-soft"}
+          >
+            {error ||
+              "Your answers are saved in this browser until you see your insights. Nothing is sent anywhere."}
           </p>
           <Button className="dark:text-paper" type="submit" disabled={!canContinue}>
             {stepIndex === WELLNESS_STEPS.length - 1 ? "See my insights" : "Continue"}
