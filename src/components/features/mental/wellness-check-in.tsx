@@ -120,7 +120,9 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
               event.preventDefault();
               // The browser's own validation bubble is easy to miss, so report
               // the first invalid field in the page and move focus to it.
-              const invalid = event.currentTarget.querySelector<HTMLInputElement>(":invalid");
+              const invalid = event.currentTarget.querySelector<HTMLInputElement>(
+                ":is(input, textarea, select):invalid",
+              );
               if (invalid) {
                 const label = invalid.labels?.[0]?.firstChild?.textContent?.trim();
                 setError(`${label ? `${label}: ` : ""}${invalid.validationMessage}`);
