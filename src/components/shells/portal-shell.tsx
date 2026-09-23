@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
+import { AccountEntry } from "@/components/site/account-entry";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -50,6 +51,13 @@ const portalIcons = {
 export type PortalIcon = keyof typeof portalIcons;
 export type PortalNavItem = { href: string; label: string; icon: PortalIcon };
 export type PortalSwitcherItem = { href: string; label: string };
+
+// Matches the notes on the homepage previews, so the tour reads as the same sample.
+const demoNotes = {
+  personal: "Illustrative personal overview",
+  professional: "Illustrative professional workflow",
+  client: "Illustrative client overview",
+} as const;
 
 export function PortalShell({
   children,
@@ -160,24 +168,51 @@ export function PortalShell({
           <div className="flex shrink-0 items-center gap-2.5">
             <ThemeToggle />
             {demo ? (
-              <>
-                <Avatar tone="demo" aria-label="Demo user" role="img">
-                  <AvatarFallback>NA</AvatarFallback>
-                </Avatar>
-                {clerkConfigured && (
-                  <Link
-                    className="hidden text-detail font-strong text-ink-soft hover:text-ink sm:block"
-                    href="/sign-in"
-                  >
-                    Sign in
-                  </Link>
-                )}
-              </>
+              // The demo routes skip the session check, so a signed-in visitor can land
+              // here too. They get their own account controls, not a "Sign in" prompt.
+              <AccountEntry
+                signedIn={
+                  <>
+                    <Link
+                      className="hidden text-detail font-strong text-ink-soft hover:text-ink sm:block"
+                      href="/account"
+                    >
+                      Open your workspace
+                    </Link>
+                    <UserButton />
+                  </>
+                }
+                signedOut={
+                  <>
+                    <Avatar tone="demo" aria-label="Demo user" role="img">
+                      <AvatarFallback>NA</AvatarFallback>
+                    </Avatar>
+                    {clerkConfigured && (
+                      <Link
+                        className="hidden text-detail font-strong text-ink-soft hover:text-ink sm:block"
+                        href="/sign-in"
+                      >
+                        Sign in
+                      </Link>
+                    )}
+                  </>
+                }
+              />
             ) : (
               <UserButton />
             )}
           </div>
         </div>
+        {/* Sits in the sticky header so the label stays in view on every demo page. */}
+        {demo && (
+          <p
+            className="border-t border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-amber-soft px-[18px] py-1.5 text-center text-caption text-amber md:px-[clamp(22px,4vw,58px)]"
+            role="note"
+          >
+            <strong className="font-strong">Sample data.</strong> {demoNotes[accent]}. The people,
+            plans, and health details here are made up.
+          </p>
+        )}
       </header>
 
       <main className="mx-auto w-[min(1440px,100%)] px-[18px] pb-[124px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]">
