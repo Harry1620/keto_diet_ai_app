@@ -30,10 +30,13 @@ export default async function SupportPage({
           <PhoneCall className="text-rose" />
           <h2 className="mb-2 mt-5 text-xl">Contact your professional</h2>
           <p className="min-h-12 text-detail text-ink-soft">
-            Use secure messages for non-urgent questions about your plan. Response times may vary.
+            Put non-urgent questions about your plan in a check-in. Response times may vary.
           </p>
-          <Button variant="secondary" render={<Link href={`/client/${relationshipId}/messages`} />}>
-            Open messages
+          <Button
+            variant="secondary"
+            render={<Link href={`/client/${relationshipId}/check-ins`} />}
+          >
+            Submit a check-in
           </Button>
         </Card>
         <Card>
