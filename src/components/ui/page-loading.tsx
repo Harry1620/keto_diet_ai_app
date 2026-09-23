@@ -1,7 +1,7 @@
-export default function Loading() {
+export function PageLoading() {
   return (
     <div
-      className="flex min-h-screen items-center justify-center gap-2"
+      className="flex min-h-[50vh] items-center justify-center gap-2"
       role="status"
       aria-label="Loading Nourish"
     >

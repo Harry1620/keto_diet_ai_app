@@ -21,12 +21,14 @@ const demoRoute = createRouteMatcher([
 // The middleware forwards those requests, including the secret key header; the browser
 // reads the same URL from NEXT_PUBLIC_CLERK_PROXY_URL.
 const frontendApiProxy = { enabled: Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL) };
-
+// Without signInUrl, auth.protect() sends signed-out visitors to Clerk's hosted page on
+// accounts.dev. This keeps them on the app's own /sign-in, with the deep link they
+// asked for as redirect_url so signing in returns them there.
 const middleware = clerkMiddleware(
   async (auth, request) => {
     if (protectedRoute(request) && !demoRoute(request)) await auth.protect();
   },
-  { frontendApiProxy },
+  { frontendApiProxy, signInUrl: "/sign-in", signUpUrl: "/sign-up" },
 );
 
 export default process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY

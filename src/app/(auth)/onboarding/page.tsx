@@ -1,9 +1,10 @@
 import { currentUser } from "@clerk/nextjs/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/features/onboarding-form";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { clerkConfigured } from "@/lib/identity/clerk";
-import { currentAccount } from "@/lib/identity/server";
+import { accountHome, currentAccount } from "@/lib/identity/server";
 
 export default async function OnboardingPage({
   searchParams,
@@ -13,6 +14,12 @@ export default async function OnboardingPage({
   const configured = clerkConfigured();
   const user = configured ? await currentUser() : null;
   const account = configured ? await currentAccount() : null;
+  // Onboarding is done once. Only a client still waiting on a first connection comes
+  // back here, to enter a code; everyone else opens the place /account would send them.
+  if (account) {
+    const home = accountHome(account);
+    if (home !== "/onboarding") redirect(home);
+  }
   const { code } = await searchParams;
   return (
     <AuthShell
