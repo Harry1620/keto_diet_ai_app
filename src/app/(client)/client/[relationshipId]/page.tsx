@@ -24,22 +24,16 @@ export default async function ClientTodayPage({
   if (account) {
     return (
       <>
+        {/* Clients cannot start a message thread, so questions go through the check-in
+            rather than a messages link that has no composer. */}
         <PageHeading
           title="Your day, once your plan arrives."
           description="When your professional publishes a plan, its daily actions appear here."
-          actions={
-            <Button
-              variant="secondary"
-              render={<Link href={`/client/${relationshipId}/messages`} />}
-            >
-              <MessageSquareText size={17} /> Ask a question
-            </Button>
-          }
         />
         <EmptyState
           icon={ClipboardCheck}
           title="No plan published yet"
-          body="Your professional is preparing your plan. Drafts stay with them until a version is published, and you will see today's actions here as soon as it is."
+          body="Your professional is preparing your plan. Drafts stay with them until a version is published, and you will see today's actions here as soon as it is. Questions for them can go in a check-in."
           action={
             <Button render={<Link href={`/client/${relationshipId}/check-ins`} />}>
               Submit a check-in

@@ -1,9 +1,15 @@
 import { ExternalLink, PhoneCall, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
 
-export default function SupportPage() {
+export default async function SupportPage({
+  params,
+}: {
+  params: Promise<{ relationshipId: string }>;
+}) {
+  const { relationshipId } = await params;
   return (
     <>
       <PageHeading
@@ -26,7 +32,7 @@ export default function SupportPage() {
           <p className="min-h-12 text-detail text-ink-soft">
             Use secure messages for non-urgent questions about your plan. Response times may vary.
           </p>
-          <Button variant="secondary" render={<a href="../messages" />}>
+          <Button variant="secondary" render={<Link href={`/client/${relationshipId}/messages`} />}>
             Open messages
           </Button>
         </Card>
@@ -37,9 +43,6 @@ export default function SupportPage() {
             Use verified local health directories or your primary care provider for clinical
             assessment.
           </p>
-          <Button variant="secondary" type="button">
-            View guidance
-          </Button>
         </Card>
       </div>
     </>

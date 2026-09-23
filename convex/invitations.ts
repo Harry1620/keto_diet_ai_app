@@ -45,7 +45,7 @@ async function careRoleConflict(
 }
 
 /** The client-side entry points all resolve the caller's client record the same way. */
-async function clientForIdentity(ctx: QueryCtx | MutationCtx, clerkUserId: string) {
+export async function clientForIdentity(ctx: QueryCtx | MutationCtx, clerkUserId: string) {
   const client = await ctx.db
     .query("clients")
     .withIndex("by_clerk_user", (q) => q.eq("clerkUserId", clerkUserId))
