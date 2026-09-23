@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { CaseloadRow } from "@convex/clients";
 import { fetchQuery } from "convex/nextjs";
 import { CircleAlert, Clock, FileText, MessageSquareText, UserPlus, Users } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ClientInvitationDialog } from "@/components/features/client-invitation-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,8 @@ import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { convexToken, requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Practice overview" };
 
 const caseload = [
   { label: "Active clients", value: "24", note: "2 joined this month" },

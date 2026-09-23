@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { MentalWellness } from "@/components/features/mental/mental-wellness";
 import { ReflectionForm } from "@/components/features/reflection-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
+
+export const metadata: Metadata = { title: "Mental wellness" };
 
 export default function MentalPage() {
   return (

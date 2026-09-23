@@ -1,4 +1,5 @@
 import { Dumbbell, Footprints, Heart, PersonStanding, Timer } from "lucide-react";
+import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -6,6 +7,8 @@ import { Metric, MetricRow } from "@/components/ui/metric";
 import { PageHeading } from "@/components/ui/page-heading";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Sports" };
 
 export default async function SportsPage() {
   const account = await requirePortal("personal");
@@ -44,24 +47,28 @@ export default async function SportsPage() {
       <Card flat>
         <Timeline>
           <TimelineItem
+            titleAs="h2"
             icon={<Dumbbell />}
             title="Strength foundation"
             detail="6 exercises · moderate effort"
             meta="Today"
           />
           <TimelineItem
+            titleAs="h2"
             icon={<Footprints />}
             title="Evening walk"
             detail="3.8 km · easy pace"
             meta="Mon"
           />
           <TimelineItem
+            titleAs="h2"
             icon={<Heart />}
             title="Cardio session"
             detail="25 min · zone 2"
             meta="Sun"
           />
           <TimelineItem
+            titleAs="h2"
             icon={<Timer />}
             title="Mobility reset"
             detail="18 minutes · hips and shoulders"

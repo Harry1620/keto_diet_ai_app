@@ -1,8 +1,11 @@
 import { MessageSquareText } from "lucide-react";
+import type { Metadata } from "next";
 import { MessageWorkspace } from "@/components/features/message-workspace";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Messages" };
 
 export default async function ClientMessagesPage({
   params,

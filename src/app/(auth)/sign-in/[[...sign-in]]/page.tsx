@@ -1,8 +1,11 @@
 import { SignIn } from "@clerk/nextjs";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { authAppearance } from "@/components/features/auth-appearance";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage() {
   const configured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);

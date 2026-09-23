@@ -1,9 +1,12 @@
 import { currentUser } from "@clerk/nextjs/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { OnboardingForm } from "@/components/features/onboarding-form";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { clerkConfigured } from "@/lib/identity/clerk";
 import { currentAccount } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Set up your profile" };
 
 export default async function OnboardingPage({
   searchParams,

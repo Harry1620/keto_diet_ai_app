@@ -4,6 +4,7 @@ import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { useState } from "react";
+import { authLocalization } from "@/components/features/auth-localization";
 import { ReflectionProvider } from "./reflection-provider";
 
 const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -18,6 +19,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider
       appearance={{ cssLayerName: "clerk" }}
+      localization={authLocalization}
       publishableKey={clerkKey}
       dynamic
       signInUrl="/sign-in"
