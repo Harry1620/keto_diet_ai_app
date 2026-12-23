@@ -31,8 +31,9 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [insights, setInsights] = useState<WellnessInsights | null>(null);
   const [error, setError] = useState("");
-  // The draft is keyed per account so a shared browser does not show one
-  // person's answers to another. It is cleared once insights are generated.
+  // The draft holds mental health answers and lab values, so it lives in this tab only:
+  // it survives a reload and goes when the tab closes. The key is per account so a
+  // shared tab does not show one person's answers to another. Insights clear it.
   const { scope } = useReflection();
   const draftKey = scope ? `nourish:wellness-check-in:${scope}` : null;
   const [restoredKey, setRestoredKey] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     if (!draftKey) return;
     try {
-      const stored = JSON.parse(localStorage.getItem(draftKey) || "null");
+      const stored = JSON.parse(sessionStorage.getItem(draftKey) || "null");
       if (stored) {
         setCheckIn(restoreCheckIn(stored.checkIn));
         const savedStep = Number(stored.stepIndex);
@@ -58,8 +59,8 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
     // Wait for the restore above so an empty first render cannot overwrite a saved draft.
     if (!draftKey || restoredKey !== draftKey) return;
     try {
-      if (insights) localStorage.removeItem(draftKey);
-      else localStorage.setItem(draftKey, JSON.stringify({ checkIn, stepIndex }));
+      if (insights) sessionStorage.removeItem(draftKey);
+      else sessionStorage.setItem(draftKey, JSON.stringify({ checkIn, stepIndex }));
     } catch {
       // Storage full or blocked. The in-memory answers are unaffected.
     }
@@ -188,7 +189,7 @@ export function WellnessCheckInForm({ onExit }: { onExit: () => void }) {
             className={error ? "text-xs font-semibold text-danger" : "text-xs text-ink-soft"}
           >
             {error ||
-              "Your answers are saved in this browser until you see your insights. Nothing is sent anywhere."}
+              "Your answers stay in this browser tab until you see your insights or close it. Nothing is sent anywhere."}
           </p>
           <Button className="dark:text-paper" type="submit" disabled={!canContinue}>
             {stepIndex === WELLNESS_STEPS.length - 1 ? "See my insights" : "Continue"}
