@@ -14,12 +14,10 @@ export default async function OnboardingPage({
   const configured = clerkConfigured();
   const user = configured ? await currentUser() : null;
   const account = configured ? await currentAccount() : null;
-  // Onboarding is done once. Only a client still waiting on a first connection comes
-  // back here, to enter a code; everyone else opens the place /account would send them.
-  if (account) {
-    const home = accountHome(account);
-    if (home !== "/onboarding") redirect(home);
-  }
+  // Onboarding is done once, so a set-up account opens the place /account would send it.
+  // Clients are the exception, connected or not: this is the only page that takes an
+  // invitation code, and a client can add a second professional in another care role.
+  if (account && account.user.profile.type !== "client") redirect(accountHome(account));
   const { code } = await searchParams;
   return (
     <AuthShell

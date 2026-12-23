@@ -21,7 +21,14 @@ async function sessionToken() {
     // it refreshes, but Clerk answers the token request with a 4xx such as 404
     // resource_not_found. Treat that as signed out so callers send the visitor to
     // sign in instead of failing the render.
-    if (isClerkAPIResponseError(error) && error.status >= 400 && error.status < 500) return null;
+    // A 429 says nothing about the session, so it still fails instead of signing out.
+    if (
+      isClerkAPIResponseError(error) &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 429
+    )
+      return null;
     throw error;
   }
   if (!token) throw new Error("Could not establish your account session. Please sign in again.");
