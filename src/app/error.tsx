@@ -1,22 +1,16 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ErrorView } from "@/components/shells/error-view";
 
 export default function ErrorPage({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
-    <main className="grid min-h-screen place-items-center content-center p-10 text-center">
-      <p className="font-[750] text-leaf">Nourish could not open this view.</p>
-      <h1 className="mb-[25px] mt-2.5 max-w-[18ch] text-[clamp(2.2rem,6vw,5rem)] leading-none tracking-display">
-        The page hit an unexpected problem.
-      </h1>
-      <Button type="button" onClick={reset}>
-        Try again
-      </Button>
+    <main>
+      <ErrorView className="min-h-screen" retry={retry} homeHref="/" homeLabel="Return home" />
     </main>
   );
 }

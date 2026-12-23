@@ -17,7 +17,8 @@ export default function SignInPage() {
           routing="path"
           path="/sign-in"
           signUpUrl="/sign-up"
-          forceRedirectUrl="/account"
+          // A redirect_url from the proxy wins, so deep links survive sign-in.
+          fallbackRedirectUrl="/account"
         />
       ) : (
         <div className="rounded-xl border border-line bg-paper p-6">

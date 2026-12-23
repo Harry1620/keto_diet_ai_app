@@ -9,6 +9,7 @@
  */
 
 import type * as accounts from "../accounts.js";
+import type * as checkIns from "../checkIns.js";
 import type * as clients from "../clients.js";
 import type * as invitations from "../invitations.js";
 import type * as lib_authz from "../lib/authz.js";
@@ -37,6 +38,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
+  checkIns: typeof checkIns;
   clients: typeof clients;
   invitations: typeof invitations;
   "lib/authz": typeof lib_authz;

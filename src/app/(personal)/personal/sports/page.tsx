@@ -1,6 +1,5 @@
 import { Dumbbell, Footprints, Heart, PersonStanding, Timer } from "lucide-react";
 import type { Metadata } from "next";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Metric, MetricRow } from "@/components/ui/metric";
@@ -22,8 +21,8 @@ export default async function SportsPage() {
         />
         <EmptyState
           icon={PersonStanding}
-          title="No activity logged yet"
-          body="Once you log a session, this page shows active minutes, how effort is spread across the week, and where you left room to recover."
+          title="Activity logging is not available yet"
+          body="Nourish cannot record sessions yet. When it can, this page will show active minutes, how effort is spread across the week, and where you left room to recover."
         />
       </>
     );
@@ -34,7 +33,6 @@ export default async function SportsPage() {
       <PageHeading
         title="Movement with room to recover."
         description="Track what matters without turning every day into a competition."
-        actions={<Button type="button">Log activity</Button>}
       />
       <Card>
         <MetricRow>
