@@ -3,6 +3,7 @@ import {
   calculateWellnessScore,
   emptyCheckIn,
   generateInsights,
+  restoreCheckIn,
   validateCheckIn,
   type WellnessCheckIn,
   type WellnessRating,
@@ -64,5 +65,33 @@ describe("check-in validation", () => {
 
   it("accepts a fully rated check-in with empty optional fields", () => {
     expect(validateCheckIn(answered(3))).toEqual({ valid: true, errors: [] });
+  });
+});
+
+describe("check-in drafts", () => {
+  it("restores a saved draft, including decimal lab values", () => {
+    const checkIn = answered(4);
+    checkIn.openEnded.weekDescription = "Busy but fine.";
+    checkIn.healthInputs.vitaminD = 32.5;
+    const restored = restoreCheckIn(JSON.parse(JSON.stringify(checkIn)));
+    expect(restored.coreMentalState).toEqual(checkIn.coreMentalState);
+    expect(restored.openEnded.weekDescription).toBe("Busy but fine.");
+    expect(restored.healthInputs.vitaminD).toBe(32.5);
+  });
+
+  it("drops malformed fields instead of trusting them", () => {
+    const restored = restoreCheckIn({
+      coreMentalState: { overallVibe: 9, stressLoad: "3", recoverySpeed: 2 },
+      openEnded: { calmHelpers: 42 },
+      healthInputs: { ferritin: -1, tsh: "high" },
+    });
+    expect(restored.coreMentalState).toEqual({
+      overallVibe: null,
+      stressLoad: null,
+      recoverySpeed: 2,
+    });
+    expect(restored.openEnded.calmHelpers).toBe("");
+    expect(restored.healthInputs).toEqual(emptyCheckIn().healthInputs);
+    expect(restoreCheckIn("not a draft")).toEqual({ ...emptyCheckIn(), date: expect.any(String) });
   });
 });

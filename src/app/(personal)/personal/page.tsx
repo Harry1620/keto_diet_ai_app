@@ -15,7 +15,8 @@ import { requirePortal } from "@/lib/identity/server";
 export default async function PersonalOverviewPage() {
   // Signed-out visitors get the tour. A real account has no meal, movement, or
   // activity history service behind it yet, so it starts empty instead of
-  // reporting the tour's figures as the visitor's own.
+  // reporting the tour's figures as the visitor's own. Today's reflection is
+  // the exception: it lives in this browser tab, so it shows for everyone.
   const account = await requirePortal("personal");
 
   if (account) {
@@ -25,9 +26,12 @@ export default async function PersonalOverviewPage() {
         <EmptyState
           icon={Salad}
           title="Start with a meal plan"
-          body="Upload a recent blood report and Nourish builds a keto week from your markers. Your daily rhythm, movement, and reflections collect on this page once you do."
+          body="Upload a recent blood report and Nourish builds a keto week from your markers."
           action={<Button render={<Link href="/personal/meals" />}>Create a meal plan</Button>}
         />
+        <div className="mx-auto grid w-full max-w-[520px]">
+          <OverviewReflection />
+        </div>
       </>
     );
   }
