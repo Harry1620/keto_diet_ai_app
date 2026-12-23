@@ -24,8 +24,8 @@ export default async function ClientTodayPage({
   if (account) {
     return (
       <>
-        {/* Clients cannot start a message thread, so questions go through the check-in
-            rather than a messages link that has no composer. */}
+        {/* Clients cannot start a message thread, so there is no messages link here: that
+            page has no composer. */}
         <PageHeading
           title="Your day, once your plan arrives."
           description="When your professional publishes a plan, its daily actions appear here."
@@ -33,7 +33,7 @@ export default async function ClientTodayPage({
         <EmptyState
           icon={ClipboardCheck}
           title="No plan published yet"
-          body="Your professional is preparing your plan. Drafts stay with them until a version is published, and you will see today's actions here as soon as it is. Questions for them can go in a check-in."
+          body="Your professional is preparing your plan. Drafts stay with them until a version is published, and you will see today's actions here as soon as it is."
           action={
             <Button render={<Link href={`/client/${relationshipId}/check-ins`} />}>
               Submit a check-in

@@ -14,8 +14,8 @@ export default async function ClientMessagesPage({
   const { relationshipId } = await params;
 
   // MessageWorkspace carries the sample conversation, so it stays on the tour only.
-  // A real client cannot start a conversation, so the page says so and points to the
-  // check-in, which does reach the professional.
+  // A real client cannot start a conversation, so the page says so. It does not point to
+  // the check-in for questions, because no professional screen shows check-in answers yet.
   const account = await requirePortal("client", relationshipId);
 
   if (account) {
@@ -28,10 +28,10 @@ export default async function ClientMessagesPage({
         <EmptyState
           icon={MessageSquareText}
           title="No messages yet"
-          body="Until then, put non-urgent questions in a check-in and your professional will see them. For anything urgent, use the support page instead."
+          body="You cannot send a question from Nourish yet, so contact your professional the way you usually do. For anything urgent, use the support page."
           action={
-            <Button render={<Link href={`/client/${relationshipId}/check-ins`} />}>
-              Submit a check-in
+            <Button render={<Link href={`/client/${relationshipId}/support`} />}>
+              Open support
             </Button>
           }
         />

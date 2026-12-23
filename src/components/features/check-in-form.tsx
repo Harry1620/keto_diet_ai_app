@@ -46,7 +46,9 @@ export function CheckInForm({ relationshipId }: { relationshipId?: string }) {
                 return;
               }
               form.reset();
-              setStatus("Check-in sent to your professional.");
+              setStatus(
+                "Check-in saved. Your professional can see the date, not your answers yet.",
+              );
             });
           }}
         />
@@ -69,7 +71,7 @@ export function CheckInForm({ relationshipId }: { relationshipId?: string }) {
           name="stuck"
           required
           maxLength={2000}
-          placeholder="Tell your professional what felt difficult."
+          placeholder="What felt difficult this week."
         />
       </Label>
       <Label htmlFor="support">
@@ -87,7 +89,10 @@ export function CheckInForm({ relationshipId }: { relationshipId?: string }) {
           </p>
         ) : (
           <p aria-live="polite" className="text-xs text-ink-soft">
-            {status || "Your answers go only to your care team."}
+            {status ||
+              (relationshipId
+                ? "Your professional sees when you checked in. Nourish cannot show them your answers yet."
+                : "Your answers go only to your care team.")}
           </p>
         )}
         <Button type="submit" disabled={pending}>
