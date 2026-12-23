@@ -14,6 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/providers/theme-toggle";
+import { AccountEntry } from "@/components/site/account-entry";
 import { BrandMark } from "@/components/site/brand-mark";
 import { FeatureTour } from "@/components/site/feature-tour";
 
@@ -45,6 +46,7 @@ const contexts = [
     title: "Professional",
     body: "Clients, approved knowledge, notes, check-ins, drafts, and publication controls.",
     cta: "View workspace",
+    note: "Illustrative sample workspace",
   },
   {
     href: "/client/demo",
@@ -52,6 +54,7 @@ const contexts = [
     title: "Client",
     body: "Published plans, progress, tasks, messages, and structured check-ins.",
     cta: "View client portal",
+    note: "Illustrative sample portal",
   },
 ];
 const tools = [
@@ -176,9 +179,18 @@ export default function LandingPage() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button variant="secondary" render={<Link href="/sign-in" />}>
-            Sign in
-          </Button>
+          <AccountEntry
+            signedIn={
+              <Button variant="secondary" render={<Link href="/account" />}>
+                Open your workspace
+              </Button>
+            }
+            signedOut={
+              <Button variant="secondary" render={<Link href="/sign-in" />}>
+                Sign in
+              </Button>
+            }
+          />
         </div>
       </header>
       <main id="main">
@@ -240,7 +252,7 @@ export default function LandingPage() {
             </p>
           </header>
           <div className="grid border-y border-line-strong lg:grid-cols-3">
-            {contexts.map(({ href, icon: Icon, title, body, cta }) => (
+            {contexts.map(({ href, icon: Icon, title, body, cta, note }) => (
               <Link
                 className="relative flex min-h-[210px] flex-col overflow-hidden border-b border-line-strong p-[28px_26px] last:border-b-0 hover:bg-surface lg:min-h-[270px] lg:border-b-0 lg:border-r lg:last:border-r-0"
                 href={href}
@@ -251,6 +263,7 @@ export default function LandingPage() {
                   {title}
                 </h3>
                 <p className="m-0 max-w-[32ch] flex-1 text-ink-soft">{body}</p>
+                {note && <p className="mt-4 text-xs text-ink-soft">{note}</p>}
                 <span className="mt-[22px] inline-flex items-center gap-2 font-[750] text-leaf">
                   {cta} <ArrowRight size={16} />
                 </span>
