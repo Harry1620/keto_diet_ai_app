@@ -60,8 +60,9 @@ export function InvitationRevokeButton({
         <DialogHeader>
           <DialogTitle>Delete this invitation?</DialogTitle>
           <DialogDescription>
-            The invitation for {email} stops working and leaves your caseload. Its code cannot be
-            recovered, so inviting them again means creating a new code.
+            The invitation for <span className="wrap-anywhere">{email}</span> stops working and
+            leaves your caseload. Its code cannot be recovered, so inviting them again means
+            creating a new code.
           </DialogDescription>
         </DialogHeader>
         {error && (

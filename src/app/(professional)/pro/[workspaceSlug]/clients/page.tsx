@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { caseloadSummary } from "@/features/clients/caseload";
 import { demoClients } from "@/lib/demo-data";
 import { convexToken, requirePortal } from "@/lib/identity/server";
 
@@ -26,13 +27,6 @@ const heading = {
   description:
     "Find the relationship, recent signal, and next action without opening five screens.",
 };
-
-/** Plain-language count so the table has a stated scope rather than an implied one. */
-function summary(total: number, invited: number) {
-  const clients = `${total} ${total === 1 ? "client" : "clients"}`;
-  if (invited === 0) return clients;
-  return `${clients} · ${invited} ${invited === 1 ? "invitation" : "invitations"} outstanding`;
-}
 
 export default async function ClientsPage({
   params,
@@ -125,8 +119,6 @@ export default async function ClientsPage({
     );
   }
 
-  const invited = rows.filter((row) => row.status === "invited").length;
-
   return (
     <>
       <PageHeading
@@ -134,7 +126,7 @@ export default async function ClientsPage({
         actions={<ClientInvitationDialog workspaceSlug={workspaceSlug} />}
       />
       <Card>
-        <p className="mb-[18px] text-detail text-ink-soft">{summary(rows.length, invited)}</p>
+        <p className="mb-[18px] text-detail text-ink-soft">{caseloadSummary(rows)}</p>
         <CaseloadTable rows={rows} />
       </Card>
     </>
