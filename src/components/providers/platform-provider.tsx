@@ -22,7 +22,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       dynamic
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
-      signInForceRedirectUrl="/account"
+      signInFallbackRedirectUrl="/account"
       signUpForceRedirectUrl="/onboarding"
       afterSignOutUrl="/sign-in"
     >
