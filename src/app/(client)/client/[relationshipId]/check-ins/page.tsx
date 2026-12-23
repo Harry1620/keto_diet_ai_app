@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { CheckInForm } from "@/components/features/check-in-form";
 import { PageHeading } from "@/components/ui/page-heading";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Check-in" };
 
 export default async function CheckInsPage({
   params,

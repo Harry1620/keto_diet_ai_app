@@ -193,7 +193,7 @@ export default function LandingPage() {
           />
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1} className="outline-none">
         <section
           className="relative isolate mx-2 overflow-hidden rounded-xl sm:mx-5"
           aria-labelledby="hero-title"

@@ -9,6 +9,8 @@ function TimelineItem({
   title,
   detail,
   meta,
+  dateTime,
+  titleAs: Title = "h3",
   trailing,
   className,
   ...props
@@ -17,6 +19,10 @@ function TimelineItem({
   title: string;
   detail: string;
   meta?: string;
+  /** Machine-readable value for `meta`. Without it, `meta` renders as plain text. */
+  dateTime?: string;
+  /** Pick the level that follows the surrounding headings. */
+  titleAs?: "h2" | "h3" | "h4";
   trailing?: React.ReactNode;
 }) {
   return (
@@ -33,12 +39,18 @@ function TimelineItem({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="mb-[3px] mt-px text-sm">{title}</h3>
+        <Title className="mb-[3px] mt-px text-sm">{title}</Title>
         <p className="text-xs text-ink-soft">{detail}</p>
       </div>
       {meta || trailing ? (
         <div className="col-start-2 flex items-center gap-2 justify-self-start sm:col-start-3 sm:justify-self-end">
-          {meta ? <time className="text-caption text-ink-soft">{meta}</time> : null}
+          {meta && dateTime ? (
+            <time className="text-caption text-ink-soft" dateTime={dateTime}>
+              {meta}
+            </time>
+          ) : meta ? (
+            <span className="text-caption text-ink-soft">{meta}</span>
+          ) : null}
           {trailing}
         </div>
       ) : null}

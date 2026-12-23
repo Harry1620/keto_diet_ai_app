@@ -1,4 +1,5 @@
 import { NotebookPen } from "lucide-react";
+import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,6 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Plans" };
 
 const plans = [
   {

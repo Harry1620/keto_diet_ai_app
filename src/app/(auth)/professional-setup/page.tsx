@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ProfessionalSetup } from "@/components/features/professional-setup";
 import { AuthShell } from "@/components/shells/auth-shell";
 import { accountHome, requireProfile } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Set up your workspace" };
 
 export default async function ProfessionalSetupPage() {
   const account = await requireProfile();

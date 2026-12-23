@@ -1,9 +1,12 @@
 import { FileText } from "lucide-react";
+import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "My plan" };
 
 const sections = [
   {

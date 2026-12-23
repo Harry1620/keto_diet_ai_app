@@ -1,4 +1,5 @@
 import { BookOpen, FileAudio, FileText, Link2, Video } from "lucide-react";
+import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -6,6 +7,8 @@ import { PageHeading } from "@/components/ui/page-heading";
 import { demoSources } from "@/lib/demo-data";
 import { requirePortal } from "@/lib/identity/server";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Knowledge" };
 
 const icons = { PDF: FileText, URL: Link2, VIDEO: Video, AUDIO: FileAudio };
 

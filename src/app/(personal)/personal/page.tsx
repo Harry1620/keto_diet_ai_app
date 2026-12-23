@@ -1,4 +1,5 @@
 import { CheckCircle2, Salad } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { OverviewMeal } from "@/components/personal/overview-meal";
 import { OverviewReflection } from "@/components/personal/overview-reflection";
@@ -11,6 +12,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Metric, MetricRow } from "@/components/ui/metric";
 import { TaskCheck, TaskItem, TaskList } from "@/components/ui/task-list";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Overview" };
 
 export default async function PersonalOverviewPage() {
   // Signed-out visitors get the tour. A real account has no meal, movement, or

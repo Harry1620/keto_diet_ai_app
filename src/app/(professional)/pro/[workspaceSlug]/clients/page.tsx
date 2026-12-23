@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
 import { UserPlus } from "lucide-react";
+import type { Metadata } from "next";
 import { CaseloadTable } from "@/components/features/caseload-table";
 import { ClientInvitationDialog } from "@/components/features/client-invitation-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -21,6 +22,8 @@ import {
 import { caseloadSummary } from "@/features/clients/caseload";
 import { demoClients } from "@/lib/demo-data";
 import { convexToken, requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Clients" };
 
 const heading = {
   title: "Your caseload, clearly sorted.",

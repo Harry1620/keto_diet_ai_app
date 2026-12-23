@@ -1,6 +1,9 @@
 import { ExternalLink, PhoneCall, ShieldAlert } from "lucide-react";
+import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
+
+export const metadata: Metadata = { title: "Safe help" };
 
 export default function SupportPage() {
   return (

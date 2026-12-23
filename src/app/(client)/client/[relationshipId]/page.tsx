@@ -1,4 +1,5 @@
 import { CheckCircle2, Circle, ClipboardCheck, MessageSquareText, Salad } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { PageHeading } from "@/components/ui/page-heading";
 import { Progress } from "@/components/ui/progress";
 import { TaskItem, TaskList } from "@/components/ui/task-list";
 import { requirePortal } from "@/lib/identity/server";
+
+export const metadata: Metadata = { title: "Today" };
 
 export default async function ClientTodayPage({
   params,

@@ -102,6 +102,12 @@ export function PortalShell({
 
   return (
     <div data-context={accent} className="min-h-screen">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-20 border-b border-[color-mix(in_srgb,var(--line)_75%,transparent)] bg-[color-mix(in_srgb,var(--paper)_92%,transparent)] backdrop-blur-[15px] print:hidden">
         <div className="mx-auto flex h-[68px] w-[min(1440px,100%)] items-center gap-4 px-[18px] md:h-[76px] md:px-[clamp(22px,4vw,58px)]">
           {/* Visible on phones, where the bottom bar owns navigation, and again from
@@ -215,7 +221,11 @@ export function PortalShell({
         )}
       </header>
 
-      <main className="mx-auto w-[min(1440px,100%)] px-[18px] pb-[124px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-[min(1440px,100%)] outline-none px-[18px] pb-[124px] pt-8 md:px-[clamp(22px,4vw,58px)] md:pb-20 md:pt-[42px]"
+      >
         {children}
       </main>
 
