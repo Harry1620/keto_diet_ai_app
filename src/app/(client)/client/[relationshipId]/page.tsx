@@ -24,17 +24,11 @@ export default async function ClientTodayPage({
   if (account) {
     return (
       <>
+        {/* Clients cannot start a message thread, so there is no messages link here: that
+            page has no composer. */}
         <PageHeading
           title="Your day, once your plan arrives."
           description="When your professional publishes a plan, its daily actions appear here."
-          actions={
-            <Button
-              variant="secondary"
-              render={<Link href={`/client/${relationshipId}/messages`} />}
-            >
-              <MessageSquareText size={17} /> Ask a question
-            </Button>
-          }
         />
         <EmptyState
           icon={ClipboardCheck}

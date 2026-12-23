@@ -1,5 +1,4 @@
 import { ExternalLink, PhoneCall, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/page-heading";
 
@@ -24,11 +23,9 @@ export default function SupportPage() {
           <PhoneCall className="text-rose" />
           <h2 className="mb-2 mt-5 text-xl">Contact your professional</h2>
           <p className="min-h-12 text-detail text-ink-soft">
-            Use secure messages for non-urgent questions about your plan. Response times may vary.
+            Nourish cannot send them a question yet. For non-urgent questions about your plan,
+            contact them the way you usually do.
           </p>
-          <Button variant="secondary" render={<a href="../messages" />}>
-            Open messages
-          </Button>
         </Card>
         <Card>
           <ExternalLink className="text-rose" />
@@ -37,9 +34,6 @@ export default function SupportPage() {
             Use verified local health directories or your primary care provider for clinical
             assessment.
           </p>
-          <Button variant="secondary" type="button">
-            View guidance
-          </Button>
         </Card>
       </div>
     </>
