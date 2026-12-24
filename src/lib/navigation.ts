@@ -2,10 +2,9 @@ import type { PortalNavItem } from "@/components/shells/portal-shell";
 
 export const personalNav: PortalNavItem[] = [
   { href: "/personal", label: "Overview", icon: "home" },
-  { href: "/personal/meals", label: "Meals", icon: "meal" },
   { href: "/personal/nutrition", label: "Nutrition", icon: "meal" },
   { href: "/personal/mental", label: "Mental", icon: "brain" },
-  { href: "/personal/sports", label: "Sports", icon: "sport" },
+  { href: "/personal/sports", label: "Performance", icon: "sport" },
 ];
 
 export function professionalNav(workspaceSlug: string): PortalNavItem[] {
