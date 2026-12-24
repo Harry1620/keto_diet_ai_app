@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import type { MealPlan } from "@convex/meals/lib/week";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import { readReportText } from "@/features/meal/read-report";
 
 export type PlanIntake = {
   report: File;
@@ -28,8 +29,8 @@ export type MealPlanState = {
 
 /**
  * Requires a Convex client, so only call this below a configured provider. The
- * report never leaves this function: it is read into memory, handed to the
- * action, and dropped when the call resolves.
+ * PDF never leaves the browser: its text is handed to the action and dropped
+ * when the call resolves.
  */
 export function useMealPlan(): MealPlanState {
   const storedPlan = useQuery(api.meals.plans.getActivePlan, {});
@@ -42,8 +43,13 @@ export function useMealPlan(): MealPlanState {
     setIsGenerating(true);
     setError("");
     try {
+      const report = await readReportText(intake.report);
+      if (!report.ok) {
+        setError(report.reason);
+        return;
+      }
       const result = await generatePlan({
-        report: await intake.report.arrayBuffer(),
+        reportText: report.text,
         reportName: intake.report.name,
         profile: intake.profile,
         goal: intake.goal,
