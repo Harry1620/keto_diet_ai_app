@@ -1,13 +1,10 @@
-"use node";
-
 import { v } from "convex/values";
-import { PDFParse } from "pdf-parse";
 import { internal } from "../_generated/api";
 import { action } from "../_generated/server";
 import { requireIdentity } from "../lib/authz";
 import { buildSignalGroups, detectConditions } from "./lib/conditions";
 import { extractMarkers } from "./lib/markers";
-import { validateReportBytes } from "./lib/report";
+import { validateReportText } from "./lib/report";
 import { calculateTargets, macroSplit } from "./lib/targets";
 import { buildWeek, type DietType, type MealPlan } from "./lib/week";
 
@@ -15,23 +12,14 @@ export type GenerateResult =
   | { status: "ready"; plan: MealPlan }
   | { status: "rejected"; message: string };
 
-async function readPdfText(bytes: ArrayBuffer): Promise<string> {
-  const parser = new PDFParse({ data: new Uint8Array(bytes) });
-  try {
-    const parsed = await parser.getText();
-    return parsed.text ?? "";
-  } finally {
-    await parser.destroy();
-  }
-}
-
 /**
- * The report lives in this handler's memory for one call. It is never written to
- * file storage, never passed to a mutation, and never logged.
+ * The browser reads the PDF and sends only its text. That text lives in this
+ * handler's memory for one call. It is never stored, never passed to a mutation,
+ * and never logged.
  */
 export const generatePlan = action({
   args: {
-    report: v.bytes(),
+    reportText: v.string(),
     reportName: v.string(),
     profile: v.object({
       age: v.number(),
@@ -50,21 +38,10 @@ export const generatePlan = action({
   handler: async (ctx, args): Promise<GenerateResult> => {
     const identity = requireIdentity(await ctx.auth.getUserIdentity());
 
-    const fileCheck = validateReportBytes(args.report);
-    if (!fileCheck.ok) return { status: "rejected", message: fileCheck.reason };
+    const textCheck = validateReportText(args.reportText);
+    if (!textCheck.ok) return { status: "rejected", message: textCheck.reason };
 
-    let text: string;
-    try {
-      text = await readPdfText(args.report);
-    } catch {
-      // Deliberately no error detail: it can contain report content.
-      return {
-        status: "rejected",
-        message: "We could not read this PDF. Upload a report with selectable text.",
-      };
-    }
-
-    const extraction = extractMarkers(text);
+    const extraction = extractMarkers(args.reportText);
     if (!extraction.readable)
       return {
         status: "rejected",

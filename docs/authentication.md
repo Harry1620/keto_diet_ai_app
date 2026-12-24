@@ -47,7 +47,7 @@ The existing Clerk development instance enables Google, passwords, and signup em
 
 Set `CLERK_JWT_ISSUER_DOMAIN` on the Convex deployment to the matching Clerk Frontend API URL. Local credentials stay in `.env.local`. Synchronize backend changes using `pnpm exec convex dev --once` against the development deployment. Production needs matching Clerk and Convex settings and Google's production OAuth configuration.
 
-Vercel builds run `pnpm build:vercel`. With `CONVEX_DEPLOY_KEY` set in Vercel, the build pushes Convex functions to that key's deployment before `next build`, so the site never runs against stale backend functions. Without the key, the build skips Convex and functions must be pushed manually. `convex.json` marks `pdf-parse` as an external Node package; the meal plan action cannot be bundled without it.
+Vercel builds run `pnpm build:vercel`. With `CONVEX_DEPLOY_KEY` set in Vercel, the build pushes Convex functions to that key's deployment before `next build`, so the site never runs against stale backend functions. Without the key, the build skips Convex and functions must be pushed manually. The browser reads blood report PDFs and sends only their text, because Convex Node actions reject arguments over 5 MiB.
 
 ## Preview deployments
 

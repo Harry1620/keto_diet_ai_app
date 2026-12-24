@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REPORT_BYTES, validateReportBytes, validateReportFile } from "./report";
+import {
+  MAX_REPORT_BYTES,
+  MAX_REPORT_TEXT_LENGTH,
+  validateReportBytes,
+  validateReportFile,
+  validateReportText,
+} from "./report";
 
 function pdfBytes(size = 16): ArrayBuffer {
   const bytes = new Uint8Array(size);
@@ -46,5 +52,12 @@ describe("validateReportBytes", () => {
   it("rejects empty and oversized buffers", () => {
     expect(validateReportBytes(new ArrayBuffer(0)).ok).toBe(false);
     expect(validateReportBytes(pdfBytes(MAX_REPORT_BYTES + 1)).ok).toBe(false);
+  });
+});
+
+describe("validateReportText", () => {
+  it("accepts text up to the limit and rejects anything longer", () => {
+    expect(validateReportText("a".repeat(MAX_REPORT_TEXT_LENGTH))).toEqual({ ok: true });
+    expect(validateReportText("a".repeat(MAX_REPORT_TEXT_LENGTH + 1)).ok).toBe(false);
   });
 });

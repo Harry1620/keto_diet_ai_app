@@ -1,12 +1,12 @@
 /**
- * Blood report file rules, shared by the browser and the generate action. The
- * browser check is a courtesy; the action re-runs these before parsing.
- *
- * The 10 MB ceiling is load-bearing: the report travels as an action argument
- * rather than a stored file, and Convex caps arguments at 16 MiB once encoded.
+ * Blood report rules. The browser checks the file and reads its text; the
+ * generate action receives only that text and checks its length.
  */
 
 export const MAX_REPORT_BYTES = 10 * 1024 * 1024;
+
+/** Far above a real lab report, and far below Convex's argument limit. */
+export const MAX_REPORT_TEXT_LENGTH = 500_000;
 
 const PDF_MAGIC_BYTES = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 
@@ -36,5 +36,14 @@ export function validateReportBytes(bytes: ArrayBuffer): ReportCheck {
     return { ok: false, reason: "Blood reports must be 10 MB or smaller." };
   if (!hasPdfMagicBytes(bytes))
     return { ok: false, reason: "The file contents are not a valid PDF." };
+  return { ok: true };
+}
+
+export function validateReportText(text: string): ReportCheck {
+  if (text.length > MAX_REPORT_TEXT_LENGTH)
+    return {
+      ok: false,
+      reason: "This PDF has too much text for a blood report. Upload only the report pages.",
+    };
   return { ok: true };
 }
