@@ -130,3 +130,10 @@ A pull request gets its own Convex deployment with empty tables, so the Clerk us
 Two differences from development are worth knowing before reading a preview as a bug. The relationship ids in the roster table are development ids, so a client's landing path differs on every preview; the seed logs the paths it created, and signing in routes there anyway. The stale invitation is not seeded, because only a hash of its lost code was ever stored, so a preview caseload shows four clients and no pending row.
 
 The seed writes rows directly, which the conventions above forbid for the roster itself. It is allowed here because a preview is disposable and the alternative is a deployment nobody can sign into. Anything the seed cannot produce still has to be created through the UI on the preview.
+
+## Exercising a preview
+
+A preview build seeds this roster before the site goes live, so the fastest check that a
+deployment is healthy is to sign in as each of the three account types and confirm each one
+lands where the table above says it should. A preview that routes a professional to
+`/onboarding` has a seed that did not run.
